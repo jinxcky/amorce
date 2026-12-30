@@ -1,0 +1,1010 @@
+=== w-01 | Construire une page web | html | 30 | html
+--- objectif
+Écrire une page structurée avec les balises qui ont le bon sens.
+--- cours
+Quand tu ouvres un site, ton **navigateur** envoie une **requête** à un **serveur**, un ordinateur qui répond avec du texte. Ce texte, c'est du **HTML**, et le navigateur le transforme en page.
+
+HTML décrit la **structure** avec des balises : `<h1>Titre</h1>`. La plupart s'ouvrent et se ferment, et elles s'emboîtent.
+
+- `h1` à `h6` : les titres, du plus important au moins important
+- `p` : un paragraphe
+- `a href="..."` : un lien
+- `ul` et `li` : une liste et ses éléments
+- `img src="..." alt="..."` : une image et sa description
+- `header`, `nav`, `main`, `footer` : les grandes zones
+
+Choisis une balise pour son **sens**, pas pour son apparence. Un lecteur d'écran, utilisé par les personnes aveugles, s'appuie dessus pour naviguer.
+--- demo
+<h1>Le Phare</h1>
+<p>Le journal du port, écrit par ses habitants.</p>
+--- exemple
+<header>
+  <h1>Club astronomie</h1>
+</header>
+<main>
+  <h2>Ce mois-ci</h2>
+  <ul>
+    <li>Observation de Jupiter</li>
+    <li>Atelier : fabriquer une lunette</li>
+  </ul>
+  <a href="#contact">Nous écrire</a>
+</main>
+--- guide
+Il manque une liste : ajoute sous le deuxième titre une liste `ul` contenant **trois** jeux de ton choix.
+--- depart
+<h1>Ma page</h1>
+<h2>Mes jeux préférés</h2>
+--- solution
+<h1>Ma page</h1>
+<h2>Mes jeux préférés</h2>
+<ul>
+  <li>Échecs</li>
+  <li>Go</li>
+  <li>Tetris</li>
+</ul>
+--- test Une liste
+exiger(document.querySelector("ul"), "Je ne vois pas de balise ul.");
+--- test Trois éléments remplis
+exiger([...document.querySelectorAll("ul > li")].filter((l) => l.textContent.trim()).length >= 3, "Il faut trois li avec du texte, placés dans la liste.");
+--- indice
+`ul` est la boîte, chaque `li` est un élément dedans.
+--- pourquoi
+Le navigateur sait maintenant qu'il s'agit d'une liste de trois éléments. Un lecteur d'écran annoncera « liste, 3 éléments ».
+--- solo
+Construis la page d'un club : un `header` avec un `h1`, un `main` avec un paragraphe et une image (`src` vide autorisé) qui possède un texte `alt` d'au moins 10 caractères, puis un `footer`.
+--- depart
+
+--- solution
+<header><h1>Club robotique</h1></header>
+<main>
+  <p>On construit un robot suiveur de ligne chaque trimestre.</p>
+  <img src="" alt="Un petit robot sur une piste noire">
+</main>
+<footer>Salle 12, le mercredi</footer>
+--- test Les trois zones
+for (const b of ["header", "main", "footer"]) exiger(document.querySelector(b), "Il manque la balise " + b + ".");
+--- test Un seul h1, dans l'en-tête
+exiger(document.querySelectorAll("h1").length === 1 && document.querySelector("header h1"), "Il faut un seul h1, placé dans header.");
+--- test Image décrite
+exiger((document.querySelector("main img")?.alt || "").length >= 10, "L'image doit être dans main, avec un alt qui décrit ce qu'on voit.");
+--- test Un paragraphe
+exiger(document.querySelector("main p")?.textContent.trim(), "Il manque un paragraphe dans main.");
+--- indice
+Commence par poser les trois zones vides, puis remplis-les.
+--- pourquoi
+`alt` s'affiche quand l'image ne charge pas, et il est lu à voix haute. Une page bien structurée est plus accessible et plus facile à mettre en forme.
+--- defi
+Crée un formulaire d'inscription à un tournoi : un champ pseudo obligatoire, un champ nombre pour l'âge avec un minimum, et un bouton d'envoi. Chaque champ doit avoir une étiquette `label` **reliée** par `for` et `id`.
+--- depart
+<form>
+
+</form>
+--- solution
+<form>
+  <label for="pseudo">Pseudo</label>
+  <input id="pseudo" name="pseudo" required>
+  <label for="age">Âge</label>
+  <input id="age" name="age" type="number" min="8">
+  <button>M'inscrire</button>
+</form>
+--- test Champ obligatoire
+exiger(document.querySelector("form input[required]"), "Un champ doit porter l'attribut required.");
+--- test Champ nombre
+exiger(document.querySelector("form input[type=number][min]"), "Il faut un input de type number avec un min.");
+--- test Étiquettes reliées
+exiger([...document.querySelectorAll("form input")].every((i) => i.id && document.querySelector('label[for="' + i.id + '"]')), "Chaque input doit avoir un id repris dans le for d'un label.");
+--- test Bouton
+exiger(document.querySelector("form button"), "Il manque le bouton.");
+--- indice
+`<label for="x">` va avec `<input id="x">`.
+--- pourquoi
+Cliquer sur l'étiquette active maintenant le champ. Attention : `required` et `min` aident l'utilisateur, mais ne protègent rien. N'importe qui peut envoyer une requête sans passer par ton formulaire. Le serveur doit tout revérifier.
+--- question
+Que contient la réponse d'un serveur à une demande de page ?
++ Du texte HTML
+- Une image de la page
+- Un programme Windows
+> Le navigateur construit la page à partir de ce texte, puis demande les images et le reste.
+--- question
+Pourquoi choisir `h2` plutôt qu'un grand texte en gras ?
++ Parce que la balise dit que c'est un titre de section
+- Parce que c'est plus joli
+> L'apparence se règle avec CSS. Le HTML porte le sens.
+--- question
+Un champ `required` protège-t-il le serveur ?
+- Oui, le navigateur bloque tout
++ Non, on peut envoyer une requête sans utiliser le formulaire
+> Règle d'or : ne jamais faire confiance à ce qui vient du navigateur.
+
+=== w-02 | Mettre en forme avec CSS | html | 35 | css
+--- objectif
+Cibler des éléments, régler couleurs et espacements, et disposer des blocs avec flexbox.
+--- cours
+**CSS** décrit l'apparence. Une règle a un **sélecteur** et des **propriétés** :
+
+`p { color: navy; font-size: 18px; }`
+
+- `p` vise toutes les balises p
+- `.carte` vise les éléments qui ont `class="carte"`
+- `#menu` vise l'élément unique qui a `id="menu"`
+
+Chaque élément est une **boîte** : le contenu, puis `padding` (marge intérieure), `border` (bordure) et `margin` (marge extérieure).
+
+`display: flex` aligne les enfants d'une boîte. `gap` règle l'espace entre eux, `justify-content` leur répartition.
+
+Pour s'adapter au téléphone : `@media (max-width: 600px) { ... }` applique des règles seulement sur petit écran.
+--- demo
+<style>
+  h1 { color: teal; }
+  .note { background: gold; padding: 12px; border-radius: 6px; }
+</style>
+<h1>Marées du jour</h1>
+<p class="note">Haute mer à 14 h 20</p>
+--- exemple
+<style>
+  .rangee { display: flex; gap: 12px; }
+  .carte { flex: 1; padding: 16px; background: aliceblue; border: 1px solid steelblue; }
+  .carte:hover { background: lightblue; }
+</style>
+<div class="rangee">
+  <div class="carte">Lundi</div>
+  <div class="carte">Mardi</div>
+  <div class="carte">Mercredi</div>
+</div>
+--- guide
+Le texte d'alerte est illisible : trop clair sur fond clair. Donne à la classe `alerte` un fond sombre, un texte blanc et au moins 10 pixels de `padding`.
+--- depart
+<style>
+  .alerte { background: white; color: lightgray; }
+</style>
+<p class="alerte">Tempête annoncée cette nuit</p>
+--- solution
+<style>
+  .alerte { background: darkred; color: white; padding: 12px; }
+</style>
+<p class="alerte">Tempête annoncée cette nuit</p>
+--- test Texte blanc
+exiger(style(".alerte", "color") === "rgb(255, 255, 255)", "Le texte doit être blanc.");
+--- test Fond sombre
+const [r, g, b] = style(".alerte", "backgroundColor").match(/\d+/g).map(Number);
+exiger(0.3 * r + 0.59 * g + 0.11 * b < 110, "Le fond n'est pas assez sombre pour du texte blanc.");
+--- test Marge intérieure
+exiger(parseFloat(style(".alerte", "paddingTop")) >= 10, "Ajoute un padding d'au moins 10px.");
+--- indice
+La couleur du texte s'appelle `color`, celle du fond `background`.
+--- pourquoi
+Le **contraste** entre texte et fond se mesure. Les règles d'accessibilité demandent un rapport d'au moins 4,5 pour 1 pour un texte ordinaire.
+--- solo
+Aligne ces trois cartes côte à côte avec flexbox, avec un espace d'au moins 10 pixels, et donne-leur des coins arrondis.
+--- depart
+<style>
+
+</style>
+<div class="jeu">
+  <div class="carte">Phare</div>
+  <div class="carte">Ancre</div>
+  <div class="carte">Voile</div>
+</div>
+--- solution
+<style>
+  .jeu { display: flex; gap: 16px; }
+  .carte { padding: 24px; background: lightcyan; border-radius: 8px; }
+</style>
+<div class="jeu">
+  <div class="carte">Phare</div>
+  <div class="carte">Ancre</div>
+  <div class="carte">Voile</div>
+</div>
+--- test Côte à côte
+const c = [...document.querySelectorAll(".carte")].map((e) => e.getBoundingClientRect());
+exiger(c.length === 3 && Math.abs(c[0].top - c[2].top) < 2, "Les cartes sont encore empilées. Quelle boîte doit devenir flexible ?");
+--- test Espacées
+const c = [...document.querySelectorAll(".carte")].map((e) => e.getBoundingClientRect());
+exiger(c[1].left - c[0].right >= 9, "L'espace entre les cartes est trop petit.");
+--- test Coins arrondis
+exiger(parseFloat(style(".carte", "borderTopLeftRadius")) > 0, "Utilise border-radius.");
+--- indice
+`display: flex` se met sur le **parent**, pas sur les cartes.
+--- indice
+`gap` se met aussi sur le parent.
+--- pourquoi
+Le parent devient un conteneur flexible et organise ses enfants. C'est une erreur fréquente que de mettre `display: flex` sur les cartes elles-mêmes.
+--- defi
+Fais **bouger** quelque chose : crée une animation avec `@keyframes` et applique-la à l'élément `#bateau`, en boucle infinie.
+--- depart
+<style>
+  #bateau { width: 60px; height: 30px; background: teal; }
+</style>
+<div id="bateau"></div>
+--- solution
+<style>
+  #bateau { width: 60px; height: 30px; background: teal; border-radius: 0 0 30px 30px; animation: vogue 3s ease-in-out infinite alternate; }
+  @keyframes vogue {
+    from { transform: translate(0, 40px) rotate(-6deg); }
+    to { transform: translate(220px, 40px) rotate(6deg); }
+  }
+</style>
+<div id="bateau"></div>
+--- test Une animation
+exiger(style("#bateau", "animationName") !== "none", "L'élément #bateau n'a pas d'animation.");
+--- test En boucle
+exiger(style("#bateau", "animationIterationCount") === "infinite", "L'animation doit se répéter avec infinite.");
+--- test Elle existe vraiment
+exiger(document.querySelector("#bateau").getAnimations().length > 0, "Le nom utilisé ne correspond à aucun @keyframes.");
+--- indice
+`@keyframes nom { from { ... } to { ... } }` décrit le mouvement, `animation: nom 3s infinite` l'applique.
+--- pourquoi
+`transform` déplace l'élément sans recalculer toute la page : l'animation reste fluide. Pense aux personnes que le mouvement gêne, avec `@media (prefers-reduced-motion: reduce)`.
+--- question
+Que vise le sélecteur `.menu a` ?
+- Les liens qui ont la classe menu
++ Les liens placés à l'intérieur d'un élément de classe menu
+- Tous les liens
+> L'espace signifie « quelque part à l'intérieur ».
+--- question
+Quelle propriété crée de l'espace à l'intérieur de la bordure ?
+- margin
++ padding
+- gap
+> `margin` écarte la boîte des autres, `padding` écarte le contenu du bord.
+--- question
+Où mettre `display: flex` pour aligner trois cartes ?
++ Sur leur parent
+- Sur chaque carte
+> Le conteneur organise ses enfants directs.
+
+=== w-03 | Programmer en JavaScript | js | 35 | javascript
+--- objectif
+Retrouver en JavaScript ce que tu sais déjà faire en Python, et repérer les différences.
+--- cours
+**JavaScript** est le langage que les navigateurs exécutent. Tu connais déjà les idées, seule l'écriture change :
+
+- `let score = 0;` crée une variable, `const nom = "Ada";` une valeur qu'on ne réaffecte pas
+- `if (x > 3) { ... } else { ... }` : les accolades délimitent les blocs
+- `for (const x of liste) { ... }` parcourt un tableau
+- `function double(n) { return n * 2; }` ou, plus court, `(n) => n * 2`
+- `console.log(x)` affiche
+
+Compare avec `===`, jamais avec `==`. Le double égal convertit en secret : `"5" == 5` est vrai.
+
+Les tableaux ont trois méthodes à connaître : `filter` garde, `map` transforme, `reduce` accumule.
+
+Les **objets** ressemblent aux dictionnaires : `const p = { nom: "Ada", age: 12 };` puis `p.nom`.
+--- demo
+const notes = [12, 7, 15];
+const recues = notes.filter((n) => n >= 10);
+console.log(recues);
+console.log(notes.map((n) => n + 1));
+--- exemple
+function saluer(personne) {
+  return `Bonjour ${personne.nom}, niveau ${personne.niveau}`;
+}
+const equipe = [{ nom: "Ada", niveau: 3 }, { nom: "Linus", niveau: 5 }];
+for (const p of equipe) console.log(saluer(p));
+--- guide
+Cette fonction devrait additionner, mais `ajouter("5", 3)` donne "53". Convertis les deux valeurs avec `Number(...)`.
+--- depart
+function ajouter(a, b) {
+  return a + b;
+}
+console.log(ajouter("5", 3));
+--- solution
+function ajouter(a, b) {
+  return Number(a) + Number(b);
+}
+console.log(ajouter("5", 3));
+--- test Texte et nombre
+exiger(ajouter("5", 3) === 8, `ajouter("5", 3) renvoie ${JSON.stringify(ajouter("5", 3))}.`);
+--- test Deux textes
+exiger(ajouter("10", "20") === 30, "Les valeurs d'un formulaire sont toujours des textes.");
+--- indice
+Le problème ressemble à celui de `input` en Python.
+--- pourquoi
+Python aurait refusé d'additionner un texte et un nombre. JavaScript convertit sans prévenir, d'où des bugs silencieux. Convertis toujours toi-même.
+--- solo
+Écris `panier(articles)` : elle reçoit un tableau d'objets `{ nom, prix, quantite }` et renvoie le total. Ignore les articles dont la quantité est nulle ou négative.
+--- depart
+function panier(articles) {
+  return 0;
+}
+--- solution
+function panier(articles) {
+  let total = 0;
+  for (const a of articles) {
+    if (a.quantite > 0) total += a.prix * a.quantite;
+  }
+  return total;
+}
+--- test Un panier
+exiger(panier([{ nom: "carte", prix: 4, quantite: 3 }, { nom: "dé", prix: 1, quantite: 5 }]) === 17, "4 x 3 + 1 x 5 = 17.");
+--- test Panier vide
+exiger(panier([]) === 0, "Un panier vide coûte 0.");
+--- test Quantité négative
+exiger(panier([{ nom: "télé", prix: 300, quantite: -1 }, { nom: "dé", prix: 1, quantite: 1 }]) === 1, "Une quantité négative ferait baisser le total.");
+--- indice
+Un accumulateur, une boucle, une condition.
+--- pourquoi
+Des boutiques en ligne se sont fait piéger par des quantités négatives, qui réduisaient la facture. La vérification appartient au calcul lui-même.
+--- autre Avec filter et reduce :
+function panier(articles) {
+  return articles.filter((a) => a.quantite > 0).reduce((t, a) => t + a.prix * a.quantite, 0);
+}
+--- defi
+Écris `grouper(mots)` qui renvoie un objet : pour chaque première lettre, le tableau des mots qui commencent par elle. `grouper(["mer", "port", "marin"])` donne `{ m: ["mer", "marin"], p: ["port"] }`.
+--- depart
+function grouper(mots) {
+  return {};
+}
+--- solution
+function grouper(mots) {
+  const groupes = {};
+  for (const mot of mots) {
+    const lettre = mot[0];
+    if (!groupes[lettre]) groupes[lettre] = [];
+    groupes[lettre].push(mot);
+  }
+  return groupes;
+}
+--- test L'exemple
+exiger(JSON.stringify(grouper(["mer", "port", "marin"])) === '{"m":["mer","marin"],"p":["port"]}', "Tu renvoies " + JSON.stringify(grouper(["mer", "port", "marin"])));
+--- test Aucun mot
+exiger(JSON.stringify(grouper([])) === "{}", "Sans mot, l'objet est vide.");
+--- indice
+Si la case de cette lettre n'existe pas encore, crée un tableau vide.
+--- pourquoi
+Regrouper par clé est l'un des gestes les plus fréquents du métier. En SQL, il porte un nom : GROUP BY.
+--- question
+Que vaut `"2" + 1` en JavaScript ?
+- 3
++ "21"
+- Une erreur
+> Avec un texte, `+` colle. Le nombre est converti en texte sans avertissement.
+--- question
+Pourquoi préférer `===` à `==` ?
++ Il ne convertit pas les types avant de comparer
+- Il est plus rapide à taper
+> `0 == ""` est vrai, ce qui surprend tout le monde. `0 === ""` est faux.
+--- question
+Que renvoie `[1, 2, 3].map((n) => n * 2)` ?
++ [2, 4, 6]
+- 12
+- [1, 2, 3]
+> `map` renvoie un nouveau tableau de même longueur.
+
+=== w-04 | Réagir aux actions | html | 40 | dom
+--- objectif
+Modifier la page en JavaScript quand l'utilisateur agit.
+--- cours
+Le navigateur garde la page en mémoire sous forme d'arbre d'objets : le **DOM**. JavaScript peut le lire et le modifier.
+
+- `document.querySelector("#score")` trouve un élément, avec un sélecteur CSS
+- `element.textContent = "3"` change son texte
+- `element.classList.toggle("ouvert")` ajoute ou retire une classe
+- `element.addEventListener("click", () => { ... })` réagit à un clic
+- `document.createElement("li")` puis `liste.append(...)` ajoutent un élément
+
+Le programme n'avance plus de haut en bas : il **attend** des événements.
+
+Sécurité : pour afficher un texte tapé par quelqu'un, utilise `textContent`, jamais `innerHTML`. Avec `innerHTML`, un texte qui contient du code serait exécuté. C'est la faille **XSS**, que tu verras dans le terrain d'entraînement.
+--- demo
+<button id="b">Allumer</button>
+<p id="etat">Éteint</p>
+<script>
+  const b = document.querySelector("#b");
+  b.addEventListener("click", () => {
+    document.querySelector("#etat").textContent = "Allumé";
+  });
+</script>
+--- exemple
+<input id="nom" placeholder="Ton pseudo">
+<p id="bonjour"></p>
+<script>
+  const champ = document.querySelector("#nom");
+  champ.addEventListener("input", () => {
+    document.querySelector("#bonjour").textContent = champ.value ? "Salut " + champ.value : "";
+  });
+</script>
+--- guide
+Le compteur affiche toujours 1. Répare-le pour qu'il augmente à chaque clic.
+--- depart
+<button id="plus">+1</button>
+<p id="compte">0</p>
+<script>
+  document.querySelector("#plus").addEventListener("click", () => {
+    let n = 0;
+    n = n + 1;
+    document.querySelector("#compte").textContent = n;
+  });
+</script>
+--- solution
+<button id="plus">+1</button>
+<p id="compte">0</p>
+<script>
+  let n = 0;
+  document.querySelector("#plus").addEventListener("click", () => {
+    n = n + 1;
+    document.querySelector("#compte").textContent = n;
+  });
+</script>
+--- test Trois clics
+const b = document.querySelector("#plus");
+for (let i = 0; i < 3; i++) b.click();
+exiger(document.querySelector("#compte").textContent.trim() === "3", "Après trois clics, le compteur affiche " + document.querySelector("#compte").textContent + ".");
+--- indice
+À chaque clic, toute la fonction repart du début.
+--- pourquoi
+`n` était recréé à zéro à chaque clic. Déclaré en dehors, il survit entre deux événements. C'est la **portée** des variables, comme en Python.
+--- solo
+Complète cette liste de tâches : au clic sur Ajouter, le texte du champ devient un nouvel élément `li`, puis le champ se vide. Un champ vide n'ajoute rien.
+--- depart
+<input id="tache">
+<button id="ajouter">Ajouter</button>
+<ul id="liste"></ul>
+<script>
+
+</script>
+--- solution
+<input id="tache">
+<button id="ajouter">Ajouter</button>
+<ul id="liste"></ul>
+<script>
+  const champ = document.querySelector("#tache");
+  document.querySelector("#ajouter").addEventListener("click", () => {
+    const texte = champ.value.trim();
+    if (!texte) return;
+    const li = document.createElement("li");
+    li.textContent = texte;
+    document.querySelector("#liste").append(li);
+    champ.value = "";
+  });
+</script>
+--- test Ajouter
+const c = document.querySelector("#tache"), b = document.querySelector("#ajouter"), l = document.querySelector("#liste");
+c.value = "Réviser"; b.click();
+exiger(l.children.length === 1 && l.textContent.includes("Réviser"), "Après un clic, la tâche doit apparaître dans la liste.");
+--- test Le champ se vide
+const c = document.querySelector("#tache"); c.value = "x"; document.querySelector("#ajouter").click();
+exiger(c.value === "", "Vide le champ après l'ajout.");
+--- test Champ vide
+const l = document.querySelector("#liste"), avant = l.children.length;
+document.querySelector("#tache").value = "  "; document.querySelector("#ajouter").click();
+exiger(l.children.length === avant, "Un champ vide ne doit rien ajouter.");
+--- test Texte dangereux affiché tel quel
+document.querySelector("#tache").value = "<b>gras</b>"; document.querySelector("#ajouter").click();
+exiger(!document.querySelector("#liste b"), "Le texte est interprété comme du HTML. Utilise textContent.");
+--- indice
+Créer un `li`, remplir son texte, l'ajouter à la liste : trois lignes.
+--- indice
+`return;` quitte la fonction tout de suite si le champ est vide.
+--- pourquoi
+Le dernier test a tapé du HTML dans ton champ. Avec `textContent`, il s'affiche comme du texte. Ton application résiste déjà à une attaque courante.
+--- defi
+Crée un petit **jeu de réflexe** : un bouton `#cible` qui change de position à chaque clic, et un score `#score` qui augmente.
+--- depart
+<style>
+  #cible { position: absolute; left: 40px; top: 60px; }
+</style>
+<p>Score : <span id="score">0</span></p>
+<button id="cible">Attrape-moi</button>
+<script>
+
+</script>
+--- solution
+<style>
+  #cible { position: absolute; left: 40px; top: 60px; }
+</style>
+<p>Score : <span id="score">0</span></p>
+<button id="cible">Attrape-moi</button>
+<script>
+  let score = 0;
+  const cible = document.querySelector("#cible");
+  cible.addEventListener("click", () => {
+    score += 1;
+    document.querySelector("#score").textContent = score;
+    cible.style.left = Math.random() * 250 + "px";
+    cible.style.top = 50 + Math.random() * 150 + "px";
+  });
+</script>
+--- test Le score monte
+const b = document.querySelector("#cible"); b.click(); b.click();
+exiger(Number(document.querySelector("#score").textContent) >= 2, "Le score doit augmenter à chaque clic.");
+--- test La cible bouge
+const b = document.querySelector("#cible"), lieux = new Set();
+for (let i = 0; i < 6; i++) { b.click(); const r = b.getBoundingClientRect(); lieux.add(Math.round(r.left) + "," + Math.round(r.top)); }
+exiger(lieux.size >= 4, "La cible reste presque au même endroit.");
+--- indice
+`Math.random()` donne un nombre entre 0 et 1. Multiplie-le par la largeur voulue.
+--- indice
+`element.style.left = 120 + "px"` déplace un élément positionné.
+--- pourquoi
+Un état (le score), un événement (le clic), une mise à jour de l'affichage : toute interface suit ce cycle. Essaie d'ajouter un chronomètre avec `setInterval`.
+--- question
+Que se passe-t-il avec `addEventListener("click", jouer())` ?
+- jouer est appelée à chaque clic
++ jouer est appelée immédiatement, une seule fois
+> Avec les parenthèses, on appelle la fonction tout de suite. Il faut transmettre `jouer`, sans parenthèses.
+--- question
+Comment afficher sans danger un commentaire écrit par un visiteur ?
+- Avec innerHTML
++ Avec textContent
+> `textContent` n'interprète jamais les balises.
+--- question
+Qu'est-ce que le DOM ?
++ La représentation de la page en mémoire, sous forme d'arbre
+- Un langage de programmation
+- Le nom du serveur
+> Modifier le DOM change la page affichée, pas le fichier du serveur.
+
+=== w-05 | Interroger une base de données | sql | 35 | sql
+--- objectif
+Extraire, filtrer, trier et compter des données avec SELECT.
+--- cours
+Une **base de données** range l'information dans des **tables** : des lignes et des colonnes. On l'interroge avec **SQL**. Tu décris ce que tu veux, la base décide comment le trouver.
+
+`SELECT titre, vues FROM articles WHERE vues > 100 ORDER BY vues DESC LIMIT 5;`
+
+- `SELECT` : quelles colonnes (`*` pour toutes)
+- `FROM` : quelle table
+- `WHERE` : quelles lignes
+- `ORDER BY` : dans quel ordre (`DESC` pour décroissant)
+- `LIMIT` : combien au maximum
+
+Les textes s'écrivent entre **apostrophes** : `'sport'`. `LIKE 'Mar%'` cherche ce qui commence par Mar.
+
+Pour résumer : `COUNT(*)`, `SUM(vues)`, `AVG(vues)`, avec `GROUP BY rubrique` pour un résultat par groupe.
+
+La table de cette leçon s'appelle `articles`, avec les colonnes `id`, `titre`, `rubrique`, `vues` et `annee`.
+--- base
+CREATE TABLE articles (id INTEGER PRIMARY KEY, titre TEXT, rubrique TEXT, vues INTEGER, annee INTEGER);
+INSERT INTO articles (titre, rubrique, vues, annee) VALUES
+('Marée noire évitée', 'port', 820, 2026), ('Le club de voile recrute', 'sport', 140, 2026),
+('Marché de Noël', 'ville', 410, 2025), ('Régate annulée', 'sport', 95, 2025),
+('Nouvelle médiathèque', 'ville', 630, 2026), ('Un phoque dans le bassin', 'port', 1500, 2026),
+('Finale de handball', 'sport', 520, 2026), ('Travaux du pont', 'ville', 75, 2025);
+--- demo
+SELECT titre, vues FROM articles WHERE rubrique = 'sport' ORDER BY vues DESC;
+--- exemple
+SELECT rubrique, COUNT(*) AS nombre, AVG(vues) AS moyenne
+FROM articles
+GROUP BY rubrique;
+--- guide
+Affiche le `titre` et les `vues` des articles qui ont **plus de 500 vues**, du plus lu au moins lu.
+--- depart
+SELECT titre, vues
+FROM articles;
+--- solution
+SELECT titre, vues FROM articles WHERE vues > 500 ORDER BY vues DESC;
+--- indice
+Il manque un filtre, puis un tri.
+--- indice
+`WHERE` se place après `FROM`, `ORDER BY` vient en dernier.
+--- pourquoi
+L'ordre des mots est imposé : SELECT, FROM, WHERE, ORDER BY. La base filtre d'abord, trie ensuite.
+--- solo
+Affiche les `titre` des articles de **2026** dans la rubrique `ville` ou `port`, par ordre alphabétique.
+--- depart
+
+--- solution
+SELECT titre FROM articles WHERE annee = 2026 AND rubrique IN ('ville', 'port') ORDER BY titre;
+--- indice
+Attention à la priorité entre AND et OR : mets des parenthèses, ou utilise `IN ('ville', 'port')`.
+--- pourquoi
+Sans parenthèses, `annee = 2026 AND rubrique = 'ville' OR rubrique = 'port'` garderait aussi les articles du port des autres années. Le même piège qu'en Python.
+--- defi
+Pour chaque rubrique, affiche son nom et le **total des vues**, seulement si ce total dépasse 1000, du plus grand au plus petit.
+--- depart
+
+--- solution
+SELECT rubrique, SUM(vues) FROM articles GROUP BY rubrique HAVING SUM(vues) > 1000 ORDER BY SUM(vues) DESC;
+--- indice
+`WHERE` filtre les lignes avant le regroupement. Pour filtrer les groupes, il existe un autre mot : `HAVING`.
+--- pourquoi
+`HAVING` s'applique après `GROUP BY`, une fois les totaux calculés.
+--- question
+Quel mot-clé filtre les lignes ?
+- ORDER BY
++ WHERE
+- LIMIT
+> `LIMIT` coupe la liste, il ne choisit pas selon un critère.
+--- question
+Que renvoie `SELECT COUNT(*) FROM articles;` ?
+- Tous les articles
++ Un seul nombre
+> Les fonctions d'agrégation résument plusieurs lignes en une.
+--- question
+Comment écrit-on un texte en SQL ?
++ 'sport'
+- sport
+- «sport»
+> Sans apostrophes, la base chercherait une colonne nommée sport.
+
+=== w-06 | Relier et modifier les données | sql | 35 | sql
+--- objectif
+Croiser deux tables avec JOIN, puis ajouter, modifier et supprimer sans dégât.
+--- cours
+Recopier le nom de l'auteur dans chaque article serait dangereux : s'il change, il faut corriger partout. On sépare donc : une table `auteurs`, une table `articles` avec une colonne `auteur_id`.
+
+Chaque auteur a une **clé primaire**, son `id` unique. `auteur_id` est une **clé étrangère** : elle pointe vers cet id.
+
+`JOIN` recolle les morceaux :
+
+`SELECT articles.titre, auteurs.nom FROM articles JOIN auteurs ON auteurs.id = articles.auteur_id;`
+
+Pour modifier :
+
+- `INSERT INTO auteurs (nom) VALUES ('Zoé');`
+- `UPDATE articles SET vues = 0 WHERE id = 3;`
+- `DELETE FROM articles WHERE id = 3;`
+
+Un `UPDATE` ou un `DELETE` sans `WHERE` touche **toute** la table. Écris d'abord le SELECT correspondant pour vérifier les lignes visées.
+--- base
+CREATE TABLE auteurs (id INTEGER PRIMARY KEY, nom TEXT, ville TEXT);
+CREATE TABLE articles (id INTEGER PRIMARY KEY, titre TEXT, auteur_id INTEGER REFERENCES auteurs(id), vues INTEGER);
+INSERT INTO auteurs VALUES (1, 'Nour', 'Brest'), (2, 'Tom', 'Lorient'), (3, 'Awa', 'Brest');
+INSERT INTO articles VALUES (1, 'Marée noire évitée', 1, 820), (2, 'Régate annulée', 2, 95), (3, 'Un phoque dans le bassin', 1, 1500), (4, 'Travaux du pont', 2, 75);
+--- demo
+SELECT articles.titre, auteurs.nom FROM articles JOIN auteurs ON auteurs.id = articles.auteur_id;
+--- exemple
+INSERT INTO articles (titre, auteur_id, vues) VALUES ('Nuit des étoiles', 3, 10);
+SELECT * FROM articles;
+--- guide
+Affiche le `titre` de chaque article et le `nom` de son auteur, seulement pour les auteurs de **Brest**.
+--- depart
+SELECT articles.titre, auteurs.nom
+FROM articles
+JOIN auteurs ON auteurs.id = articles.auteur_id;
+--- solution
+SELECT articles.titre, auteurs.nom FROM articles JOIN auteurs ON auteurs.id = articles.auteur_id WHERE auteurs.ville = 'Brest';
+--- indice
+La ville est dans la table `auteurs`.
+--- pourquoi
+Après la jointure, les colonnes des deux tables sont disponibles pour filtrer. Awa n'apparaît pas : elle vit à Brest, mais n'a rien écrit.
+--- solo
+L'article numéro 2 a gagné **5 vues**. Mets la table à jour, sans toucher aux autres lignes.
+--- depart
+
+--- controle
+SELECT id, vues FROM articles ORDER BY id
+--- solution
+UPDATE articles SET vues = vues + 5 WHERE id = 2;
+--- indice
+`SET vues = vues + 5` part de l'ancienne valeur.
+--- indice
+Vérifie que ta requête contient bien un WHERE.
+--- pourquoi
+Écrire `vues = 100` donnerait le bon résultat aujourd'hui, mais effacerait les vues arrivées entre-temps. `vues + 5` reste juste.
+--- defi
+Affiche **tous** les auteurs avec leur nombre d'articles, y compris ceux qui n'en ont aucun, par ordre alphabétique du nom.
+--- depart
+
+--- solution
+SELECT auteurs.nom, COUNT(articles.id) FROM auteurs LEFT JOIN articles ON articles.auteur_id = auteurs.id GROUP BY auteurs.id ORDER BY auteurs.nom;
+--- indice
+`JOIN` élimine les auteurs sans article. Une variante garde toutes les lignes de la table de gauche.
+--- indice
+Avec `LEFT JOIN`, compte `articles.id` plutôt que `*`, sinon une ligne vide compte pour 1.
+--- pourquoi
+`LEFT JOIN` garde Awa avec des colonnes vides (NULL), et `COUNT(colonne)` ne compte pas les NULL. On obtient bien 0.
+--- question
+Que fait `DELETE FROM articles;` ?
+- Il supprime le premier article
++ Il supprime tous les articles
+- Rien sans WHERE
+> C'est l'accident classique. Vérifie toujours avec un SELECT avant.
+--- question
+À quoi sert une clé étrangère ?
++ À relier une ligne à une ligne d'une autre table
+- À chiffrer les données
+> Elle évite de recopier les informations.
+--- question
+Qu'est-ce qu'une clé primaire ?
+- Le premier mot de la table
++ Un identifiant unique pour chaque ligne
+> Deux personnes peuvent porter le même nom, jamais le même id.
+
+=== w-07 | Comprendre une API | python | 35 | api
+--- objectif
+Lire une requête HTTP, produire une réponse JSON et choisir le bon code de statut.
+--- cours
+Une **API** est une porte d'entrée pour les programmes : au lieu d'une page, le serveur renvoie des données, le plus souvent en **JSON**, un texte qui ressemble à un dictionnaire Python.
+
+Une requête **HTTP** contient une **méthode** et un **chemin** :
+
+- `GET /articles` : lire
+- `POST /articles` : créer
+- `DELETE /articles/3` : supprimer
+
+La réponse commence par un **code de statut** :
+
+- `200` : tout va bien, `201` : créé
+- `400` : ta demande est mal formée, `401` : identifie-toi, `403` : interdit, `404` : introuvable
+- `500` : le serveur a planté
+
+Les 4xx accusent le client, les 5xx le serveur.
+
+`json.dumps(objet)` transforme un objet en texte, `json.loads(texte)` fait l'inverse. En HTTPS, tout cet échange est chiffré pendant le trajet.
+--- demo
+import json
+reponse = '{"ville": "Brest", "vent": 42, "alertes": ["houle"]}'
+donnees = json.loads(reponse)
+print(donnees["ville"])
+print(donnees["alertes"][0])
+--- exemple
+import json
+
+def meteo(ville):
+    base = {"Brest": 14, "Lyon": 21}
+    if ville not in base:
+        return 404, json.dumps({"erreur": "ville inconnue"})
+    return 200, json.dumps({"ville": ville, "degres": base[ville]})
+
+print(meteo("Brest"))
+print(meteo("Atlantis"))
+--- guide
+Cette API répond 200 même quand l'article n'existe pas. Renvoie `404` et `{"erreur": "introuvable"}` dans ce cas.
+--- depart
+articles = {1: "Marée noire évitée", 2: "Régate annulée"}
+
+def lire(id):
+    return 200, {"titre": articles.get(id)}
+--- solution
+articles = {1: "Marée noire évitée", 2: "Régate annulée"}
+
+def lire(id):
+    if id not in articles:
+        return 404, {"erreur": "introuvable"}
+    return 200, {"titre": articles[id]}
+--- test Article présent
+assert lire(2) == (200, {"titre": "Régate annulée"}), f"lire(2) renvoie {lire(2)}."
+--- test Article absent
+assert lire(9) == (404, {"erreur": "introuvable"}), f"lire(9) renvoie {lire(9)}."
+--- indice
+Traite d'abord le cas où l'identifiant est absent.
+--- pourquoi
+Le programme qui appelle ton API regarde d'abord le code. Répondre 200 avec du vide l'obligerait à deviner.
+--- solo
+Écris le routeur d'une petite API de tâches. `api(methode, chemin, corps)` renvoie un couple (code, données) :
+
+- `GET /taches` : 200 et la liste
+- `POST /taches` avec `{"titre": "..."}` : ajoute la tâche, répond 201 et la tâche. Si le titre manque ou est vide : 400
+- tout autre chemin : 404
+--- depart
+taches = []
+
+def api(methode, chemin, corps=None):
+    return 404, {"erreur": "introuvable"}
+--- solution
+taches = []
+
+def api(methode, chemin, corps=None):
+    if chemin == "/taches" and methode == "GET":
+        return 200, taches
+    if chemin == "/taches" and methode == "POST":
+        titre = (corps or {}).get("titre", "")
+        if not isinstance(titre, str) or not titre.strip():
+            return 400, {"erreur": "titre manquant"}
+        tache = {"id": len(taches) + 1, "titre": titre.strip()}
+        taches.append(tache)
+        return 201, tache
+    return 404, {"erreur": "introuvable"}
+--- test Liste vide au départ
+assert api("GET", "/taches") == (200, []), f"Tu renvoies {api('GET', '/taches')}."
+--- test Créer puis lire
+code, t = api("POST", "/taches", {"titre": "Coder"})
+assert code == 201 and t["titre"] == "Coder", f"La création renvoie {code}, {t}."
+assert len(api("GET", "/taches")[1]) == 1, "La tâche créée n'apparaît pas dans la liste."
+--- test Demande mal formée
+assert api("POST", "/taches", {})[0] == 400 and api("POST", "/taches", {"titre": ""})[0] == 400 and api("POST", "/taches", None)[0] == 400, "Sans titre, on attend 400, sans planter."
+--- test Chemin inconnu
+assert api("GET", "/secret")[0] == 404, "Un chemin inconnu donne 404."
+--- indice
+Une suite de `if` : un par combinaison de méthode et de chemin.
+--- indice
+`corps` peut valoir None. `(corps or {}).get("titre", "")` évite de planter.
+--- pourquoi
+Les vraies bibliothèques, comme Flask ou FastAPI, font ce tri pour toi. Tu sais maintenant ce qu'elles cachent.
+--- defi
+Une API ne doit pas tout montrer. Écris `public(utilisateur)` qui renvoie un **nouveau** dictionnaire contenant seulement `pseudo` et `niveau`, même si d'autres champs sont ajoutés plus tard.
+--- depart
+def public(utilisateur):
+    return utilisateur
+
+print(public({"pseudo": "lea", "niveau": 3, "email": "x@exemple.fr", "mdp_hache": "9f2"}))
+--- solution
+def public(utilisateur):
+    autorises = ("pseudo", "niveau")
+    return {cle: utilisateur[cle] for cle in autorises if cle in utilisateur}
+
+print(public({"pseudo": "lea", "niveau": 3, "email": "x@exemple.fr", "mdp_hache": "9f2"}))
+--- test Seulement les champs prévus
+assert public({"pseudo": "a", "niveau": 1, "email": "e"}) == {"pseudo": "a", "niveau": 1}, "L'e-mail a fuité."
+--- test Un champ ajouté plus tard
+assert "telephone" not in public({"pseudo": "a", "niveau": 1, "telephone": "06"}), "Le téléphone, ajouté plus tard, a fuité. Ta liste dit-elle ce qui est interdit ou ce qui est permis ?"
+--- test L'original est intact
+u = {"pseudo": "a", "niveau": 1, "email": "e"}; public(u); assert "email" in u, "Tu modifies l'utilisateur d'origine."
+--- indice
+Liste ce qui est **permis**, pas ce qui est interdit.
+--- pourquoi
+Une liste de champs interdits laisse passer tout ce qu'on n'avait pas prévu. Une **liste d'autorisation** échoue du bon côté. Ce principe revient partout en sécurité.
+--- question
+Quel code indique une erreur du client ?
+- 200
++ 404
+- 500
+> Tous les codes 4xx signalent un problème dans la demande.
+--- question
+Que signifie JSON pour un serveur Python et une page JavaScript ?
++ Un format de texte que les deux savent lire
+- Un langage de programmation
+> C'est pour cela qu'il est partout : il ne dépend d'aucun langage.
+--- question
+Que chiffre HTTPS ?
++ L'échange pendant le trajet
+- Les données stockées sur le serveur
+> Une fois arrivées, les données doivent être protégées autrement.
+
+=== w-08 | Protéger un mot de passe | python | 40 | authentification
+--- objectif
+Expliquer pourquoi on hache un mot de passe avec un sel, et construire une vérification sûre.
+--- cours
+Un site ne doit **jamais** garder les mots de passe en clair. Si sa base fuit, tous les comptes tombent, y compris ailleurs, car beaucoup de gens réutilisent le même.
+
+Une **fonction de hachage** transforme un texte en empreinte de taille fixe. Elle marche dans un seul sens : on ne revient pas en arrière. Pour vérifier un mot de passe, on hache ce qui est tapé et on compare les empreintes.
+
+Deux personnes avec le même mot de passe auraient la même empreinte. On ajoute donc un **sel**, un texte aléatoire différent pour chaque compte, rangé à côté de l'empreinte.
+
+Enfin, SHA-256 seul est trop **rapide** : une carte graphique en calcule des milliards par seconde. On utilise des fonctions volontairement lentes : PBKDF2, bcrypt, Argon2.
+
+- `secrets.token_hex(16)` crée un sel imprévisible (`random` ne convient pas)
+- `hmac.compare_digest(a, b)` compare sans révéler d'information par le temps de réponse
+--- demo
+import hashlib
+print(hashlib.sha256(b"phare").hexdigest()[:16])
+print(hashlib.sha256(b"pharE").hexdigest()[:16])
+print(hashlib.sha256(b"phare").hexdigest()[:16])
+--- exemple
+import hashlib, secrets
+for essai in range(2):
+    sel = secrets.token_hex(8)
+    empreinte = hashlib.pbkdf2_hmac("sha256", b"phare", sel.encode(), 1000).hex()
+    print(sel, empreinte[:20])
+--- guide
+Ce code range les mots de passe en clair. Range à la place l'empreinte donnée par `hacher`, et compare des empreintes.
+--- depart
+import hashlib
+
+base = {}
+
+def hacher(mdp):
+    return hashlib.sha256(mdp.encode()).hexdigest()
+
+def inscrire(nom, mdp):
+    base[nom] = mdp
+
+def connecter(nom, mdp):
+    return base.get(nom) == mdp
+--- solution
+import hashlib
+
+base = {}
+
+def hacher(mdp):
+    return hashlib.sha256(mdp.encode()).hexdigest()
+
+def inscrire(nom, mdp):
+    base[nom] = hacher(mdp)
+
+def connecter(nom, mdp):
+    return base.get(nom) == hacher(mdp)
+--- test Rien en clair
+inscrire("lea", "corail-7"); assert "corail-7" not in str(base), "Le mot de passe est encore lisible dans la base."
+--- test Connexion
+inscrire("lea", "corail-7"); assert connecter("lea", "corail-7") and not connecter("lea", "autre"), "La connexion ne fonctionne plus correctement."
+--- test Compte inconnu
+assert not connecter("personne", "x"), "Un compte inconnu ne doit pas pouvoir se connecter."
+--- indice
+Une seule fonction, `hacher`, à appeler à deux endroits.
+--- pourquoi
+Le site ne connaît plus le mot de passe, il sait seulement le reconnaître. Un site capable de t'envoyer ton ancien mot de passe par e-mail le garde donc mal.
+--- solo
+Ajoute un **sel** par compte et une fonction lente. `inscrire` range un couple (sel, empreinte), `connecter` recalcule l'empreinte avec le sel du compte. Utilise `hashlib.pbkdf2_hmac("sha256", mdp.encode(), sel.encode(), 1000).hex()`.
+--- depart
+import hashlib, secrets
+
+base = {}
+
+def inscrire(nom, mdp):
+    pass
+
+def connecter(nom, mdp):
+    return False
+--- solution
+import hashlib, hmac, secrets
+
+base = {}
+
+def hacher(mdp, sel):
+    return hashlib.pbkdf2_hmac("sha256", mdp.encode(), sel.encode(), 1000).hex()
+
+def inscrire(nom, mdp):
+    sel = secrets.token_hex(16)
+    base[nom] = (sel, hacher(mdp, sel))
+
+def connecter(nom, mdp):
+    if nom not in base:
+        return False
+    sel, empreinte = base[nom]
+    return hmac.compare_digest(empreinte, hacher(mdp, sel))
+--- test Connexion
+inscrire("lea", "corail-7"); assert connecter("lea", "corail-7") and not connecter("lea", "corail-8"), "Le bon mot de passe doit passer, le mauvais non."
+--- test Même mot de passe, empreintes différentes
+inscrire("a", "pareil"); inscrire("b", "pareil"); assert base["a"][1] != base["b"][1], "Deux comptes au même mot de passe ont la même empreinte : le sel n'est pas utilisé, ou il est commun."
+--- test Compte inconnu
+assert connecter("personne", "x") is False, "Un compte inconnu doit renvoyer False sans planter."
+--- test Rien en clair
+inscrire("c", "tres-secret"); assert "tres-secret" not in str(base), "Le mot de passe apparaît en clair."
+--- indice
+Le sel se crée à l'inscription et se **relit** à la connexion.
+--- indice
+Pour un compte inconnu, réponds False avant de chercher son sel.
+--- pourquoi
+Le sel n'est pas secret : il empêche de préparer à l'avance un dictionnaire d'empreintes valable pour tout le monde. En production, on utilise des centaines de milliers de tours, pas 1000.
+--- defi
+Même un bon hachage ne suffit pas si l'on peut essayer sans fin. Écris une classe `Garde` : `essai(nom, reussi)` renvoie `False` si le compte est bloqué, `True` sinon. Un compte se bloque après **5 échecs de suite**, et une réussite remet le compteur à zéro.
+--- depart
+class Garde:
+    def __init__(self):
+        pass
+
+    def essai(self, nom, reussi):
+        return True
+--- solution
+class Garde:
+    def __init__(self):
+        self.echecs = {}
+
+    def essai(self, nom, reussi):
+        if self.echecs.get(nom, 0) >= 5:
+            return False
+        if reussi:
+            self.echecs[nom] = 0
+        else:
+            self.echecs[nom] = self.echecs.get(nom, 0) + 1
+        return True
+--- test Blocage après 5 échecs
+g = Garde(); r = [g.essai("a", False) for _ in range(6)]
+assert r == [True] * 5 + [False], f"Tu renvoies {r}."
+--- test Bloqué même avec le bon mot de passe
+g = Garde()
+for _ in range(5): g.essai("a", False)
+assert g.essai("a", True) is False, "Une fois bloqué, même le bon mot de passe est refusé."
+--- test Remise à zéro
+g = Garde()
+for _ in range(4): g.essai("a", False)
+g.essai("a", True)
+assert all(g.essai("a", False) for _ in range(5)), "Une réussite doit remettre le compteur à zéro."
+--- test Chacun son compteur
+g = Garde()
+for _ in range(5): g.essai("a", False)
+assert g.essai("b", False), "Le blocage de a ne doit pas toucher b."
+--- indice
+Un dictionnaire : pour chaque nom, le nombre d'échecs de suite.
+--- pourquoi
+En vrai, on débloque après un délai : sinon, n'importe qui pourrait bloquer ton compte exprès. Le site que tu utilises applique ce principe à sa propre page de connexion.
+--- question
+Pourquoi un sel différent pour chaque compte ?
++ Pour que deux mots de passe identiques n'aient pas la même empreinte
+- Pour rendre le mot de passe plus long à taper
+- Pour pouvoir retrouver le mot de passe
+> L'attaquant doit alors s'attaquer à chaque compte séparément.
+--- question
+Pourquoi choisir une fonction de hachage lente ?
++ Pour ralentir quelqu'un qui essaie des milliards de mots de passe
+- Pour économiser de l'énergie
+> Un dixième de seconde ne gêne pas une connexion, mais ruine une attaque massive.
+--- question
+Quel mot de passe résiste le mieux ?
+- P@ssw0rd1
+- azerty2027
++ quatre mots tirés au hasard, comme « cuivre-lampe-otarie-gravier »
+> La longueur et le hasard comptent plus que les symboles. Un gestionnaire de mots de passe s'en charge très bien.

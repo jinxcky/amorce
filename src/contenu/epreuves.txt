@@ -1,0 +1,213 @@
+=== ep0-a | Le ticket de caisse | python | niveau=0
+--- consigne entrees="12.5;3"
+Demande un prix unitaire puis une quantité. Affiche le total avec une remise de 10 %, avec deux décimales, sous la forme `Total : 33.75`.
+--- depart
+
+--- solution
+prix = float(input("Prix ? "))
+quantite = int(input("Quantité ? "))
+total = prix * quantite * 0.9
+print(f"Total : {total:.2f}")
+--- test 12.5 x 3 | 12.5;3
+assert "Total : 33.75" in sortie, "Pour 12.5 et 3, on attend « Total : 33.75 »."
+--- test 20 x 1 | 20;1
+assert "Total : 18.00" in sortie, "Pour 20 et 1, on attend « Total : 18.00 »."
+=== ep0-b | L'escalier | python | niveau=0
+--- consigne
+Dessine un escalier de **quatre marches** : chaque marche avance de 30 puis monte de 30. Tu dois finir au point (120, 120), avec exactement 8 traits.
+--- depart
+from tortue import *
+
+--- solution
+from tortue import *
+
+avancer(30)
+gauche(90)
+avancer(30)
+droite(90)
+avancer(30)
+gauche(90)
+avancer(30)
+droite(90)
+avancer(30)
+gauche(90)
+avancer(30)
+droite(90)
+avancer(30)
+gauche(90)
+avancer(30)
+--- test Huit traits
+assert len(traits) == 8, f"On attend 8 traits, tu en as {len(traits)}."
+--- test L'arrivée
+assert round(position()[0]) == 120 and round(position()[1]) == 120, f"Tu finis en {position()}."
+--- test La forme
+assert all(abs(t[0]-t[2]) < .1 or abs(t[1]-t[3]) < .1 for t in traits), "Les marches sont faites de traits droits, horizontaux ou verticaux."
+=== ep0-c | Secondes, minutes, heures | python | niveau=0
+--- consigne entrees="3725"
+Demande un nombre de secondes et affiche-le sous la forme `1:2:5` (heures, minutes, secondes).
+--- depart
+
+--- solution
+s = int(input("Secondes ? "))
+print(f"{s // 3600}:{s % 3600 // 60}:{s % 60}")
+--- test 3725 | 3725
+assert "1:2:5" in sortie, "3725 secondes font 1 heure, 2 minutes et 5 secondes."
+--- test 59 | 59
+assert "0:0:59" in sortie, "59 secondes : 0:0:59."
+--- test 7200 | 7200
+assert "2:0:0" in sortie, "7200 secondes : 2:0:0."
+=== ep1-a | Compresser un texte | python | niveau=1
+--- consigne
+Écris `compresser(texte)` qui remplace chaque suite de caractères identiques par le caractère et son nombre : `"aaabcc"` donne `"a3b1c2"`. Un texte vide donne un texte vide.
+--- depart
+def compresser(texte):
+    pass
+--- solution
+def compresser(texte):
+    resultat = ""
+    i = 0
+    while i < len(texte):
+        j = i
+        while j < len(texte) and texte[j] == texte[i]:
+            j += 1
+        resultat += texte[i] + str(j - i)
+        i = j
+    return resultat
+--- test L'exemple
+assert compresser("aaabcc") == "a3b1c2", f"Tu renvoies {compresser('aaabcc')!r}."
+--- test Retour d'un même caractère
+assert compresser("aba") == "a1b1a1", "Les a ne se suivent pas : ils se comptent séparément."
+--- test Cas limites
+assert compresser("") == "" and compresser("z" * 12) == "z12", "Vérifie le texte vide et les longues suites."
+=== ep1-b | Le carnet de scores | python | niveau=1
+--- consigne
+Écris une classe `Scores`. `ajouter(nom, points)` garde seulement le **meilleur** score de chaque personne et refuse un score négatif avec une `ValueError`. `podium()` renvoie la liste des trois meilleurs noms, du meilleur au moins bon.
+--- depart
+class Scores:
+    pass
+--- solution
+class Scores:
+    def __init__(self):
+        self.meilleurs = {}
+
+    def ajouter(self, nom, points):
+        if points < 0:
+            raise ValueError("score négatif")
+        self.meilleurs[nom] = max(points, self.meilleurs.get(nom, 0))
+
+    def podium(self):
+        return sorted(self.meilleurs, key=self.meilleurs.get, reverse=True)[:3]
+--- test Podium
+s = Scores()
+for n, p in (("a", 5), ("b", 9), ("c", 1), ("d", 7)): s.ajouter(n, p)
+assert s.podium() == ["b", "d", "a"], f"Tu renvoies {s.podium()}."
+--- test Meilleur score gardé
+s = Scores(); s.ajouter("a", 9); s.ajouter("b", 5); s.ajouter("a", 1)
+assert s.podium() == ["a", "b"], "Un moins bon score ne doit pas remplacer l'ancien."
+--- test Score négatif
+s = Scores()
+try: s.ajouter("a", -1)
+except ValueError: pass
+else: raise AssertionError("Un score négatif doit lever une ValueError.")
+=== ep1-c | Réparer un programme | python | niveau=1
+--- consigne
+`fusionner(a, b)` reçoit deux listes **triées** et doit renvoyer une seule liste triée, sans utiliser `sorted` ni `sort`. Le code contient deux bugs.
+--- depart
+def fusionner(a, b):
+    resultat = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] < b[j]:
+            resultat.append(a[i])
+            i += 1
+        else:
+            resultat.append(b[j])
+            i += 1
+    return resultat
+--- solution
+def fusionner(a, b):
+    resultat = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] < b[j]:
+            resultat.append(a[i])
+            i += 1
+        else:
+            resultat.append(b[j])
+            j += 1
+    return resultat + a[i:] + b[j:]
+--- test Fusion
+assert fusionner([1, 4, 6], [2, 3, 9]) == [1, 2, 3, 4, 6, 9], f"Tu renvoies {fusionner([1, 4, 6], [2, 3, 9])}."
+--- test Une liste vide
+assert fusionner([], [1, 2]) == [1, 2] and fusionner([5], []) == [5], "Vérifie quand une liste est vide."
+--- test Sans tri tout fait
+assert "sort" not in source, "Répare la fusion, sans sort ni sorted."
+=== ep2-a | Le classement des clubs | sql | niveau=2
+--- consigne
+Tables : `clubs(id, nom)` et `matchs(id, club_id, points)`. Affiche le nom de chaque club et son total de points, pour les clubs qui ont joué **au moins 2 matchs**, du meilleur total au moins bon.
+--- base
+CREATE TABLE clubs (id INTEGER PRIMARY KEY, nom TEXT);
+CREATE TABLE matchs (id INTEGER PRIMARY KEY, club_id INTEGER, points INTEGER);
+INSERT INTO clubs VALUES (1,'Les Goélands'),(2,'Les Ancres'),(3,'Les Embruns');
+INSERT INTO matchs (club_id, points) VALUES (1,3),(2,3),(1,0),(2,3),(3,3),(1,1);
+--- depart
+
+--- solution
+SELECT clubs.nom, SUM(matchs.points) FROM clubs JOIN matchs ON matchs.club_id = clubs.id GROUP BY clubs.id HAVING COUNT(*) >= 2 ORDER BY SUM(matchs.points) DESC;
+=== ep2-b | Trier côté navigateur | js | niveau=2
+--- consigne
+Écris `chercher(articles, mot)`. `articles` est un tableau d'objets `{ titre, vues }`. Renvoie les **titres** qui contiennent le mot, sans tenir compte des majuscules, du plus vu au moins vu, sans modifier le tableau reçu.
+--- depart
+function chercher(articles, mot) {
+
+}
+--- solution
+function chercher(articles, mot) {
+  const m = mot.toLowerCase();
+  return articles
+    .filter((a) => a.titre.toLowerCase().includes(m))
+    .sort((a, b) => b.vues - a.vues)
+    .map((a) => a.titre);
+}
+--- test Recherche et tri
+const l = [{ titre: "Port calme", vues: 3 }, { titre: "Vent", vues: 9 }, { titre: "Le PORT ferme", vues: 8 }];
+exiger(JSON.stringify(chercher(l, "port")) === '["Le PORT ferme","Port calme"]', "Tu renvoies " + JSON.stringify(chercher(l, "port")));
+--- test Tableau intact
+const l = [{ titre: "a", vues: 1 }, { titre: "ab", vues: 2 }]; chercher(l, "a");
+exiger(l[0].vues === 1, "Tu modifies l'ordre du tableau reçu.");
+--- test Aucun résultat
+exiger(JSON.stringify(chercher([], "x")) === "[]", "Sans résultat, renvoie un tableau vide.");
+=== ep2-c | Une API qui se méfie | python | niveau=2
+--- consigne
+Écris `transferer(comptes, de, vers, montant)`, qui renvoie un code HTTP. `comptes` est un dictionnaire nom vers solde.
+
+- `404` si un des comptes n'existe pas
+- `400` si le montant n'est pas un entier strictement positif, ou si les deux comptes sont identiques
+- `403` si le solde est insuffisant
+- `200` si tout va bien, et alors seulement les soldes changent
+--- depart
+def transferer(comptes, de, vers, montant):
+    return 200
+--- solution
+def transferer(comptes, de, vers, montant):
+    if de not in comptes or vers not in comptes:
+        return 404
+    if type(montant) is not int or montant <= 0 or de == vers:
+        return 400
+    if comptes[de] < montant:
+        return 403
+    comptes[de] -= montant
+    comptes[vers] += montant
+    return 200
+--- test Transfert normal
+c = {"a": 50, "b": 0}; assert transferer(c, "a", "b", 20) == 200 and c == {"a": 30, "b": 20}, f"Les soldes deviennent {c}."
+--- test Montant négatif
+c = {"a": 50, "b": 50}; assert transferer(c, "a", "b", -30) == 400 and c == {"a": 50, "b": 50}, "Un montant négatif volerait de l'argent."
+--- test Montant illisible
+c = {"a": 50, "b": 0}; assert transferer(c, "a", "b", "10") == 400, "Un texte n'est pas un montant."
+--- test Solde insuffisant
+c = {"a": 5, "b": 0}; assert transferer(c, "a", "b", 6) == 403 and c["b"] == 0, "Solde insuffisant : 403, et rien ne bouge."
+--- test Compte absent
+assert transferer({"a": 5}, "a", "z", 1) == 404, "Compte inconnu : 404."
+--- test Vers soi-même
+c = {"a": 5}; assert transferer(c, "a", "a", 5) == 400, "Transférer vers soi-même : 400."

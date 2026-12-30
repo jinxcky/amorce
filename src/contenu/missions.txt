@@ -1,0 +1,628 @@
+=== http | Écouter la conversation | niveau=2 diff=1 ouverture=1 competence=http
+--- situation
+Premier jour dans l'équipe technique du **Phare**, un journal en ligne fictif. Nour, qui dirige l'équipe, te demande de comprendre comment le site parle avec le navigateur avant de toucher à quoi que ce soit.
+--- objectif
+Navigue sur le site et observe chaque échange dans l'inspecteur. Quelque part, le serveur livre une information que la page n'affiche pas : retrouve le **code de la réunion**.
+--- depart
+/
+--- preuve
+corail-19
+--- serveur
+def repondre(r):
+    menu = '<nav><a href="/">Accueil</a> <a href="/article?id=2">Article</a> <a href="/equipe">Équipe</a> <a href="/vieux">Archives</a></nav>'
+    if r["chemin"] == "/":
+        return reponse(menu + "<h1>Le Phare</h1><p>Le journal du port.</p>")
+    if r["chemin"] == "/article":
+        numero = echapper(r["params"].get("id", "1"))
+        return reponse(menu + f"<h1>Article {numero}</h1><p>Un phoque s'est installé dans le bassin.</p>")
+    if r["chemin"] == "/equipe":
+        # Un développeur pressé a laissé une note dans la page
+        return reponse(menu + "<h1>L'équipe</h1><p>Nour, Tom et Awa.</p><!-- code de la réunion : corail-19 -->",
+                       entetes={"X-Serveur": "phare-1"})
+    if r["chemin"] == "/vieux":
+        return rediriger("/")
+    return reponse(menu + "<h1>Page introuvable</h1>", 404)
+--- correction
+def repondre(r):
+    menu = '<nav><a href="/">Accueil</a> <a href="/article?id=2">Article</a> <a href="/equipe">Équipe</a> <a href="/vieux">Archives</a></nav>'
+    if r["chemin"] == "/":
+        return reponse(menu + "<h1>Le Phare</h1><p>Le journal du port.</p>")
+    if r["chemin"] == "/article":
+        numero = echapper(r["params"].get("id", "1"))
+        return reponse(menu + f"<h1>Article {numero}</h1><p>Un phoque s'est installé dans le bassin.</p>")
+    if r["chemin"] == "/equipe":
+        return reponse(menu + "<h1>L'équipe</h1><p>Nour, Tom et Awa.</p>")
+    if r["chemin"] == "/vieux":
+        return rediriger("/")
+    return reponse(menu + "<h1>Page introuvable</h1>", 404)
+--- requetes
+GET /equipe
+--- indice
+L'inspecteur montre la réponse brute du serveur, avec tout ce que le navigateur choisit de ne pas afficher.
+--- indice
+En HTML, un texte entre `<!--` et `-->` est un commentaire. Regarde la page Équipe.
+--- test Le code ne fuit plus
+assert "corail" not in demander("GET", "/equipe")["corps"], "Le code est encore dans la page envoyée."
+--- test Le serveur ne se présente plus
+assert "X-Serveur" not in demander("GET", "/equipe")["entetes"], "L'en-tête X-Serveur donne le nom de la machine à n'importe qui. Retire-le aussi."
+--- test Le site fonctionne toujours
+assert "Nour" in demander("GET", "/equipe")["corps"] and demander("GET", "/rien")["statut"] == 404 and demander("GET", "/vieux")["statut"] == 303, "Une page du site ne répond plus comme avant."
+--- explication
+Une page web est un texte envoyé au visiteur. Tout ce que ce texte contient est lisible : commentaires, champs cachés, en-têtes. La seule façon de garder un secret est de ne pas l'envoyer.
+
+Tu as aussi vu les codes de statut : 200 pour une page trouvée, 404 pour une absente, 303 pour une redirection.
+--- bilan
+Lire une requête et une réponse HTTP
+Repérer une fuite d'information dans une page
+=== paywall | Le mur de papier | niveau=2 diff=2 competence=controle-acces
+--- situation
+Le Phare lance des articles réservés aux abonnés. Tom a codé le mur payant en une soirée. Awa affirme qu'elle lit tout sans payer, et elle ne veut pas dire comment.
+--- objectif
+Affiche la **fin de l'article réservé** sans abonnement. Il y a plus d'une façon d'y arriver. Trouve ensuite où la décision aurait dû être prise.
+--- depart
+/article
+--- preuve
+le trésor dormait sous la criée
+--- serveur
+ARTICLE = "Tout commence un soir de brume."
+SUITE = "Et en effet, le trésor dormait sous la criée."
+
+def repondre(r):
+    if r["chemin"] == "/article":
+        abonne = r["cookies"].get("abonne", "non")
+        if abonne == "oui":
+            return reponse(f"<h1>L'énigme du port</h1><p>{ARTICLE}</p><p>{SUITE}</p>")
+        return reponse(
+            f"<h1>L'énigme du port</h1><p>{ARTICLE}</p>"
+            f'<p style="display:none">{SUITE}</p>'
+            "<p><b>La suite est réservée aux abonnés.</b></p>",
+            cookies={"abonne": "non"},
+        )
+    return rediriger("/article")
+--- correction
+ARTICLE = "Tout commence un soir de brume."
+SUITE = "Et en effet, le trésor dormait sous la criée."
+ABONNES = {"nour": True, "tom": False}
+sessions = {}
+
+def repondre(r):
+    nom = sessions.get(r["cookies"].get("session"))
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        if (r["corps"].get("nom"), r["corps"].get("mdp")) in COMPTES:
+            j = jeton()
+            sessions[j] = r["corps"]["nom"]
+            return rediriger("/article", {"session": j})
+        return reponse("<p>Refusé</p>", 401)
+    if r["chemin"] == "/article":
+        if ABONNES.get(nom):
+            return reponse(f"<h1>L'énigme du port</h1><p>{ARTICLE}</p><p>{SUITE}</p>")
+        return reponse(f"<h1>L'énigme du port</h1><p>{ARTICLE}</p><p><b>La suite est réservée aux abonnés.</b></p>")
+    return rediriger("/article")
+
+COMPTES = {("nour", "ancre-vive"), ("tom", "filet-bleu")}
+--- reparation
+ARTICLE = "Tout commence un soir de brume."
+SUITE = "Et en effet, le trésor dormait sous la criée."
+COMPTES = {("nour", "ancre-vive"), ("tom", "filet-bleu")}
+ABONNES = {"nour": True, "tom": False}
+sessions = {}  # jeton de session -> nom
+
+def repondre(r):
+    # La connexion est déjà écrite : elle range un jeton imprévisible dans un cookie.
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        if (r["corps"].get("nom"), r["corps"].get("mdp")) in COMPTES:
+            j = jeton()
+            sessions[j] = r["corps"]["nom"]
+            return rediriger("/article", {"session": j})
+        return reponse("<p>Refusé</p>", 401)
+
+    if r["chemin"] == "/article":
+        # À toi : retrouve le nom grâce au cookie "session", puis vérifie ABONNES.
+        abonne = r["cookies"].get("abonne", "non")
+        if abonne == "oui":
+            return reponse(f"<h1>L'énigme du port</h1><p>{ARTICLE}</p><p>{SUITE}</p>")
+        return reponse(
+            f"<h1>L'énigme du port</h1><p>{ARTICLE}</p>"
+            f'<p style="display:none">{SUITE}</p>'
+            "<p><b>La suite est réservée aux abonnés.</b></p>",
+        )
+    return rediriger("/article")
+--- requetes
+GET /article | abonne=oui
+--- indice
+Le texte arrive-t-il quand même jusqu'au navigateur ? Lis la réponse brute.
+--- indice
+Le serveur range un cookie `abonne` chez toi. Qui peut modifier ce cookie ?
+--- test Le texte réservé n'est plus envoyé
+assert "trésor" not in demander("GET", "/article")["corps"], "La suite est encore dans la page, même masquée."
+--- test Modifier un cookie ne suffit plus
+assert "trésor" not in demander("GET", "/article", cookies={"abonne": "oui"})["corps"], "Le serveur croit encore le cookie « abonne »."
+--- test Une session inventée ne marche pas
+assert "trésor" not in demander("GET", "/article", cookies={"session": "nour"})["corps"], "Une session inventée ouvre l'article."
+--- test Un compte non abonné reste au mur
+s = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]
+assert "trésor" not in demander("GET", "/article", cookies=s)["corps"], "Tom est connecté mais pas abonné."
+--- test Une abonnée lit tout
+s = demander("POST", "/connexion", {"nom": "nour", "mdp": "ancre-vive"})["cookies"]
+assert "trésor" in demander("GET", "/article", cookies=s)["corps"], "Nour est abonnée : elle doit lire la suite."
+--- explication
+Deux erreurs. D'abord, le texte réservé était envoyé puis caché avec `display:none` : masquer n'est pas protéger. Ensuite, le serveur demandait au **visiteur** s'il avait payé, au travers d'un cookie que le visiteur peut réécrire.
+
+La bonne question se pose côté serveur : qui est connecté, et que dit **notre** base sur cette personne ? Les vrais journaux vivent de leurs abonnements : contourner leur mur payant prive des gens de leur salaire. Ici, le mur est à nous, et on le répare.
+--- bilan
+Distinguer masquer et protéger
+Placer une décision d'accès côté serveur
+Utiliser une session pour retrouver un compte
+=== idor | La facture du voisin | niveau=2 diff=2 competence=controle-acces
+--- situation
+Un lecteur écrit au Phare : en consultant sa facture, il est tombé sur celle de quelqu'un d'autre. Tom répond que c'est impossible, « il faut être connecté ».
+--- objectif
+Connecte-toi avec le compte de démonstration (`tom`, mot de passe `filet-bleu`), puis trouve la facture de **Nour**.
+--- depart
+/
+--- preuve
+12 rue des Embruns
+--- base
+CREATE TABLE factures (id INTEGER PRIMARY KEY, client TEXT, montant INTEGER, adresse TEXT);
+INSERT INTO factures VALUES (101, 'tom', 12, '4 quai Sud'), (102, 'nour', 48, '12 rue des Embruns'), (103, 'tom', 9, '4 quai Sud');
+--- serveur
+COMPTES = {"tom": "filet-bleu", "nour": "ancre-vive"}
+sessions = {}
+
+def repondre(r):
+    nom = sessions.get(r["cookies"].get("session"))
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        n = r["corps"].get("nom")
+        if n in COMPTES and COMPTES[n] == r["corps"].get("mdp"):
+            j = jeton()
+            sessions[j] = n
+            return rediriger("/", {"session": j})
+        return reponse("<p>Identifiants incorrects</p>", 401)
+    if not nom:
+        return reponse('<h1>Espace client</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form>')
+    if r["chemin"] == "/facture":
+        ligne = db.execute("SELECT id, client, montant, adresse FROM factures WHERE id = ?", (r["params"].get("id"),)).fetchone()
+        if not ligne:
+            return reponse("<p>Facture introuvable</p>", 404)
+        return reponse(f"<h1>Facture {ligne[0]}</h1><p>Client : {ligne[1]}</p><p>{ligne[2]} euros</p><p>{ligne[3]}</p>")
+    liens = "".join(f'<li><a href="/facture?id={i}">Facture {i}</a></li>' for (i,) in db.execute("SELECT id FROM factures WHERE client = ?", (nom,)))
+    return reponse(f"<h1>Bonjour {nom}</h1><ul>{liens}</ul>")
+--- correction
+COMPTES = {"tom": "filet-bleu", "nour": "ancre-vive"}
+sessions = {}
+
+def repondre(r):
+    nom = sessions.get(r["cookies"].get("session"))
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        n = r["corps"].get("nom")
+        if n in COMPTES and COMPTES[n] == r["corps"].get("mdp"):
+            j = jeton()
+            sessions[j] = n
+            return rediriger("/", {"session": j})
+        return reponse("<p>Identifiants incorrects</p>", 401)
+    if not nom:
+        return reponse('<h1>Espace client</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form>')
+    if r["chemin"] == "/facture":
+        ligne = db.execute("SELECT id, client, montant, adresse FROM factures WHERE id = ? AND client = ?", (r["params"].get("id"), nom)).fetchone()
+        if not ligne:
+            return reponse("<p>Facture introuvable</p>", 404)
+        return reponse(f"<h1>Facture {ligne[0]}</h1><p>Client : {ligne[1]}</p><p>{ligne[2]} euros</p><p>{ligne[3]}</p>")
+    liens = "".join(f'<li><a href="/facture?id={i}">Facture {i}</a></li>' for (i,) in db.execute("SELECT id FROM factures WHERE client = ?", (nom,)))
+    return reponse(f"<h1>Bonjour {nom}</h1><ul>{liens}</ul>")
+--- requetes
+POST /connexion nom=tom&mdp=filet-bleu
+GET /facture?id=102
+--- indice
+Ouvre une de tes factures et regarde bien l'adresse de la page.
+--- indice
+Les factures de Tom portent les numéros 101 et 103. Qu'y a-t-il entre les deux ?
+--- test La facture du voisin est refusée
+s = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]
+f = demander("GET", "/facture?id=102", cookies=s)
+assert "Embruns" not in f["corps"], "Tom voit encore l'adresse de Nour."
+assert f["statut"] in (403, 404), "Réponds 404 ou 403, pas 200."
+--- test Chacun garde les siennes
+for n, m, i in (("tom", "filet-bleu", 103), ("nour", "ancre-vive", 102)):
+    s = demander("POST", "/connexion", {"nom": n, "mdp": m})["cookies"]
+    assert demander("GET", f"/facture?id={i}", cookies=s)["statut"] == 200, f"{n} ne voit plus sa propre facture {i}."
+--- test Sans connexion, rien
+assert "Embruns" not in demander("GET", "/facture?id=102")["corps"], "Un visiteur non connecté voit une facture."
+--- explication
+Être connecté répond à « qui es-tu ? », c'est l'**authentification**. Il manquait la seconde question : « as-tu le droit de voir **cet** objet ? », l'**autorisation**.
+
+Cette faille s'appelle **IDOR**, référence directe non sécurisée. Elle figure tout en haut des listes de failles les plus fréquentes. Mettre la condition dans la requête (`AND client = ?`) évite d'oublier la vérification ensuite. Et répondre 404 plutôt que 403 évite même de confirmer que la facture existe.
+--- bilan
+Séparer authentification et autorisation
+Vérifier la propriété d'un objet à chaque requête
+=== injection | La serrure qui obéit | niveau=2 diff=3 competence=injection
+--- situation
+Un ancien prestataire a écrit la page de connexion de la rédaction. Nour soupçonne que quelqu'un y entre sans mot de passe. Elle te donne l'autorisation écrite de tester **cette copie**, isolée dans ton navigateur.
+--- objectif
+Entre dans le compte `nour` **sans connaître son mot de passe**. La requête SQL exécutée s'affiche sous le formulaire, pour t'aider à comprendre.
+--- depart
+/
+--- preuve
+Tableau de bord de nour
+--- base
+CREATE TABLE comptes (nom TEXT PRIMARY KEY, mdp TEXT);
+INSERT INTO comptes VALUES ('nour', 'ancre-vive-et-longue'), ('tom', 'filet-bleu');
+--- serveur
+FORMULAIRE = '<h1>Rédaction</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp"> <button>Entrer</button></form>'
+
+def repondre(r):
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        nom, mdp = r["corps"].get("nom", ""), r["corps"].get("mdp", "")
+        requete = f"SELECT nom FROM comptes WHERE nom = '{nom}' AND mdp = '{mdp}'"
+        trace = f"<pre>{echapper(requete)}</pre>"
+        try:
+            ligne = db.execute(requete).fetchone()
+        except Exception as e:
+            return reponse(FORMULAIRE + trace + f"<p>Erreur SQL : {echapper(e)}</p>", 500)
+        if ligne:
+            return reponse(f"<h1>Tableau de bord de {echapper(ligne[0])}</h1><p>3 articles en attente.</p>" + trace)
+        return reponse(FORMULAIRE + "<p>Identifiants incorrects</p>" + trace, 401)
+    return reponse(FORMULAIRE)
+--- correction
+FORMULAIRE = '<h1>Rédaction</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp"> <button>Entrer</button></form>'
+
+def repondre(r):
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        nom, mdp = r["corps"].get("nom", ""), r["corps"].get("mdp", "")
+        ligne = db.execute("SELECT nom FROM comptes WHERE nom = ? AND mdp = ?", (nom, mdp)).fetchone()
+        if ligne:
+            return reponse(f"<h1>Tableau de bord de {echapper(ligne[0])}</h1><p>3 articles en attente.</p>")
+        return reponse(FORMULAIRE + "<p>Identifiants incorrects</p>", 401)
+    return reponse(FORMULAIRE)
+--- requetes
+POST /connexion nom=nour'%20--&mdp=x
+--- indice
+Tape une seule apostrophe `'` dans le champ Nom et lis l'erreur. Qu'est devenue la requête ?
+--- indice
+Ton texte est collé dans la requête. L'apostrophe ferme le texte, et ce qui suit devient du SQL.
+--- indice
+En SQL, `--` commence un commentaire : tout ce qui suit est ignoré. Que resterait-il de la requête après `nour' --` ?
+--- test L'attaque par commentaire échoue
+assert "Tableau de bord" not in demander("POST", "/connexion", {"nom": "nour' --", "mdp": "x"})["corps"], "On entre encore avec nour' -- et n'importe quel mot de passe."
+--- test L'attaque par condition toujours vraie échoue
+assert "Tableau de bord" not in demander("POST", "/connexion", {"nom": "nour", "mdp": "' OR '1'='1"})["corps"], "On entre encore avec ' OR '1'='1."
+--- test Une apostrophe ne fait plus planter
+r = demander("POST", "/connexion", {"nom": "O'Brien", "mdp": "x"}); assert r["statut"] == 401 and "Erreur SQL" not in r["corps"], "Une apostrophe dans un nom est légitime : réponds simplement 401."
+--- test La requête n'est plus affichée
+assert "SELECT" not in demander("POST", "/connexion", {"nom": "a", "mdp": "b"})["corps"], "Montrer la requête à l'utilisateur aide l'attaquant. Retire la trace."
+--- test Les vrais comptes entrent
+assert "Tableau de bord de tom" in demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["corps"], "Tom ne peut plus se connecter."
+--- explication
+La base recevait un seul texte, où tes données et les ordres étaient mélangés. Elle ne pouvait pas savoir où finissait le nom. C'est une **injection SQL**.
+
+Avec une **requête paramétrée** (`WHERE nom = ?` et les valeurs à part), la requête est comprise avant de recevoir les données. Une apostrophe redevient une simple apostrophe. Supprimer les caractères suspects soi-même est une fausse solution : on en oublie toujours, et on bloque les O'Brien.
+
+Il reste un défaut : les mots de passe sont en clair dans la table. Tu sais comment faire mieux depuis la leçon sur les mots de passe.
+--- bilan
+Expliquer une injection SQL
+Écrire une requête paramétrée
+Ne pas divulguer les détails d'une erreur
+=== xss | Le commentaire qui s'exécute | niveau=2 diff=3 competence=xss
+--- situation
+Le Phare ouvre les commentaires. Depuis hier, une fenêtre surgit chez tous les lecteurs d'un article. Personne à la rédaction n'a rien programmé de tel.
+--- objectif
+Publie un commentaire dont le contenu s'**exécute** comme du code chez celui qui lit la page. Dans ce laboratoire, appeler `alert("bonjour")` suffit de preuve : le navigateur isolé te le signalera.
+--- depart
+/
+--- preuve
+@script
+--- base
+CREATE TABLE commentaires (id INTEGER PRIMARY KEY, auteur TEXT, texte TEXT);
+INSERT INTO commentaires (auteur, texte) VALUES ('lise', 'Très bon article'), ('marc', 'Et le phoque, il va bien ?');
+--- serveur
+def repondre(r):
+    if r["chemin"] == "/commenter" and r["methode"] == "POST":
+        db.execute("INSERT INTO commentaires (auteur, texte) VALUES (?, ?)", (r["corps"].get("auteur", ""), r["corps"].get("texte", "")))
+        return rediriger("/")
+    lignes = "".join(f"<li><b>{a}</b> : {t}</li>" for a, t in db.execute("SELECT auteur, texte FROM commentaires"))
+    return reponse(
+        "<h1>Un phoque dans le bassin</h1><ul>" + lignes + "</ul>"
+        '<form method="post" action="/commenter">Pseudo <input name="auteur"> Message <input name="texte"> <button>Publier</button></form>'
+    )
+--- correction
+def repondre(r):
+    if r["chemin"] == "/commenter" and r["methode"] == "POST":
+        db.execute("INSERT INTO commentaires (auteur, texte) VALUES (?, ?)", (r["corps"].get("auteur", ""), r["corps"].get("texte", "")))
+        return rediriger("/")
+    lignes = "".join(f"<li><b>{echapper(a)}</b> : {echapper(t)}</li>" for a, t in db.execute("SELECT auteur, texte FROM commentaires"))
+    return reponse(
+        "<h1>Un phoque dans le bassin</h1><ul>" + lignes + "</ul>"
+        '<form method="post" action="/commenter">Pseudo <input name="auteur"> Message <input name="texte"> <button>Publier</button></form>'
+    )
+--- requetes
+POST /commenter auteur=x&texte=%3Cscript%3Ealert(1)%3C/script%3E
+--- indice
+Essaie d'abord un commentaire avec `<b>gras</b>`. Que remarques-tu ?
+--- indice
+Quelle balise HTML contient du JavaScript ?
+--- test Le script est neutralisé
+demander("POST", "/commenter", {"auteur": "x", "texte": "<script>alert(1)</script>"})
+assert "<script" not in demander("GET", "/")["corps"].lower(), "Le script est encore envoyé tel quel."
+--- test Les autres balises aussi
+demander("POST", "/commenter", {"auteur": "x", "texte": "<img src=x onerror=alert(1)>"})
+assert "<img" not in demander("GET", "/")["corps"].lower(), "Bloquer seulement le mot script ne suffit pas : une image peut aussi lancer du code."
+--- test Le pseudo est protégé
+demander("POST", "/commenter", {"auteur": "<script>alert(1)</script>", "texte": "salut"})
+assert "<script" not in demander("GET", "/")["corps"].lower(), "Le pseudo est aussi un texte écrit par un inconnu."
+--- test Le message reste lisible
+demander("POST", "/commenter", {"auteur": "ada", "texte": "2 < 3 & c'est vrai"})
+c = demander("GET", "/")["corps"]
+assert "2 &lt; 3 &amp; c" in c and "vrai" in c, "Le message doit s'afficher en entier, caractères spéciaux compris."
+--- explication
+Le serveur collait un texte d'inconnu dans la page. Le navigateur du lecteur ne pouvait pas distinguer ce texte du vrai code du site : c'est une faille **XSS**. Un attaquant s'en sert pour agir au nom du lecteur.
+
+`echapper` transforme `<` en `&lt;` : le navigateur affiche le signe au lieu de l'interpréter. On échappe **au moment d'afficher**, partout, sans exception. Une politique CSP, comme celle de ce site, ajoute une seconde barrière.
+--- bilan
+Expliquer une faille XSS stockée
+Échapper toute donnée affichée
+Refuser les filtres par liste noire
+=== session | Le badge fait maison | niveau=2 diff=3 competence=sessions
+--- situation
+Tom a réécrit la gestion des sessions. « Regarde, c'est tout simple, plus besoin de stocker quoi que ce soit côté serveur. » Nour a pâli.
+--- objectif
+Connecte-toi avec `tom` et `filet-bleu`, étudie ton cookie de session, puis ouvre la page `/admin`, réservée au rôle admin.
+--- depart
+/
+--- preuve
+Sauvegarde générale
+--- serveur
+COMPTES = {"tom": ("filet-bleu", "lecteur"), "nour": ("ancre-vive", "admin")}
+
+def repondre(r):
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        nom = r["corps"].get("nom")
+        if nom in COMPTES and COMPTES[nom][0] == r["corps"].get("mdp"):
+            return rediriger("/", {"session": f"{nom}|{COMPTES[nom][1]}"})
+        return reponse("<p>Identifiants incorrects</p>", 401)
+    session = r["cookies"].get("session", "")
+    if "|" not in session:
+        return reponse('<h1>Connexion</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form>')
+    nom, role = session.split("|", 1)
+    if r["chemin"] == "/admin":
+        if role != "admin":
+            return reponse("<h1>Accès refusé</h1>", 403)
+        return reponse("<h1>Administration</h1><p>Sauvegarde générale : cette nuit à 2 h.</p>")
+    return reponse(f'<h1>Bonjour {echapper(nom)}</h1><a href="/admin">Administration</a>')
+--- correction
+COMPTES = {"tom": ("filet-bleu", "lecteur"), "nour": ("ancre-vive", "admin")}
+sessions = {}
+
+def repondre(r):
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        nom = r["corps"].get("nom")
+        if nom in COMPTES and COMPTES[nom][0] == r["corps"].get("mdp"):
+            j = jeton()
+            sessions[j] = nom
+            return rediriger("/", {"session": j})
+        return reponse("<p>Identifiants incorrects</p>", 401)
+    nom = sessions.get(r["cookies"].get("session"))
+    if nom is None:
+        return reponse('<h1>Connexion</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form>')
+    if r["chemin"] == "/deconnexion":
+        del sessions[r["cookies"]["session"]]
+        return rediriger("/", {"session": ""})
+    if r["chemin"] == "/admin":
+        if COMPTES[nom][1] != "admin":
+            return reponse("<h1>Accès refusé</h1>", 403)
+        return reponse("<h1>Administration</h1><p>Sauvegarde générale : cette nuit à 2 h.</p>")
+    return reponse(f'<h1>Bonjour {echapper(nom)}</h1><a href="/admin">Administration</a>')
+--- requetes
+GET /admin | session=tom|admin
+--- indice
+Après la connexion, regarde la valeur du cookie `session` dans l'inspecteur.
+--- indice
+Le cookie est rangé chez toi : tu peux le modifier. Que dit sa deuxième partie ?
+--- indice
+Pour corriger : `jeton()` fabrique une valeur imprévisible. Un dictionnaire côté serveur retient à qui elle appartient.
+--- test Un cookie trafiqué est refusé
+for c in ("tom|admin", "nour|admin", "nour", "admin"):
+    assert "Sauvegarde" not in demander("GET", "/admin", cookies={"session": c})["corps"], f"Le cookie « {c} » ouvre encore l'administration."
+--- test Le badge est imprévisible
+a = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]["session"]
+b = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]["session"]
+assert a != b and len(a) >= 16 and "tom" not in a, "Le cookie doit être un jeton différent à chaque connexion, sans information lisible."
+--- test Chacun son rôle
+t = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]
+n = demander("POST", "/connexion", {"nom": "nour", "mdp": "ancre-vive"})["cookies"]
+assert demander("GET", "/admin", cookies=t)["statut"] == 403, "Tom, connecté normalement, doit recevoir 403 sur /admin."
+assert "Sauvegarde" in demander("GET", "/admin", cookies=n)["corps"], "Nour doit accéder à l'administration."
+--- test Se déconnecter ferme vraiment la session
+t = demander("POST", "/connexion", {"nom": "tom", "mdp": "filet-bleu"})["cookies"]
+demander("GET", "/deconnexion", cookies=t)
+assert "Bonjour" not in demander("GET", "/", cookies=t)["corps"], "Ajoute la page /deconnexion : elle doit supprimer la session côté serveur."
+--- explication
+HTTP n'a pas de mémoire : chaque requête arrive sans passé. Le cookie de session fait le lien, comme un ticket de vestiaire. Le badge de Tom portait le rôle écrit au crayon, et chacun pouvait le réécrire.
+
+Un jeton aléatoire ne contient aucune information : tout reste côté serveur, y compris le rôle, relu à chaque fois. D'autres sites utilisent des jetons **signés** (JWT) : le contenu est lisible, mais toute modification casse la signature.
+--- bilan
+Expliquer le rôle d'un cookie de session
+Fabriquer une session imprévisible et révocable
+=== configuration | Portes ouvertes | niveau=2 diff=2 competence=configuration
+--- situation
+Le Phare a installé un outil de statistiques « prêt à l'emploi ». Il tourne depuis un an. Personne n'a lu sa documentation.
+--- objectif
+Entre dans les statistiques, réservées à l'administrateur. Aucune astuce technique : cherche ce qui a été laissé par défaut.
+--- depart
+/
+--- preuve
+Statistiques confidentielles
+--- serveur
+CONFIG = {"nom": "admin", "mdp": "admin", "debug": True, "aide_publique": True}
+sessions = set()
+
+def repondre(r):
+    if r["chemin"] == "/aide" and CONFIG["aide_publique"]:
+        return reponse("<h1>Guide d'installation</h1><p>Première connexion : admin / admin. <b>À changer immédiatement.</b></p>")
+    if r["chemin"] == "/etat" and CONFIG["debug"]:
+        return reponse("<pre>" + echapper(json.dumps(CONFIG, indent=2)) + "</pre>")
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        if r["corps"].get("nom") == CONFIG["nom"] and r["corps"].get("mdp") == CONFIG["mdp"]:
+            j = jeton()
+            sessions.add(j)
+            return rediriger("/", {"session": j})
+        return reponse("<p>Refusé</p>", 401)
+    if r["cookies"].get("session") in sessions:
+        return reponse("<h1>Statistiques confidentielles</h1><p>4 210 lecteurs hier.</p>")
+    return reponse('<h1>MesureTout 2.1</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form><a href="/aide">Aide</a>')
+--- correction
+CONFIG = {"nom": "admin", "mdp": "girouette-lampe-cuivre-42", "debug": False, "aide_publique": False}
+sessions = set()
+echecs = {"n": 0}
+
+def repondre(r):
+    if r["chemin"] == "/aide" and CONFIG["aide_publique"]:
+        return reponse("<h1>Guide d'installation</h1>")
+    if r["chemin"] == "/etat" and CONFIG["debug"]:
+        return reponse("<pre>" + echapper(json.dumps(CONFIG, indent=2)) + "</pre>")
+    if r["chemin"] == "/connexion" and r["methode"] == "POST":
+        if echecs["n"] >= 5:
+            return reponse("<p>Trop d'essais</p>", 429)
+        if r["corps"].get("nom") == CONFIG["nom"] and r["corps"].get("mdp") == CONFIG["mdp"]:
+            echecs["n"] = 0
+            j = jeton()
+            sessions.add(j)
+            return rediriger("/", {"session": j})
+        echecs["n"] += 1
+        return reponse("<p>Refusé</p>", 401)
+    if r["cookies"].get("session") in sessions:
+        return reponse("<h1>Statistiques confidentielles</h1><p>4 210 lecteurs hier.</p>")
+    return reponse('<h1>MesureTout 2.1</h1><form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp" type="password"> <button>Entrer</button></form>')
+--- requetes
+POST /connexion nom=admin&mdp=admin
+GET / | @session
+--- indice
+Un logiciel neuf arrive souvent avec un compte d'origine. Où le trouver ?
+--- indice
+Le lien Aide est accessible à tous.
+--- test Le compte d'origine ne marche plus
+assert demander("POST", "/connexion", {"nom": "admin", "mdp": "admin"})["statut"] != 303, "admin / admin fonctionne encore."
+--- test Le nouveau mot de passe est solide
+import re
+m = re.search(r'"mdp":\s*"([^"]*)"', source); assert m and len(m.group(1)) >= 14, "Choisis un mot de passe d'au moins 14 caractères dans CONFIG."
+--- test La page de diagnostic est fermée
+assert "&quot;mdp" not in demander("GET", "/etat")["corps"], "La page /etat affiche toute la configuration, mot de passe compris."
+--- test Le guide n'est plus public
+assert "admin / admin" not in demander("GET", "/aide")["corps"], "Le guide d'installation est encore visible par tous."
+--- test Les essais sont limités
+codes = [demander("POST", "/connexion", {"nom": "admin", "mdp": f"essai{i}"})["statut"] for i in range(12)]
+assert 429 in codes, "On peut essayer des mots de passe sans limite. Après quelques échecs, réponds 429."
+--- explication
+Aucun code n'était faux : c'est la **configuration** qui l'était. Compte d'origine, mode de diagnostic, documentation d'installation publique. Des milliers d'appareils sont piratés ainsi chaque jour, sans aucune faille savante.
+
+Réduire ce qui est exposé et limiter les essais fait partie du **durcissement** d'un système.
+--- bilan
+Repérer une configuration par défaut dangereuse
+Durcir un service avant de l'ouvrir
+=== abonnement | Bâtir l'abonnement | niveau=2 diff=4 competence=conception construire=1
+--- situation
+Tu as trouvé assez de failles pour que Nour te confie la suite. Tu vas construire toi-même le système d'abonnement du Phare. Cette fois, tu es la cible.
+--- objectif
+Écris le serveur à partir du cahier des charges. Les tests jouent le rôle des lecteurs **et** celui des attaquants.
+--- depart
+/
+--- base
+CREATE TABLE comptes (nom TEXT PRIMARY KEY, sel TEXT, empreinte TEXT, abonne INTEGER DEFAULT 0);
+--- serveur
+# Cahier des charges
+# POST /inscription (nom, mdp) : crée le compte. 400 si mdp < 10 caractères ou nom vide, 409 si le nom est pris, sinon 303
+# POST /connexion (nom, mdp)   : 303 et un cookie "session", ou 401
+# POST /abonner (carte)        : 401 sans session. La carte de test 4242 est acceptée (303), les autres refusées (402)
+# GET  /premium                : 401 sans session, 402 sans abonnement, 200 avec "Contenu premium"
+#
+# Outils : db, jeton(), hacher(mdp, sel), echapper(texte), reponse(corps, statut, cookies), rediriger(chemin, cookies)
+sessions = {}
+
+def repondre(r):
+    return reponse("<h1>À construire</h1>", 501)
+--- correction
+sessions = {}
+
+def repondre(r):
+    c, nom = r["corps"], sessions.get(r["cookies"].get("session"))
+    route = (r["methode"], r["chemin"])
+    if route == ("POST", "/inscription"):
+        n, m = c.get("nom", "").strip(), c.get("mdp", "")
+        if not n or len(m) < 10:
+            return reponse("<p>Nom vide ou mot de passe trop court</p>", 400)
+        if db.execute("SELECT 1 FROM comptes WHERE nom = ?", (n,)).fetchone():
+            return reponse("<p>Nom déjà pris</p>", 409)
+        sel = jeton()
+        db.execute("INSERT INTO comptes (nom, sel, empreinte) VALUES (?, ?, ?)", (n, sel, hacher(m, sel)))
+        return rediriger("/")
+    if route == ("POST", "/connexion"):
+        ligne = db.execute("SELECT nom, sel, empreinte FROM comptes WHERE nom = ?", (c.get("nom", ""),)).fetchone()
+        if not ligne or hacher(c.get("mdp", ""), ligne[1]) != ligne[2]:
+            return reponse("<p>Identifiants incorrects</p>", 401)
+        j = jeton()
+        sessions[j] = ligne[0]
+        return rediriger("/premium", {"session": j})
+    if route == ("POST", "/abonner"):
+        if not nom:
+            return reponse("<p>Connecte-toi</p>", 401)
+        if c.get("carte") != "4242":
+            return reponse("<p>Paiement refusé</p>", 402)
+        db.execute("UPDATE comptes SET abonne = 1 WHERE nom = ?", (nom,))
+        return rediriger("/premium")
+    if route == ("GET", "/premium"):
+        if not nom:
+            return reponse("<p>Connecte-toi</p>", 401)
+        if not db.execute("SELECT abonne FROM comptes WHERE nom = ?", (nom,)).fetchone()[0]:
+            return reponse('<form method="post" action="/abonner">Carte de test <input name="carte"><button>S\'abonner</button></form>', 402)
+        return reponse(f"<h1>Contenu premium</h1><p>Bienvenue {echapper(nom)}</p>")
+    return reponse(
+        '<h1>Le Phare</h1><form method="post" action="/inscription">Nom <input name="nom"> Mot de passe <input name="mdp"> <button>Créer</button></form>'
+        '<form method="post" action="/connexion">Nom <input name="nom"> Mot de passe <input name="mdp"> <button>Entrer</button></form>'
+    )
+--- indice
+Avance test par test : d'abord l'inscription, puis la connexion.
+--- indice
+À la connexion, relis le sel du compte et compare les empreintes.
+--- indice
+L'abonnement se lit dans la table `comptes`, jamais dans un cookie.
+--- test Le parcours complet
+P = lambda ch, co, ck=None: demander("POST", ch, co, ck)
+assert P("/inscription", {"nom": "ada", "mdp": "longue-phrase"})["statut"] == 303, "L'inscription doit répondre 303."
+s = P("/connexion", {"nom": "ada", "mdp": "longue-phrase"}); assert s["statut"] == 303 and s["cookies"].get("session"), "La connexion doit répondre 303 avec un cookie session."
+s = s["cookies"]
+assert demander("GET", "/premium", cookies=s)["statut"] == 402, "Connecté sans abonnement : 402."
+assert P("/abonner", {"carte": "4242"}, s)["statut"] == 303, "La carte 4242 est acceptée."
+r = demander("GET", "/premium", cookies=s); assert r["statut"] == 200 and "Contenu premium" in r["corps"], "Une abonnée doit lire le contenu."
+--- test Les refus
+P = lambda ch, co, ck=None: demander("POST", ch, co, ck)
+assert P("/inscription", {"nom": "ada", "mdp": "court"})["statut"] == 400 and P("/inscription", {})["statut"] == 400, "Mot de passe court ou nom absent : 400."
+P("/inscription", {"nom": "ada", "mdp": "longue-phrase"})
+assert P("/inscription", {"nom": "ada", "mdp": "autre-phrase-longue"})["statut"] == 409, "Nom déjà pris : 409."
+assert P("/connexion", {"nom": "ada", "mdp": "autre-phrase-longue"})["statut"] == 401 and P("/connexion", {"nom": "zoe", "mdp": "x"})["statut"] == 401, "Mauvais identifiants : 401."
+assert demander("GET", "/premium")["statut"] == 401 and P("/abonner", {"carte": "4242"})["statut"] == 401, "Sans session : 401."
+s = P("/connexion", {"nom": "ada", "mdp": "longue-phrase"})["cookies"]
+assert P("/abonner", {"carte": "1111"}, s)["statut"] == 402 and demander("GET", "/premium", cookies=s)["statut"] == 402, "Une carte refusée ne doit rien débloquer."
+--- test Attaque : mots de passe en clair
+demander("POST", "/inscription", {"nom": "ada", "mdp": "longue-phrase"})
+assert "longue-phrase" not in str(db.execute("SELECT * FROM comptes").fetchall()), "La base contient le mot de passe en clair."
+--- test Attaque : sel commun
+for n in ("a", "b"): demander("POST", "/inscription", {"nom": n, "mdp": "longue-phrase"})
+assert len({e for (e,) in db.execute("SELECT empreinte FROM comptes")}) == 2, "Deux mots de passe identiques donnent la même empreinte : utilise un sel par compte."
+--- test Attaque : injection SQL
+demander("POST", "/inscription", {"nom": "ada", "mdp": "longue-phrase"})
+assert demander("POST", "/connexion", {"nom": "ada' --", "mdp": "x"})["statut"] == 401, "Injection réussie dans le nom."
+--- test Attaque : cookies trafiqués
+demander("POST", "/inscription", {"nom": "ada", "mdp": "longue-phrase"})
+for c in ({"session": "ada"}, {"abonne": "oui"}, {"session": "ada|admin", "abonne": "1"}):
+    assert demander("GET", "/premium", cookies=c)["statut"] == 401, f"Le cookie {c} trompe le serveur."
+--- test Attaque : un nom qui contient du code
+P = lambda ch, co, ck=None: demander("POST", ch, co, ck)
+n = "<script>alert(1)</script>"; P("/inscription", {"nom": n, "mdp": "longue-phrase"})
+s = P("/connexion", {"nom": n, "mdp": "longue-phrase"})["cookies"]
+if s: P("/abonner", {"carte": "4242"}, s)
+assert "<script" not in demander("GET", "/premium", cookies=s)["corps"], "Le nom s'affiche sans être échappé."
+--- explication
+Tu viens d'assembler tout ce que les missions précédentes t'ont appris : hachage salé, requêtes paramétrées, sessions imprévisibles, décision côté serveur, échappement.
+
+Dans un vrai service, le paiement passe par un prestataire spécialisé : ton serveur ne voit jamais le numéro de carte. On ajouterait aussi HTTPS, une protection **CSRF** et une limite d'essais.
+--- bilan
+Concevoir un service à partir d'un cahier des charges
+Penser comme un attaquant pendant qu'on construit

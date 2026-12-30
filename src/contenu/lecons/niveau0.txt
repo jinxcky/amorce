@@ -1,0 +1,698 @@
+=== d-01 | Donner des ordres à une machine | python | 25 | sequence
+--- objectif
+Écrire une suite d'instructions et prévoir ce qu'elle va faire, dans l'ordre.
+--- cours
+Un **programme** est une liste d'ordres. La machine les exécute un par un, de haut en bas, sans jamais deviner ce que tu voulais dire.
+
+Le langage que tu utilises ici s'appelle **Python**. Un ordre s'y écrit avec un nom suivi de parenthèses : `avancer(100)`. Entre les parenthèses, on donne une valeur, qu'on appelle un **argument**.
+
+- `avancer(100)` déplace le stylo de 100 pixels.
+- `droite(90)` le fait tourner de 90 degrés vers la droite, sans avancer.
+- `print("Salut")` affiche un texte. Les guillemets disent à Python que c'est du texte.
+
+La première ligne, `from tortue import *`, va chercher les ordres de dessin. Sans elle, Python ne connaît pas `avancer`.
+--- demo
+print("Je prépare le repas")
+print("Je mets la table")
+print("Je mange")
+--- exemple
+from tortue import *
+
+couleur("teal")
+epaisseur(4)
+avancer(120)
+droite(90)
+avancer(60)
+print("Angle terminé")
+--- guide
+Ce programme trace deux côtés d'un carré de 100 pixels. Ajoute les ordres qui manquent pour le fermer.
+--- depart
+from tortue import *
+
+avancer(100)
+droite(90)
+avancer(100)
+droite(90)
+# ajoute la suite ici
+--- solution
+from tortue import *
+
+avancer(100)
+droite(90)
+avancer(100)
+droite(90)
+avancer(100)
+droite(90)
+avancer(100)
+--- test Quatre côtés
+assert len(traits) == 4, f"Un carré a 4 côtés, ton dessin en a {len(traits)}."
+--- test Le carré se referme
+x, y = position()
+assert abs(x) < 1 and abs(y) < 1, "Le stylo doit revenir exactement à son point de départ."
+--- indice
+Compte les côtés déjà tracés, puis ceux qui manquent.
+--- indice
+Entre deux côtés, le stylo doit tourner du même angle que les fois d'avant.
+--- pourquoi
+Après chaque côté, le stylo tourne de 90 degrés. Quatre fois 90 font 360 : un tour complet, donc retour au départ. Le dernier virage est facultatif, car il ne trace rien.
+--- solo
+Dessine un **triangle** dont les trois côtés mesurent 120 pixels, puis affiche exactement `Triangle terminé`.
+--- depart
+from tortue import *
+
+--- solution
+from tortue import *
+
+avancer(120)
+gauche(120)
+avancer(120)
+gauche(120)
+avancer(120)
+print("Triangle terminé")
+--- test Trois côtés de 120
+assert len(traits) == 3, f"Il faut 3 traits, j'en vois {len(traits)}."
+assert all(abs(((t[2]-t[0])**2 + (t[3]-t[1])**2) ** .5 - 120) < 1 for t in traits), "Chaque côté doit mesurer 120."
+--- test Le triangle se referme
+x, y = position()
+assert abs(x) < 1 and abs(y) < 1, "Le stylo ne revient pas au départ. De combien de degrés doit-il tourner ?"
+--- test Le message
+assert "Triangle terminé" in sortie, "Il manque le message : Triangle terminé"
+--- indice
+Pour un carré, 360 divisé par 4 côtés donne 90. Fais le même calcul avec 3 côtés.
+--- indice
+Le stylo tourne de 120 degrés, pas de 60 : c'est l'angle dont il pivote, pas celui du coin du triangle.
+--- pourquoi
+Pour revenir au départ, le stylo doit faire un tour complet, soit 360 degrés, réparti sur 3 virages : 120 chacun. Cette règle marche pour tout polygone régulier.
+--- defi
+Dessine une **maison** : un carré de 100 et un toit en triangle posé dessus. Au moins 6 traits, et utilise au moins deux couleurs avec `couleur("red")`.
+--- depart
+from tortue import *
+
+--- solution
+from tortue import *
+
+couleur("sienna")
+avancer(100)
+gauche(90)
+avancer(100)
+gauche(90)
+avancer(100)
+gauche(90)
+avancer(100)
+couleur("red")
+aller(0, 100)
+aller(50, 170)
+aller(100, 100)
+--- test Assez de traits
+assert len(traits) >= 6, f"Il faut au moins 6 traits, j'en vois {len(traits)}."
+--- test Deux couleurs
+assert len({t[4] for t in traits}) >= 2, "Change de couleur avant de tracer le toit."
+--- test Le toit dépasse les murs
+assert max(max(t[1], t[3]) for t in traits) - min(min(t[1], t[3]) for t in traits) > 110, "Le dessin doit être plus haut que le carré seul."
+--- indice
+`aller(x, y)` rejoint directement un point. Le départ est en (0, 0), et y grandit vers le haut.
+--- indice
+Avec `lever()` et `poser()`, tu déplaces le stylo sans tracer.
+--- pourquoi
+Un dessin compliqué se découpe en morceaux simples : les murs, puis le toit. Les coordonnées permettent de viser un point sans calculer d'angle.
+--- question
+Que fait Python si tu écris `Avancer(100)` avec une majuscule ?
+- Il avance quand même
++ Il affiche une erreur, car ce nom n'existe pas
+- Il avance deux fois plus vite
+> Python distingue majuscules et minuscules. `Avancer` et `avancer` sont deux noms différents.
+--- question
+Dans quel ordre les instructions s'exécutent-elles ?
++ De haut en bas, une par une
+- Toutes en même temps
+- De la plus courte à la plus longue
+> L'ordre fait partie du programme : tourner puis avancer ne donne pas le même dessin qu'avancer puis tourner.
+--- question
+De combien de degrés faut-il tourner entre deux côtés d'un hexagone régulier (6 côtés) ?
+- 90
+- 120
++ 60
+> 360 divisé par 6 donne 60.
+
+=== d-02 | Donner un nom à une valeur | python | 25 | variables
+--- objectif
+Ranger une valeur dans une variable, la relire et la modifier.
+--- cours
+Une **variable** est un nom qui désigne une valeur gardée en mémoire. On la crée avec le signe `=`.
+
+`age = 11` se lit : « range 11 sous le nom age ». Ce n'est pas l'égalité des maths. La machine calcule d'abord ce qui est **à droite**, puis range le résultat **à gauche**.
+
+C'est pour cela que `vies = vies - 1` a un sens : on prend l'ancienne valeur, on retire 1, on range le nouveau résultat au même endroit.
+
+Une valeur a un **type** :
+
+- `int` : un nombre entier, comme `42`
+- `float` : un nombre à virgule, écrit avec un point, comme `3.5`
+- `str` : un texte, entre guillemets, comme `"phare"`
+
+Pour mélanger texte et valeurs, mets un `f` devant les guillemets : `print(f"Il reste {vies} vies")`.
+--- demo
+vies = 3
+score = 0
+score = score + 50
+vies = vies - 1
+print(f"Score {score}, vies {vies}")
+--- exemple
+largeur = 6
+hauteur = 4
+aire = largeur * hauteur
+print(f"Un rectangle de {largeur} sur {hauteur} a une aire de {aire}")
+print(type(aire))
+--- guide
+Le joueur ramasse une potion : il gagne 2 vies. Complète la ligne qui met à jour `vies`.
+--- depart
+vies = 3
+# le joueur gagne 2 vies
+
+print(f"Vies : {vies}")
+--- solution
+vies = 3
+vies = vies + 2
+print(f"Vies : {vies}")
+--- test Le joueur a 5 vies
+assert vies == 5, f"vies vaut {vies}, on attend 5."
+--- test Calculé, pas recopié
+assert "+" in source, "Pars de l'ancienne valeur : écris un calcul avec +."
+--- indice
+À droite du signe =, écris le calcul qui part de l'ancienne valeur.
+--- indice
+La forme est la même que `score = score + 50` dans la démonstration.
+--- pourquoi
+Python lit `vies` à droite (3), ajoute 2, puis range 5 sous le même nom. L'ancienne valeur est perdue.
+--- autre La forme courte, très courante :
+vies = 3
+vies += 2
+print(f"Vies : {vies}")
+--- solo
+Une clé USB contient 64 Go. Un film pèse 1.5 Go. Crée les variables `cle`, `film` et `restant`, où `restant` est la place libre après avoir copié **12 films**. Affiche ensuite une phrase qui contient cette valeur.
+--- depart
+
+--- solution
+cle = 64
+film = 1.5
+restant = cle - 12 * film
+print(f"Il reste {restant} Go")
+--- test Les données
+assert cle == 64 and film == 1.5, "cle doit valoir 64 et film 1.5."
+--- test Le calcul
+assert restant == 46, f"restant vaut {restant}. Combien pèsent 12 films ?"
+--- test L'affichage
+assert "46" in sortie, "Affiche la valeur de restant."
+--- indice
+Calcule d'abord ce que pèsent les 12 films.
+--- indice
+La multiplication s'écrit `*` et passe avant la soustraction.
+--- pourquoi
+Garder `cle` et `film` dans des variables permet de changer une seule ligne si la clé ou la taille du film change. Écrire 46 directement donnerait le bon affichage, mais le programme ne calculerait plus rien.
+--- defi
+Deux variables sont mélangées : `gauche_` contient "bleu" et `droite_` contient "rouge". **Échange** leurs valeurs, sans réécrire les mots "bleu" ou "rouge".
+--- depart
+gauche_ = "bleu"
+droite_ = "rouge"
+
+print(gauche_, droite_)
+--- solution
+gauche_ = "bleu"
+droite_ = "rouge"
+reserve = gauche_
+gauche_ = droite_
+droite_ = reserve
+print(gauche_, droite_)
+--- test Échange réussi
+assert gauche_ == "rouge" and droite_ == "bleu", f"gauche_ vaut {gauche_} et droite_ vaut {droite_}."
+--- test Sans tricher
+assert source.count("bleu") == 1 and source.count("rouge") == 1, "N'écris pas les mots une deuxième fois."
+--- indice
+Si tu écris `gauche_ = droite_`, où est passé "bleu" ?
+--- indice
+Pense à deux verres de couleurs différentes : il t'en faut un troisième, vide.
+--- pourquoi
+Écraser une variable efface sa valeur. La variable `reserve` garde une copie le temps de l'échange. Ce geste sert dans tous les algorithmes de tri.
+--- autre Python sait aussi échanger en une ligne :
+gauche_ = "bleu"
+droite_ = "rouge"
+gauche_, droite_ = droite_, gauche_
+print(gauche_, droite_)
+--- question
+Après `a = 5` puis `b = a` puis `a = 9`, que vaut `b` ?
++ 5
+- 9
+- 14
+> `b = a` copie la valeur du moment. Changer `a` ensuite ne touche pas `b`.
+--- question
+Quel est le type de `"12"` ?
+- int
++ str
+- float
+> Les guillemets en font un texte, même s'il ne contient que des chiffres.
+--- question
+Qu'affiche `print("3" + "4")` ?
+- 7
++ 34
+- Une erreur
+> Entre deux textes, `+` les colle. Entre deux nombres, il les additionne.
+
+=== d-03 | Dialoguer avec l'utilisateur | python | 25 | entrees
+--- objectif
+Lire ce que tape l'utilisateur et le convertir dans le bon type.
+--- cours
+`input("Question ? ")` affiche la question, attend que l'utilisateur tape une réponse, puis donne cette réponse à ton programme.
+
+Piège classique : `input` renvoie **toujours du texte**, même si on a tapé un nombre. Pour calculer, il faut convertir :
+
+- `int("12")` donne le nombre entier 12
+- `float("2.5")` donne le nombre 2.5
+- `str(12)` fait le chemin inverse
+
+Si le texte n'est pas un nombre, `int("abc")` provoque une erreur `ValueError`. C'est normal : la machine refuse d'inventer.
+
+Un programme suit souvent le même schéma : **entrée**, **traitement**, **sortie**.
+--- demo entrees="7"
+texte = input("Un nombre ? ")
+nombre = int(texte)
+double = nombre * 2
+print(f"Le double est {double}")
+--- exemple
+prenom = input("Quel pseudo choisis-tu ? ")
+annee = int(input("En quelle année sommes-nous ? "))
+print(f"Bienvenue {prenom}. Dans dix ans, nous serons en {annee + 10}.")
+--- guide entrees="4;5"
+Ce programme devrait additionner deux nombres, mais il répond 45 quand on tape 4 puis 5. Corrige-le.
+--- depart
+a = input("Premier nombre ? ")
+b = input("Deuxième nombre ? ")
+print(a + b)
+--- solution
+a = int(input("Premier nombre ? "))
+b = int(input("Deuxième nombre ? "))
+print(a + b)
+--- test 4 + 5 | 4;5
+assert "9" in lignes[-1], f"Pour 4 et 5, la dernière ligne affichée est : {lignes[-1]}"
+--- test 20 + 22 | 20;22
+assert "42" in lignes[-1], "Le programme doit marcher avec d'autres nombres que 4 et 5."
+--- indice
+Quel est le type de `a` ? Ajoute `print(type(a))` pour le savoir.
+--- indice
+Entoure chaque `input(...)` avec `int(...)`.
+--- pourquoi
+`input` donne "4" et "5", deux textes, et `+` les colle. Après conversion avec `int`, `+` additionne. Quand un résultat est bizarre, vérifie d'abord les types.
+--- solo entrees="90"
+Demande une durée en minutes, puis affiche-la en heures et minutes sous la forme `1 h 30 min`. Utilise la division entière `//` et le reste `%`.
+--- depart
+
+--- solution
+total = int(input("Durée en minutes ? "))
+heures = total // 60
+minutes = total % 60
+print(f"{heures} h {minutes} min")
+--- test 90 minutes | 90
+assert "1 h 30 min" in sortie, f"Pour 90, on attend « 1 h 30 min ». Tu affiches : {lignes[-1]}"
+--- test 45 minutes | 45
+assert "0 h 45 min" in sortie, f"Pour 45, on attend « 0 h 45 min ». Tu affiches : {lignes[-1]}"
+--- test 600 minutes | 600
+assert "10 h 0 min" in sortie, f"Pour 600, on attend « 10 h 0 min ». Tu affiches : {lignes[-1]}"
+--- indice
+Combien de fois 60 rentre-t-il dans 90 ? Et combien reste-t-il ?
+--- indice
+`90 // 60` vaut 1 et `90 % 60` vaut 30.
+--- pourquoi
+`//` compte les paquets complets de 60, `%` donne ce qui dépasse. Ce couple sert partout : l'heure, les pages d'une liste, et la conversion en binaire que tu verras bientôt.
+--- defi entrees="13.5;4"
+Quatre personnes se partagent une addition. Demande le montant (avec des centimes), puis le nombre de personnes, et affiche la part de chacun avec **exactement deux chiffres après la virgule**. Exemple : `Chacun paie 3.38 euros`.
+--- depart
+
+--- solution
+montant = float(input("Montant ? "))
+personnes = int(input("Combien de personnes ? "))
+part = montant / personnes
+print(f"Chacun paie {part:.2f} euros")
+--- test 13.5 pour 4 | 13.5;4
+assert "3.38" in sortie, "13.5 divisé par 4, arrondi au centime, donne 3.38."
+--- test 30 pour 3 | 30;3
+assert "10.00" in sortie, "On veut toujours deux chiffres après la virgule : 10.00."
+--- indice
+Le montant n'est pas un entier : quel type convient ?
+--- indice
+Dans un texte `f"..."`, `{valeur:.2f}` affiche deux décimales.
+--- pourquoi
+`:.2f` ne change pas la valeur, seulement son affichage. Les vrais logiciels de paiement comptent en centimes entiers, car les nombres à virgule sont légèrement imprécis : essaie `print(0.1 + 0.2)`.
+--- question
+L'utilisateur tape 10. Que contient `x` après `x = input()` ?
+- Le nombre 10
++ Le texte "10"
+- Rien
+> `input` renvoie toujours une chaîne de caractères.
+--- question
+Que vaut `17 % 5` ?
+- 3
++ 2
+- 3.4
+> 17, c'est 3 paquets de 5 et un reste de 2.
+--- question
+Que se passe-t-il avec `int("douze")` ?
+- On obtient 12
+- On obtient 0
++ Python lève une erreur ValueError
+> `int` ne lit que des chiffres. L'erreur porte un nom précis, qu'on apprendra à rattraper.
+
+=== d-04 | Compter comme un ordinateur | python | 30 | binaire
+--- objectif
+Convertir un nombre entre le décimal et le binaire, et expliquer pourquoi les machines comptent en base 2.
+--- cours
+Un processeur contient des milliards de petits interrupteurs, les **transistors**. Un interrupteur est ouvert ou fermé : deux états, qu'on note 0 et 1. Cette information minimale s'appelle un **bit**.
+
+En décimal, chaque position vaut 10 fois la précédente : 1, 10, 100. En **binaire**, chaque position vaut 2 fois la précédente : 1, 2, 4, 8, 16, 32, 64, 128.
+
+`1101` se lit donc : un 8, un 4, zéro 2, un 1. Total : 13.
+
+Huit bits forment un **octet**. Un octet peut prendre 256 valeurs, de 0 à 255. Les couleurs, les adresses IP et les lettres sont rangées ainsi.
+
+En Python, `bin(13)` donne `'0b1101'`, et `int("1101", 2)` fait le calcul inverse.
+--- demo
+n = 13
+print(n % 2)
+n = n // 2
+print(n % 2)
+n = n // 2
+print(n % 2)
+n = n // 2
+print(n % 2)
+--- exemple
+print(bin(200))
+print(int("11111111", 2))
+print(ord("A"), bin(ord("A")))
+print(chr(66))
+--- guide
+Calcule à la main la valeur décimale de `101101`, en additionnant les puissances de 2 des positions qui valent 1. Range ta somme dans `valeur`.
+--- depart
+# positions :  32  16   8   4   2   1
+# bits      :   1   0   1   1   0   1
+valeur = 32
+print(valeur)
+--- solution
+valeur = 32 + 8 + 4 + 1
+print(valeur)
+--- test La bonne valeur
+assert valeur == 45, f"Tu obtiens {valeur}. Ajoute seulement les positions qui valent 1."
+--- test Une somme
+assert "+" in source, "Écris l'addition, pas seulement le résultat."
+--- indice
+Recopie la valeur de chaque position où le bit vaut 1.
+--- indice
+Il y a quatre 1 : il faut donc additionner quatre nombres.
+--- pourquoi
+Chaque bit dit si on prend ou non sa puissance de 2. Un nombre binaire est une liste de réponses oui ou non.
+--- solo entrees="10110"
+Demande un nombre écrit en binaire et affiche sa valeur décimale. Affiche ensuite, sur une deuxième ligne, le nombre de bits qu'il utilise. `len(texte)` donne la longueur d'un texte.
+--- depart
+
+--- solution
+texte = input("Binaire ? ")
+print(int(texte, 2))
+print(len(texte))
+--- test 10110 | 10110
+assert "22" in lignes[-2] and "5" in lignes[-1], f"Pour 10110, on attend 22 puis 5. Tu affiches : {lignes[-2:]}"
+--- test 11111111 | 11111111
+assert "255" in lignes[-2] and "8" in lignes[-1], "Pour 11111111, on attend 255 puis 8."
+--- indice
+Relis la fin du cours : `int` accepte un deuxième argument, la base.
+--- indice
+La longueur se calcule sur le texte, avant toute conversion.
+--- pourquoi
+`int(texte, 2)` additionne les puissances de 2 pour toi. Le même texte lu en base 10 vaudrait tout autre chose : un nombre ne veut rien dire sans sa base.
+--- defi
+Une couleur d'écran mélange trois octets : rouge, vert, bleu. Sur le web, on l'écrit en **hexadécimal** (base 16), par exemple `#FF8000`. Range dans `rouge`, `vert` et `bleu` les valeurs décimales de cette couleur, en les calculant avec `int(..., 16)`.
+--- depart
+code = "FF8000"
+
+--- solution
+code = "FF8000"
+rouge = int(code[0:2], 16)
+vert = int(code[2:4], 16)
+bleu = int(code[4:6], 16)
+print(rouge, vert, bleu)
+--- test Les trois valeurs
+assert (rouge, vert, bleu) == (255, 128, 0), f"Tu obtiens {(rouge, vert, bleu)}, on attend (255, 128, 0)."
+--- test Un vrai calcul
+assert "16" in source, "Utilise int avec la base 16."
+--- indice
+Deux chiffres hexadécimaux représentent un octet : FF, puis 80, puis 00.
+--- indice
+`code[0:2]` extrait les deux premiers caractères d'un texte.
+--- pourquoi
+Un chiffre hexadécimal vaut 4 bits, donc deux chiffres valent un octet. C'est pour cela que les informaticiens l'utilisent : c'est du binaire, en plus court à lire.
+--- question
+Combien de valeurs différentes peut-on écrire avec 3 bits ?
+- 3
+- 6
++ 8
+> Chaque bit double le nombre de possibilités : 2 fois 2 fois 2.
+--- question
+Quel est le plus grand nombre qui tient dans un octet ?
+- 256
++ 255
+- 128
+> Il y a 256 valeurs, mais on commence à 0.
+--- question
+Comment écrit-on 6 en binaire ?
+- 101
++ 110
+- 011
+> 4 + 2 : un 4, un 2, zéro 1.
+
+=== d-05 | Ce qui se passe dans la boîte | python | 25 | machine
+--- objectif
+Dire à quoi servent le processeur, la mémoire vive et le stockage, et calculer avec leurs unités.
+--- cours
+Trois pièces font l'essentiel du travail :
+
+- Le **processeur** exécute les instructions. À 3 GHz, il bat 3 milliards de fois par seconde.
+- La **mémoire vive** (RAM) contient ce qui sert maintenant. Elle est rapide, mais s'efface quand on coupe le courant.
+- Le **stockage** (SSD ou disque) garde les fichiers. Il est bien plus lent, mais il n'oublie pas.
+
+Ouvrir un programme, c'est le copier du stockage vers la mémoire vive, puis demander au processeur de l'exécuter.
+
+Le **système d'exploitation** (Windows, Linux, Android) partage ces ressources entre les programmes et les empêche de se marcher dessus.
+
+Les tailles se comptent en octets : 1 Ko = 1000 octets, 1 Mo = 1000 Ko, 1 Go = 1000 Mo. Un débit internet s'annonce en **bits** par seconde, pas en octets : il faut diviser par 8.
+--- demo
+photo_mo = 4
+carte_go = 32
+carte_mo = carte_go * 1000
+nombre = carte_mo // photo_mo
+print(f"{nombre} photos")
+--- exemple
+debit_megabits = 80
+debit_mo = debit_megabits / 8
+fichier_mo = 500
+print(f"Téléchargement en {fichier_mo / debit_mo} secondes")
+--- guide
+Un jeu pèse 45 Go et la connexion donne 100 mégabits par seconde. Complète le calcul du temps en secondes.
+--- depart
+jeu_go = 45
+debit_megabits = 100
+
+jeu_mo = jeu_go * 1000
+debit_mo = debit_megabits
+secondes = jeu_mo / debit_mo
+print(secondes)
+--- solution
+jeu_go = 45
+debit_megabits = 100
+
+jeu_mo = jeu_go * 1000
+debit_mo = debit_megabits / 8
+secondes = jeu_mo / debit_mo
+print(secondes)
+--- test Le débit en mégaoctets
+assert debit_mo == 12.5, f"100 mégabits par seconde ne font pas {debit_mo} mégaoctets par seconde."
+--- test La durée
+assert secondes == 3600, f"Tu trouves {secondes} secondes, on attend 3600."
+--- indice
+Une ligne confond les bits et les octets. Laquelle ?
+--- indice
+Un octet contient 8 bits.
+--- pourquoi
+100 mégabits par seconde font 12,5 mégaoctets par seconde. Le jeu demande donc une heure, pas 7 minutes et demie. Les publicités pour internet affichent des bits, parce que le nombre paraît plus grand.
+--- solo
+Un processeur à 3 GHz fait 3 milliards de cycles par seconde. Lire une donnée en mémoire vive prend 100 nanosecondes, sur un SSD 100 microsecondes. Calcule `cycles_ram` et `cycles_ssd`, le nombre de cycles perdus à attendre chaque lecture. (1 microseconde = 1000 nanosecondes, et à 3 GHz il y a 3 cycles par nanoseconde.)
+--- depart
+cycles_par_ns = 3
+
+--- solution
+cycles_par_ns = 3
+cycles_ram = 100 * cycles_par_ns
+cycles_ssd = 100 * 1000 * cycles_par_ns
+print(cycles_ram, cycles_ssd)
+--- test Attente de la mémoire
+assert cycles_ram == 300, f"cycles_ram vaut {cycles_ram}."
+--- test Attente du SSD
+assert cycles_ssd == 300000, f"cycles_ssd vaut {cycles_ssd}. As-tu converti les microsecondes ?"
+--- indice
+Convertis d'abord toutes les durées en nanosecondes.
+--- indice
+100 microsecondes = 100 fois 1000 nanosecondes.
+--- pourquoi
+Le SSD est mille fois plus lent que la mémoire vive. C'est la raison d'être de la RAM, et des petites mémoires encore plus rapides, les **caches**, placées dans le processeur.
+--- defi
+Une vidéo sans compression affiche 30 images par seconde en 1920 sur 1080 pixels, à 3 octets par pixel. Calcule `go_par_minute`, son poids pour une minute, en gigaoctets.
+--- depart
+
+--- solution
+image = 1920 * 1080 * 3
+minute = image * 30 * 60
+go_par_minute = minute / 1000 / 1000 / 1000
+print(go_par_minute)
+--- test Le poids d'une minute
+assert abs(go_par_minute - 11.197) < 0.01, f"Tu trouves {go_par_minute} Go."
+--- indice
+Procède par étapes : une image, une seconde, une minute.
+--- indice
+Pour passer des octets aux gigaoctets, divise trois fois par 1000.
+--- pourquoi
+Plus de 11 Go par minute : aucune connexion ordinaire ne suivrait. Les formats vidéo ne stockent donc que ce qui change d'une image à l'autre. C'est la **compression**.
+--- question
+Tu coupes le courant d'un ordinateur. Qu'est-ce qui est perdu ?
++ Le contenu de la mémoire vive
+- Le contenu du SSD
+- Les deux
+> La RAM a besoin de courant pour garder ses données. C'est pour cela qu'on enregistre son travail.
+--- question
+Une connexion à 200 mégabits par seconde télécharge au mieux :
+- 200 Mo par seconde
++ 25 Mo par seconde
+- 1600 Mo par seconde
+> 200 divisé par 8.
+--- question
+Qui décide quel programme utilise le processeur à un instant donné ?
+- La mémoire vive
++ Le système d'exploitation
+- Le programme le plus gros
+> Il donne à chacun de très courtes tranches de temps, si vite que tout semble avancer en même temps.
+
+=== d-06 | Parler à l'ordinateur sans souris | terminal | 30 | terminal
+--- objectif
+Se déplacer dans une arborescence, lire, créer et ranger des fichiers avec des commandes.
+--- cours
+Le **terminal** est une fenêtre où l'on tape des ordres au système. C'est l'outil quotidien des développeurs et des équipes de sécurité, car une commande se répète, se partage et s'automatise.
+
+Les fichiers sont rangés dans un arbre de dossiers dont la base s'appelle la **racine**, notée `/`. Un **chemin** décrit le trajet jusqu'à un fichier : `/home/eleve/notes.txt`.
+
+- `pwd` affiche où tu es
+- `ls` liste le contenu du dossier
+- `cd dossier` y entre, `cd ..` remonte
+- `cat fichier` affiche un fichier
+- `mkdir dossier` crée un dossier
+- `mv source destination` déplace ou renomme
+
+La touche Tab complète les noms, la flèche du haut rappelle la commande précédente. `man ls` explique `ls`.
+
+Le terminal de cette page est **simulé** : tu ne peux rien abîmer.
+--- demo
+pwd
+ls
+cd documents
+ls
+cat bienvenue.txt
+--- fichier /home/eleve/documents/bienvenue.txt
+Tu viens de lire ton premier fichier depuis un terminal.
+--- exemple
+mkdir essai
+echo "première ligne" > essai/note.txt
+cat essai/note.txt
+ls essai
+--- guide
+Un message t'attend quelque part dans `documents`. Entre dans ce dossier, trouve le fichier et affiche-le.
+--- fichier /home/eleve/documents/archives/message.txt
+Bravo, tu sais te repérer dans une arborescence.
+--- fichier /home/eleve/documents/liste.txt
+pain, piles, câble réseau
+--- fichier /home/eleve/images/plan.txt
+(plan de la salle)
+--- solution
+cd documents
+ls
+cd archives
+cat message.txt
+--- test Tu es entré dans documents
+commande ^cd .*documents
+--- test Le message est affiché
+sortie tu sais te repérer
+--- indice
+`ls` ajoute une barre `/` après le nom des dossiers.
+--- indice
+Le fichier est dans un sous-dossier de documents. Entre dedans avec `cd`.
+--- pourquoi
+Tu as suivi un chemin relatif, étape par étape. En une seule commande, avec un chemin complet : `cat /home/eleve/documents/archives/message.txt`.
+--- solo
+Range ce bazar : crée un dossier `photos`, puis déplaces-y les trois fichiers `.png`. Ne touche pas à `devoirs.txt`.
+--- fichier /home/eleve/plage.png
+(image)
+--- fichier /home/eleve/chat.png
+(image)
+--- fichier /home/eleve/velo.png
+(image)
+--- fichier /home/eleve/devoirs.txt
+exercice 4 page 12
+--- solution
+mkdir photos
+mv *.png photos
+ls photos
+--- test Le dossier existe
+dossier /home/eleve/photos
+--- test Les trois images y sont
+existe /home/eleve/photos/plage.png
+existe /home/eleve/photos/chat.png
+existe /home/eleve/photos/velo.png
+--- test Rien ne traîne dehors
+absent /home/eleve/chat.png
+existe /home/eleve/devoirs.txt
+--- indice
+Commence par `mkdir`.
+--- indice
+`*.png` désigne d'un coup tous les fichiers qui finissent par .png.
+--- pourquoi
+L'étoile est remplacée par la liste des fichiers correspondants avant même que `mv` démarre. Avec 3 ou 3000 images, la commande reste la même.
+--- defi
+Un fichier **caché** contient un mot de passe de jeu. Trouve-le, puis écris ce mot dans un nouveau fichier `reponse.txt`.
+--- fichier /home/eleve/jeu/regles.txt
+Le code est rangé ici, mais on ne le voit pas du premier coup.
+--- fichier /home/eleve/jeu/.secret
+hippocampe
+--- solution
+cd jeu
+ls -a
+cat .secret
+cd ..
+echo hippocampe > reponse.txt
+--- test La réponse est écrite
+contient /home/eleve/reponse.txt hippocampe
+--- indice
+Sous Linux, un fichier dont le nom commence par un point est caché.
+--- indice
+`ls -a` montre tout. Le signe `>` écrit dans un fichier.
+--- pourquoi
+Caché ne veut pas dire protégé : n'importe qui peut taper `ls -a`. En sécurité, on ne compte jamais sur le fait que personne ne regarde.
+--- question
+Tu es dans `/home/eleve/images`. Où te mène `cd ..` ?
++ /home/eleve
+- /home
+- /
+> Les deux points désignent le dossier parent.
+--- question
+Quelle commande affiche le contenu d'un fichier texte ?
+- ls
++ cat
+- mkdir
+> `ls` montre le nom des fichiers, `cat` montre ce qu'ils contiennent.
+--- question
+Pourquoi faut-il se méfier de `rm` ?
+- La commande est lente
++ Les fichiers supprimés ne passent pas par une corbeille
+- Elle supprime toujours tout le disque
+> Relis toujours la commande avant de valider, surtout avec une étoile.

@@ -1,0 +1,42 @@
+name: Site
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: site-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - run: npm run build
+      - name: Parcours dans un vrai navigateur
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          npx vite preview --port 4173 --strictPort &
+          sleep 4
+          python tests/pages.py http://localhost:4173/amorce/ 1280 & a=$!
+          python tests/usage.py terrain & b=$!
+          python tests/usage.py isolation & c=$!
+          python tests/usage.py aventure & d=$!
+          wait $a && wait $b && wait $c && wait $d
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with: { path: dist }
+  publier:
+    needs: verifier
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

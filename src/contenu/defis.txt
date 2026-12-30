@@ -1,0 +1,777 @@
+=== ctf-01 | Le fichier discret | terminal | cat=linux diff=1 niveau=0 drapeau=1
+--- consigne
+Quelqu'un a laissé un drapeau au format `AMORCE{...}` quelque part dans ton dossier personnel. Retrouve-le et envoie-le.
+--- fichier /home/eleve/jardin/plan.txt
+Tomates au sud, menthe à l'ombre.
+--- fichier /home/eleve/jardin/cabane/outils.txt
+bêche, râteau, seau
+--- fichier /home/eleve/jardin/cabane/.dessous-du-pot
+AMORCE{les_points_cachent}
+--- solution
+cat jardin/cabane/.dessous-du-pot
+--- test drapeau
+sortie AMORCE{les_points_cachent}
+--- indice
+`ls` ne montre pas tout. Quelle option affiche les fichiers cachés ?
+--- indice
+Visite chaque dossier avec `ls -a`, ou demande à `find` de tout lister d'un coup.
+--- pourquoi
+`find .` parcourt toute l'arborescence, fichiers cachés compris. Un fichier caché est seulement discret.
+=== ctf-02 | Une aiguille dans le journal | terminal | cat=linux diff=1 niveau=0 drapeau=1
+--- consigne
+Le fichier `/var/log/portier.log` contient des centaines de lignes. Une seule porte un drapeau.
+--- fichier /var/log/portier.log
+07:00 porte-B badge 5969 entrée
+07:01 porte-D badge 8845 entrée
+07:02 porte-A badge 2089 entrée
+07:03 porte-D badge 5741 entrée
+07:04 porte-B badge 9525 sortie
+07:05 porte-C badge 3828 entrée
+07:06 porte-C badge 4512 entrée
+07:07 porte-C badge 5452 entrée
+07:08 porte-B badge 6076 sortie
+07:09 porte-C badge 2420 sortie
+07:10 porte-D badge 9289 entrée
+07:11 porte-B badge 5052 sortie
+07:12 porte-C badge 2463 sortie
+07:13 porte-A badge 5783 sortie
+07:14 porte-B badge 7782 sortie
+07:15 porte-C badge 8062 sortie
+07:16 porte-B badge 4821 sortie
+07:17 porte-C badge 1708 entrée
+07:18 porte-A badge 8580 sortie
+07:19 porte-D badge 6617 entrée
+07:20 porte-B badge 2088 sortie
+07:21 porte-B badge 8227 sortie
+07:22 porte-B badge 6829 sortie
+07:23 porte-C badge 4255 sortie
+07:24 porte-A badge 2009 entrée
+07:25 porte-C badge 4889 entrée
+07:26 porte-C badge 3908 sortie
+07:27 porte-D badge 1420 entrée
+07:28 porte-C badge 2353 sortie
+07:29 porte-C badge 1297 sortie
+07:30 porte-C badge 6270 entrée
+07:31 porte-D badge 2273 sortie
+07:32 porte-B badge 8276 sortie
+07:33 porte-B badge 5096 sortie
+07:34 porte-B badge 6428 entrée
+07:35 porte-C badge 1733 sortie
+07:36 porte-B badge 6983 sortie
+07:37 porte-C badge 2590 sortie
+07:38 porte-B badge 7946 entrée
+07:39 porte-A badge 1972 entrée
+07:40 porte-A badge 3763 entrée
+07:41 porte-A badge 9949 sortie
+07:42 porte-B badge 6266 entrée
+07:43 porte-A badge 9671 sortie
+07:44 porte-D badge 4281 sortie
+07:45 porte-B badge 4962 sortie
+07:46 porte-D badge 9059 entrée
+07:47 porte-B badge 7901 sortie
+07:48 porte-B badge 8009 entrée
+07:49 porte-D badge 4075 entrée
+07:50 porte-A badge 5167 sortie
+07:51 porte-B badge 9612 entrée
+07:52 porte-B badge 7834 sortie
+07:53 porte-B badge 6325 entrée
+07:54 porte-C badge 2914 sortie
+07:55 porte-A badge 9098 sortie
+07:56 porte-A badge 8046 entrée
+07:57 porte-B badge 6514 sortie
+07:58 porte-D badge 6161 sortie
+07:59 porte-B badge 5395 sortie
+08:00 porte-D badge 9132 entrée
+08:01 porte-C badge 4133 entrée
+08:02 porte-D badge 3091 sortie
+08:03 porte-A badge 3740 sortie
+08:04 porte-D badge 7614 sortie
+08:05 porte-B badge 1053 entrée
+08:06 porte-B badge 1214 sortie
+08:07 porte-A badge 7484 sortie
+08:08 porte-B badge 1874 entrée
+08:09 porte-B badge 6417 sortie
+08:10 porte-D badge 1432 entrée
+08:11 porte-A badge 2850 sortie
+08:12 porte-C badge 3273 entrée
+08:13 porte-C badge 2305 entrée
+08:14 porte-C badge 6683 entrée
+08:15 porte-A badge 9902 sortie
+08:16 porte-D badge 4364 sortie
+08:17 porte-D badge 4828 sortie
+08:18 porte-D badge 2558 entrée
+08:19 porte-A badge 6994 sortie
+08:20 porte-D badge 8278 entrée
+08:21 porte-B badge 5952 sortie
+08:22 porte-D badge 2936 entrée
+08:23 porte-C badge 3667 entrée
+08:24 porte-B badge 6350 sortie
+08:25 porte-C badge 5237 entrée
+08:26 porte-B badge 1091 sortie
+08:27 porte-A badge 9928 entrée
+08:28 porte-D badge 8933 entrée
+08:29 porte-B badge 7736 sortie
+08:30 porte-C badge 4755 entrée
+08:31 porte-A badge 1867 sortie
+08:32 porte-D badge 6007 sortie
+08:33 porte-D badge 7419 entrée
+08:34 porte-C badge 6933 sortie
+08:35 porte-B badge 8100 entrée
+08:36 porte-B badge 3910 sortie
+08:37 porte-C badge 4235 sortie
+08:38 porte-A badge 2262 sortie
+08:39 porte-B badge 6400 sortie
+08:40 porte-C badge 3861 sortie
+08:41 porte-A badge 1329 entrée
+08:42 porte-C badge 2612 entrée
+08:43 porte-B badge 9114 entrée
+08:44 porte-A badge 3818 sortie
+08:45 porte-B badge 5962 sortie
+08:46 porte-B badge 9025 entrée
+08:47 porte-C badge 7023 entrée
+08:48 porte-C badge 9801 sortie
+08:49 porte-D badge 9294 sortie
+08:50 porte-C badge 5649 sortie
+08:51 porte-D badge 1215 sortie
+08:52 porte-B badge 9850 sortie
+08:53 porte-C badge 7622 sortie
+08:54 porte-A badge 3556 entrée
+08:55 porte-D badge 6691 sortie
+08:56 porte-A badge 5225 sortie
+08:57 porte-B badge 8812 entrée
+08:58 porte-B badge 4905 entrée
+08:59 porte-C badge 3173 entrée
+09:00 porte-B badge 7519 sortie
+09:01 porte-A badge 9591 entrée
+09:02 porte-B badge 2585 entrée
+09:03 porte-A badge 6185 entrée
+09:04 porte-A badge 5433 entrée
+09:05 porte-C badge 3823 entrée
+09:06 porte-D badge 3129 entrée
+09:07 porte-C badge 1042 entrée
+09:08 porte-D badge 3526 entrée
+09:09 porte-C badge 8932 entrée
+09:10 porte-D badge 3753 entrée
+09:11 porte-C badge 9435 sortie
+09:12 porte-C badge 7563 sortie
+09:13 porte-B badge 7337 entrée
+09:14 porte-D badge 1459 sortie
+09:15 porte-A badge 5980 entrée
+09:16 porte-A badge 3566 entrée
+09:17 porte-A badge 4801 entrée
+09:18 porte-A badge 8810 entrée
+09:19 porte-D badge 7217 sortie
+09:20 porte-B badge 9688 entrée
+09:21 porte-A badge 8780 sortie
+09:22 porte-C badge 7773 entrée
+09:23 porte-B badge 5188 sortie
+09:24 porte-D badge 6556 entrée
+09:25 porte-B badge 6177 entrée
+09:26 porte-A badge 6281 sortie
+09:27 porte-C badge 2335 entrée
+09:28 porte-A badge 9160 entrée
+09:29 porte-A badge 4290 entrée
+09:30 porte-C badge 3258 sortie
+09:31 porte-A badge 9315 entrée
+09:32 porte-A badge 4704 sortie
+09:33 porte-A badge 1561 entrée
+09:34 porte-D badge 3373 entrée
+09:35 porte-C badge 5083 sortie
+09:36 porte-C badge 7364 sortie
+09:37 porte-A badge 3832 sortie
+09:38 porte-D badge 2047 sortie
+09:39 porte-C badge 4401 sortie
+09:40 porte-C badge 3865 entrée
+09:41 porte-A badge 8841 sortie
+09:42 porte-C badge 6428 sortie
+09:43 porte-D badge 6262 entrée
+09:44 porte-C badge 5581 entrée
+09:45 porte-A badge 7603 sortie
+09:46 porte-C badge 3169 sortie
+09:47 porte-A badge 3719 entrée
+09:48 porte-B badge 5154 entrée
+09:49 porte-D badge 2868 sortie
+09:50 porte-A badge 8464 entrée
+09:51 porte-B badge 2532 entrée
+09:52 porte-A badge 2867 sortie
+09:53 porte-C badge 3470 entrée
+09:54 porte-B badge 1445 entrée
+09:55 porte-B badge 5307 entrée
+09:56 porte-C badge 6376 sortie
+09:57 porte-B badge 3815 entrée
+09:58 porte-A badge 1875 entrée
+09:59 porte-A badge 5290 sortie
+10:00 porte-A badge 4269 entrée
+10:01 porte-D badge 8844 sortie
+10:02 porte-C badge 6934 sortie
+10:03 porte-D badge 1593 entrée
+10:04 porte-B badge 3505 sortie
+10:05 porte-B badge 5860 entrée
+10:06 porte-C badge 4187 sortie
+10:07 porte-D badge 6958 entrée
+10:08 porte-B badge 4123 sortie
+10:09 porte-B badge 9757 entrée
+10:10 porte-A badge 1441 entrée
+10:11 porte-B badge 5863 sortie
+10:12 porte-D badge 1677 sortie
+10:13 porte-D badge 3682 entrée
+10:14 porte-D badge 8598 sortie
+10:15 porte-C badge 1095 sortie
+10:16 porte-B badge 8330 entrée
+10:17 porte-D badge 4464 entrée
+10:18 porte-C badge 5841 entrée
+10:19 porte-A badge 8891 entrée
+10:20 porte-A badge 3967 entrée
+10:21 porte-C badge 1320 entrée
+10:22 porte-D badge 8159 entrée
+10:23 porte-B badge 1699 entrée
+10:24 porte-B badge 5678 entrée
+10:25 porte-D badge 6150 sortie
+10:26 porte-B badge 6661 sortie
+10:27 porte-C badge 6489 entrée
+10:28 porte-B badge 6993 entrée
+10:29 porte-D badge 8719 entrée
+10:30 porte-A badge 4212 entrée
+10:31 porte-C badge 0000 AMORCE{grep_plutot_que_lire}
+10:31 porte-B badge 3291 entrée
+10:32 porte-C badge 2319 entrée
+10:33 porte-B badge 9909 entrée
+10:34 porte-C badge 1938 sortie
+10:35 porte-D badge 5600 entrée
+10:36 porte-D badge 5628 entrée
+10:37 porte-B badge 5716 sortie
+10:38 porte-A badge 1043 sortie
+10:39 porte-C badge 2180 entrée
+10:40 porte-D badge 2311 sortie
+10:41 porte-A badge 5645 entrée
+10:42 porte-B badge 3817 entrée
+10:43 porte-A badge 2526 entrée
+10:44 porte-A badge 5774 sortie
+10:45 porte-A badge 2515 sortie
+10:46 porte-B badge 4277 entrée
+10:47 porte-A badge 2056 entrée
+10:48 porte-D badge 3219 entrée
+10:49 porte-C badge 9415 sortie
+10:50 porte-C badge 3178 entrée
+10:51 porte-A badge 1084 entrée
+10:52 porte-A badge 5461 sortie
+10:53 porte-C badge 6886 entrée
+10:54 porte-C badge 9788 sortie
+10:55 porte-B badge 8412 entrée
+10:56 porte-D badge 9916 entrée
+10:57 porte-B badge 5284 sortie
+10:58 porte-C badge 3653 sortie
+10:59 porte-B badge 6181 sortie
+11:00 porte-C badge 4425 sortie
+11:01 porte-C badge 5408 sortie
+11:02 porte-B badge 6164 entrée
+11:03 porte-B badge 6382 entrée
+11:04 porte-B badge 8229 entrée
+11:05 porte-C badge 1539 entrée
+11:06 porte-A badge 1042 entrée
+11:07 porte-B badge 5022 sortie
+11:08 porte-D badge 7331 entrée
+11:09 porte-D badge 8083 sortie
+11:10 porte-A badge 6631 entrée
+11:11 porte-A badge 4026 entrée
+11:12 porte-D badge 1077 sortie
+11:13 porte-B badge 8113 entrée
+11:14 porte-B badge 7126 sortie
+11:15 porte-C badge 3173 entrée
+11:16 porte-C badge 6957 entrée
+11:17 porte-D badge 4513 sortie
+11:18 porte-C badge 8090 entrée
+11:19 porte-D badge 3583 entrée
+11:20 porte-D badge 7350 entrée
+11:21 porte-A badge 2509 sortie
+11:22 porte-A badge 3067 entrée
+11:23 porte-D badge 8173 sortie
+11:24 porte-D badge 6205 sortie
+11:25 porte-C badge 7486 entrée
+11:26 porte-C badge 7153 entrée
+11:27 porte-D badge 8128 sortie
+11:28 porte-B badge 3679 sortie
+11:29 porte-C badge 3027 sortie
+11:30 porte-A badge 9520 entrée
+11:31 porte-B badge 8843 entrée
+11:32 porte-C badge 7913 sortie
+11:33 porte-D badge 9710 entrée
+11:34 porte-D badge 1192 sortie
+11:35 porte-C badge 8693 sortie
+11:36 porte-B badge 3311 sortie
+11:37 porte-C badge 3503 sortie
+11:38 porte-D badge 3225 sortie
+11:39 porte-D badge 8818 sortie
+11:40 porte-A badge 8125 sortie
+11:41 porte-B badge 9781 entrée
+11:42 porte-A badge 8528 sortie
+11:43 porte-B badge 1736 entrée
+11:44 porte-B badge 6569 entrée
+11:45 porte-C badge 6374 sortie
+11:46 porte-B badge 5487 entrée
+11:47 porte-A badge 1584 sortie
+11:48 porte-A badge 4977 entrée
+11:49 porte-D badge 9772 entrée
+11:50 porte-B badge 3851 entrée
+11:51 porte-A badge 4171 entrée
+11:52 porte-B badge 1230 sortie
+11:53 porte-C badge 6718 sortie
+11:54 porte-D badge 3158 sortie
+11:55 porte-A badge 5116 sortie
+11:56 porte-A badge 1942 sortie
+11:57 porte-A badge 7302 entrée
+11:58 porte-B badge 5064 entrée
+11:59 porte-D badge 7346 sortie
+12:00 porte-A badge 2391 entrée
+12:01 porte-D badge 8012 sortie
+12:02 porte-A badge 3798 entrée
+12:03 porte-A badge 3782 sortie
+12:04 porte-D badge 8229 sortie
+12:05 porte-D badge 5046 sortie
+12:06 porte-C badge 1121 sortie
+12:07 porte-D badge 6440 sortie
+12:08 porte-A badge 3580 entrée
+12:09 porte-B badge 7396 entrée
+12:10 porte-B badge 4098 entrée
+12:11 porte-A badge 6017 entrée
+12:12 porte-A badge 9281 sortie
+12:13 porte-A badge 9678 entrée
+12:14 porte-C badge 5335 entrée
+12:15 porte-B badge 2911 sortie
+12:16 porte-D badge 5421 sortie
+12:17 porte-A badge 2671 sortie
+12:18 porte-C badge 3664 sortie
+12:19 porte-C badge 4118 sortie
+--- solution
+grep AMORCE /var/log/portier.log
+--- test drapeau
+sortie AMORCE{grep_plutot_que_lire}
+--- indice
+Lire tout le fichier est possible, mais long. Quelle commande filtre les lignes ?
+--- indice
+`grep motif fichier` n'affiche que les lignes qui contiennent le motif.
+--- pourquoi
+Sur un vrai serveur, les journaux font des millions de lignes. `grep` est le premier réflexe de toute enquête.
+=== ctf-03 | Trois couches | terminal | cat=fichiers diff=2 niveau=1 drapeau=1
+--- consigne
+Le contenu de `message.txt` a été encodé plusieurs fois de suite. Retire les couches une par une.
+--- fichier /home/eleve/message.txt
+VVZVeFVGVnJUa1psTWxaMVdUSTVhMXBZU21aaWJWWjZaRVk1ZDFsWVRtWlpNbWh3V20xYWVWcFlTamxEWnowOQ==
+--- solution
+base64 -d message.txt | base64 -d | base64 -d
+--- test drapeau
+sortie AMORCE{encoder_nest_pas_chiffrer}
+--- indice
+Des lettres, des chiffres et parfois des signes = à la fin : la commande `file` a une idée sur ce format.
+--- indice
+Les commandes s'enchaînent avec `|`. La sortie de l'une devient l'entrée de la suivante.
+--- pourquoi
+Le base64 sert à transporter des données, pas à les cacher. Il n'y a aucune clé : n'importe qui peut le décoder.
+=== ctf-04 | La lettre de Jules | python | cat=crypto diff=2 niveau=1 drapeau=1
+--- consigne
+Ce message est chiffré par un décalage de l'alphabet, mais tu ne connais pas la clé. Écris un programme qui l'affiche en clair. Le drapeau est dans le texte.
+--- depart
+message = "sl aylzvy lza jhjol zvbz sl wohyl. kyhwlhb : HTVYJL{cpuna_jpux_jslz_zbmmpzlua}"
+
+--- solution
+message = "sl aylzvy lza jhjol zvbz sl wohyl. kyhwlhb : HTVYJL{cpuna_jpux_jslz_zbmmpzlua}"
+def decaler(t, k):
+    r = ""
+    for c in t:
+        if c.isalpha():
+            b = ord("A") if c.isupper() else ord("a")
+            r += chr((ord(c) - b + k) % 26 + b)
+        else:
+            r += c
+    return r
+for k in range(26):
+    print(k, decaler(message, k))
+--- test drapeau
+assert "AMORCE{vingt_cinq_cles_suffisent}" in sortie
+--- indice
+Combien de décalages différents existe-t-il ? Une machine peut tous les essayer.
+--- indice
+Affiche les 26 versions, puis cherche à l'œil celle qui est en français.
+--- pourquoi
+Essayer toutes les clés s'appelle une attaque par **force brute**. Un chiffrement moderne utilise des clés de 128 bits : même toutes les machines du monde n'y suffiraient pas.
+=== ctf-05 | Le OU exclusif | python | cat=crypto diff=3 niveau=1 drapeau=1
+--- consigne
+Chaque octet du drapeau a été combiné par XOR (`^`) avec le **même** octet secret. Tu sais que le texte commence par `AMORCE{`. Retrouve la clé, puis le message.
+--- depart
+chiffre = [22, 26, 24, 5, 20, 18, 44, 47, 56, 37, 8, 50, 36, 35, 8, 36, 46, 58, 50, 35, 37, 62, 38, 34, 50, 42]
+
+--- solution
+chiffre = [22, 26, 24, 5, 20, 18, 44, 47, 56, 37, 8, 50, 36, 35, 8, 36, 46, 58, 50, 35, 37, 62, 38, 34, 50, 42]
+cle = chiffre[0] ^ ord("A")
+print("".join(chr(c ^ cle) for c in chiffre))
+--- test drapeau
+assert "AMORCE{xor_est_symetrique}" in sortie
+--- indice
+Si `a ^ cle = c`, alors `c ^ a = cle`.
+--- indice
+Tu connais le premier caractère en clair, A. `ord("A")` donne son code.
+--- pourquoi
+Connaître un bout du texte d'origine suffit à retrouver une clé répétée. C'est une attaque **à clair connu**. XOR est incassable seulement si la clé est aléatoire, aussi longue que le message, et jamais réutilisée.
+=== ctf-06 | L'imposteur | terminal | cat=forensique diff=2 niveau=1 drapeau=1
+--- consigne
+Un de ces fichiers ment sur sa nature : son extension ne correspond pas à son contenu. Il cache le drapeau.
+--- fichier /home/eleve/preuves/photo1.png
+‰PNG image 640x480
+--- fichier /home/eleve/preuves/photo2.png
+‰PNG image 800x600
+--- fichier /home/eleve/preuves/photo3.png
+#!/bin/bash
+# AMORCE{extension_nest_pas_preuve}
+echo "je ne suis pas une photo"
+--- fichier /home/eleve/preuves/contrat.pdf
+%PDF-1.7 contrat de location
+--- solution
+file preuves/photo1.png preuves/photo2.png preuves/photo3.png preuves/contrat.pdf
+cat preuves/photo3.png
+--- test drapeau
+sortie AMORCE{extension_nest_pas_preuve}
+--- indice
+Une commande identifie un fichier d'après son contenu, sans regarder son nom.
+--- indice
+`file preuves/*` les examine tous.
+--- pourquoi
+Les premiers octets d'un fichier forment sa **signature**. Un programme déguisé en photo ou en facture est une ruse courante : on vérifie la signature, jamais l'extension.
+=== ctf-07 | Le voleur d'heures creuses | terminal | cat=journaux diff=2 niveau=1 drapeau=0
+--- consigne
+`/var/log/acces.log` enregistre les connexions du journal Le Phare. Une adresse a échoué de nombreuses fois avant de réussir. **Quelle est cette adresse IP ?**
+--- fichier /var/log/acces.log
+2027-02-11 00:00 192.0.2.31 tom OK
+2027-02-11 00:09 192.0.2.31 tom OK
+2027-02-11 00:18 192.0.2.14 nour OK
+2027-02-11 00:27 192.0.2.31 tom OK
+2027-02-11 00:36 192.0.2.90 lise OK
+2027-02-11 00:45 198.51.100.8 awa OK
+2027-02-11 00:54 192.0.2.31 tom OK
+2027-02-11 01:03 192.0.2.90 lise OK
+2027-02-11 01:12 192.0.2.90 lise OK
+2027-02-11 01:21 192.0.2.14 nour OK
+2027-02-11 01:30 192.0.2.90 lise OK
+2027-02-11 01:39 192.0.2.31 tom ECHEC
+2027-02-11 01:48 198.51.100.8 awa OK
+2027-02-11 01:57 192.0.2.90 lise OK
+2027-02-11 02:06 192.0.2.90 lise ECHEC
+2027-02-11 02:15 198.51.100.8 awa OK
+2027-02-11 02:24 192.0.2.14 nour OK
+2027-02-11 02:33 192.0.2.14 nour OK
+2027-02-11 02:42 192.0.2.31 tom OK
+2027-02-11 02:51 192.0.2.90 lise OK
+2027-02-11 03:00 198.51.100.8 awa OK
+2027-02-11 03:00 203.0.113.77 awa ECHEC
+2027-02-11 03:01 203.0.113.77 awa ECHEC
+2027-02-11 03:02 203.0.113.77 awa ECHEC
+2027-02-11 03:03 203.0.113.77 awa ECHEC
+2027-02-11 03:04 203.0.113.77 awa ECHEC
+2027-02-11 03:05 203.0.113.77 awa ECHEC
+2027-02-11 03:06 203.0.113.77 awa ECHEC
+2027-02-11 03:07 203.0.113.77 awa ECHEC
+2027-02-11 03:08 203.0.113.77 awa ECHEC
+2027-02-11 03:09 192.0.2.31 tom OK
+2027-02-11 03:09 203.0.113.77 awa ECHEC
+2027-02-11 03:10 203.0.113.77 awa ECHEC
+2027-02-11 03:11 203.0.113.77 awa ECHEC
+2027-02-11 03:12 203.0.113.77 awa ECHEC
+2027-02-11 03:13 203.0.113.77 awa ECHEC
+2027-02-11 03:14 203.0.113.77 awa ECHEC
+2027-02-11 03:15 203.0.113.77 awa ECHEC
+2027-02-11 03:16 203.0.113.77 awa ECHEC
+2027-02-11 03:17 203.0.113.77 awa ECHEC
+2027-02-11 03:18 192.0.2.31 tom OK
+2027-02-11 03:18 203.0.113.77 awa ECHEC
+2027-02-11 03:19 203.0.113.77 awa ECHEC
+2027-02-11 03:20 203.0.113.77 awa ECHEC
+2027-02-11 03:21 203.0.113.77 awa ECHEC
+2027-02-11 03:22 203.0.113.77 awa ECHEC
+2027-02-11 03:23 203.0.113.77 awa ECHEC
+2027-02-11 03:24 203.0.113.77 awa ECHEC
+2027-02-11 03:25 203.0.113.77 awa ECHEC
+2027-02-11 03:26 203.0.113.77 awa ECHEC
+2027-02-11 03:27 192.0.2.90 lise OK
+2027-02-11 03:27 203.0.113.77 awa ECHEC
+2027-02-11 03:28 203.0.113.77 awa ECHEC
+2027-02-11 03:29 203.0.113.77 awa ECHEC
+2027-02-11 03:30 203.0.113.77 awa ECHEC
+2027-02-11 03:31 203.0.113.77 awa ECHEC
+2027-02-11 03:32 203.0.113.77 awa ECHEC
+2027-02-11 03:33 203.0.113.77 awa ECHEC
+2027-02-11 03:34 203.0.113.77 awa ECHEC
+2027-02-11 03:35 203.0.113.77 awa ECHEC
+2027-02-11 03:36 198.51.100.8 awa OK
+2027-02-11 03:36 203.0.113.77 awa ECHEC
+2027-02-11 03:37 203.0.113.77 awa ECHEC
+2027-02-11 03:38 203.0.113.77 awa ECHEC
+2027-02-11 03:39 203.0.113.77 awa ECHEC
+2027-02-11 03:40 203.0.113.77 awa ECHEC
+2027-02-11 03:42 203.0.113.77 awa OK
+2027-02-11 03:45 192.0.2.31 tom OK
+2027-02-11 03:54 192.0.2.14 nour OK
+2027-02-11 04:03 192.0.2.14 nour OK
+2027-02-11 04:12 192.0.2.31 tom OK
+2027-02-11 04:21 192.0.2.14 nour OK
+2027-02-11 04:30 198.51.100.8 awa OK
+2027-02-11 04:39 192.0.2.14 nour OK
+2027-02-11 04:48 192.0.2.14 nour OK
+2027-02-11 04:57 192.0.2.90 lise OK
+2027-02-11 05:06 198.51.100.8 awa OK
+2027-02-11 05:15 192.0.2.90 lise OK
+2027-02-11 05:24 192.0.2.14 nour OK
+2027-02-11 05:33 192.0.2.31 tom OK
+2027-02-11 05:42 192.0.2.90 lise OK
+2027-02-11 05:51 192.0.2.31 tom OK
+2027-02-11 06:00 192.0.2.90 lise OK
+2027-02-11 06:09 198.51.100.8 awa OK
+2027-02-11 06:18 192.0.2.14 nour OK
+2027-02-11 06:27 192.0.2.31 tom OK
+2027-02-11 06:36 192.0.2.31 tom ECHEC
+2027-02-11 06:45 192.0.2.14 nour OK
+2027-02-11 06:54 198.51.100.8 awa OK
+2027-02-11 07:03 192.0.2.31 tom OK
+2027-02-11 07:12 192.0.2.14 nour OK
+2027-02-11 07:21 198.51.100.8 awa OK
+2027-02-11 07:30 192.0.2.14 nour ECHEC
+2027-02-11 07:39 192.0.2.90 lise OK
+2027-02-11 07:48 198.51.100.8 awa OK
+2027-02-11 07:57 192.0.2.14 nour OK
+2027-02-11 08:06 198.51.100.8 awa OK
+2027-02-11 08:15 192.0.2.90 lise OK
+2027-02-11 08:24 192.0.2.14 nour OK
+2027-02-11 08:33 198.51.100.8 awa OK
+2027-02-11 08:42 192.0.2.90 lise OK
+2027-02-11 08:51 192.0.2.31 tom OK
+2027-02-11 09:00 198.51.100.8 awa OK
+2027-02-11 09:09 192.0.2.31 tom OK
+2027-02-11 09:18 192.0.2.14 nour OK
+2027-02-11 09:27 198.51.100.8 awa OK
+2027-02-11 09:36 192.0.2.14 nour OK
+2027-02-11 09:45 192.0.2.90 lise OK
+2027-02-11 09:54 192.0.2.90 lise OK
+2027-02-11 10:03 192.0.2.31 tom OK
+2027-02-11 10:12 192.0.2.90 lise OK
+2027-02-11 10:21 198.51.100.8 awa OK
+2027-02-11 10:30 198.51.100.8 awa OK
+2027-02-11 10:39 192.0.2.14 nour OK
+2027-02-11 10:48 192.0.2.31 tom OK
+2027-02-11 10:57 192.0.2.90 lise OK
+2027-02-11 11:06 192.0.2.90 lise OK
+2027-02-11 11:15 198.51.100.8 awa ECHEC
+2027-02-11 11:24 192.0.2.90 lise OK
+2027-02-11 11:33 198.51.100.8 awa OK
+2027-02-11 11:42 192.0.2.31 tom OK
+2027-02-11 11:51 192.0.2.14 nour OK
+2027-02-11 12:00 192.0.2.90 lise OK
+2027-02-11 12:09 198.51.100.8 awa OK
+2027-02-11 12:18 192.0.2.31 tom OK
+2027-02-11 12:27 192.0.2.90 lise OK
+2027-02-11 12:36 192.0.2.90 lise OK
+2027-02-11 12:45 198.51.100.8 awa OK
+2027-02-11 12:54 198.51.100.8 awa OK
+2027-02-11 13:03 192.0.2.31 tom OK
+2027-02-11 13:12 192.0.2.14 nour OK
+2027-02-11 13:21 192.0.2.31 tom ECHEC
+2027-02-11 13:30 192.0.2.14 nour OK
+2027-02-11 13:39 192.0.2.90 lise OK
+2027-02-11 13:48 192.0.2.31 tom ECHEC
+2027-02-11 13:57 192.0.2.14 nour OK
+2027-02-11 14:06 192.0.2.31 tom OK
+2027-02-11 14:15 198.51.100.8 awa ECHEC
+2027-02-11 14:24 192.0.2.14 nour OK
+2027-02-11 14:33 192.0.2.90 lise OK
+2027-02-11 14:42 192.0.2.90 lise OK
+2027-02-11 14:51 198.51.100.8 awa OK
+2027-02-11 15:00 192.0.2.31 tom OK
+2027-02-11 15:09 198.51.100.8 awa OK
+2027-02-11 15:18 192.0.2.31 tom OK
+2027-02-11 15:27 192.0.2.31 tom OK
+2027-02-11 15:36 192.0.2.90 lise OK
+2027-02-11 15:45 192.0.2.90 lise OK
+2027-02-11 15:54 192.0.2.14 nour OK
+2027-02-11 16:03 192.0.2.31 tom OK
+2027-02-11 16:12 198.51.100.8 awa OK
+2027-02-11 16:21 192.0.2.31 tom OK
+2027-02-11 16:30 192.0.2.90 lise OK
+2027-02-11 16:39 192.0.2.14 nour ECHEC
+2027-02-11 16:48 198.51.100.8 awa OK
+2027-02-11 16:57 192.0.2.14 nour OK
+2027-02-11 17:06 192.0.2.31 tom OK
+2027-02-11 17:15 192.0.2.14 nour OK
+2027-02-11 17:24 198.51.100.8 awa ECHEC
+2027-02-11 17:33 192.0.2.31 tom OK
+2027-02-11 17:42 192.0.2.14 nour OK
+2027-02-11 17:51 198.51.100.8 awa OK
+2027-02-11 18:00 192.0.2.31 tom ECHEC
+2027-02-11 18:09 198.51.100.8 awa OK
+2027-02-11 18:18 198.51.100.8 awa OK
+2027-02-11 18:27 192.0.2.31 tom OK
+2027-02-11 18:36 192.0.2.14 nour OK
+2027-02-11 18:45 198.51.100.8 awa OK
+2027-02-11 18:54 198.51.100.8 awa ECHEC
+2027-02-11 19:03 192.0.2.14 nour OK
+2027-02-11 19:12 192.0.2.90 lise OK
+2027-02-11 19:21 192.0.2.14 nour OK
+2027-02-11 19:30 198.51.100.8 awa ECHEC
+2027-02-11 19:39 198.51.100.8 awa OK
+2027-02-11 19:48 192.0.2.14 nour OK
+2027-02-11 19:57 192.0.2.90 lise OK
+2027-02-11 20:06 192.0.2.14 nour OK
+2027-02-11 20:15 192.0.2.90 lise OK
+2027-02-11 20:24 192.0.2.90 lise OK
+2027-02-11 20:33 192.0.2.14 nour OK
+2027-02-11 20:42 192.0.2.31 tom OK
+2027-02-11 20:51 198.51.100.8 awa OK
+2027-02-11 21:00 198.51.100.8 awa OK
+2027-02-11 21:09 192.0.2.14 nour OK
+2027-02-11 21:18 192.0.2.90 lise OK
+2027-02-11 21:27 192.0.2.90 lise OK
+2027-02-11 21:36 192.0.2.14 nour OK
+2027-02-11 21:45 192.0.2.90 lise OK
+2027-02-11 21:54 192.0.2.31 tom OK
+2027-02-11 22:03 192.0.2.90 lise ECHEC
+2027-02-11 22:12 192.0.2.14 nour OK
+2027-02-11 22:21 192.0.2.14 nour OK
+--- solution
+grep ECHEC /var/log/acces.log | cut -d ' ' -f 3 | sort | uniq -c | sort -n -r
+--- test drapeau
+sortie 203.0.113.77
+--- indice
+Commence par garder les lignes ECHEC, puis isole la colonne de l'adresse.
+--- indice
+Dans l'ordre : `grep`, `cut -d ' ' -f 3`, `sort`, `uniq -c`, `sort -n -r`.
+--- indice
+Vérifie ensuite avec `grep` si cette adresse a fini par obtenir un OK.
+--- pourquoi
+Beaucoup d'échecs puis une réussite : c'est la trace d'une attaque par force brute qui a abouti. La réponse immédiate est de couper la session, changer le mot de passe et chercher ce qui a été consulté.
+=== ctf-08 | Le coffre à quatre chiffres | python | cat=programmation diff=2 niveau=1 drapeau=1
+--- consigne
+Voici l'empreinte SHA-256 d'un code à **quatre chiffres**. Retrouve le code. Le drapeau est `AMORCE{code}`, avec le code à la place du mot.
+--- depart
+import hashlib
+empreinte = "7e95cec8e7fdad31785338cc61494955ebffe3137921498689ec11a2b761bd0d"
+
+--- solution
+import hashlib
+empreinte = "7e95cec8e7fdad31785338cc61494955ebffe3137921498689ec11a2b761bd0d"
+for n in range(10000):
+    code = f"{n:04d}"
+    if hashlib.sha256(code.encode()).hexdigest() == empreinte:
+        print("AMORCE{" + code + "}")
+--- test drapeau
+assert "AMORCE{7302}" in sortie
+--- indice
+On ne peut pas inverser un hachage, mais on peut hacher toutes les possibilités.
+--- indice
+`f"{n:04d}"` écrit un nombre sur quatre chiffres, avec des zéros devant.
+--- pourquoi
+Dix mille essais prennent une fraction de seconde. Le hachage protège un secret long et imprévisible, pas un code à quatre chiffres. C'est pourquoi un téléphone se bloque après quelques erreurs.
+=== ctf-09 | Le robot du labyrinthe | python | cat=programmation diff=3 niveau=1 drapeau=1
+--- consigne
+Un robot part de (0, 0) et suit les ordres : N (y + 1), S (y - 1), E (x + 1), O (x - 1). Le drapeau est `AMORCE{x_y}` où (x, y) est la **première case visitée deux fois** (la case de départ compte comme visitée).
+--- depart
+ordres = "NNEENESSSEENNNOOSEEESSOOONNNNEE"
+
+--- solution
+ordres = "NNEENESSSEENNNOOSEEESSOOONNNNEE"
+pas = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "O": (-1, 0)}
+x = y = 0
+vus = {(0, 0)}
+for o in ordres:
+    x, y = x + pas[o][0], y + pas[o][1]
+    if (x, y) in vus:
+        print("AMORCE{" + f"{x}_{y}" + "}")
+        break
+    vus.add((x, y))
+--- test drapeau
+assert "AMORCE{3_3}" in sortie
+--- indice
+Garde dans un `set` toutes les cases déjà visitées.
+--- indice
+Un dictionnaire peut associer chaque lettre à un déplacement.
+--- pourquoi
+Un `set` répond immédiatement à « suis-je déjà passé ici ? ». Le même outil détecte les boucles dans un réseau.
+=== ctf-10 | Le secret mal rangé | terminal | cat=linux diff=3 niveau=1 drapeau=1
+--- consigne
+Un stagiaire du Phare a laissé un script qui contient un mot de passe. Il affirme que le fichier est protégé. Vérifie-le, quelque part dans `/srv`.
+--- fichier /srv/web/index.html
+<h1>Le Phare</h1>
+--- fichier /srv/sauvegardes/clients.csv droits=600
+AMORCE{pas_celui_ci}
+--- fichier /srv/sauvegardes/anciens/LISEZMOI
+Les scripts sont rangés ailleurs.
+--- fichier /srv/outils/deploiement/envoyer.sh droits=644
+#!/bin/bash
+# mot de passe du serveur : AMORCE{lisible_par_tous}
+echo envoi
+--- solution
+grep -r AMORCE /srv
+ls -l /srv/outils/deploiement/envoyer.sh
+--- test drapeau
+sortie AMORCE{lisible_par_tous}
+--- indice
+`ls -l` affiche les droits. Le dernier groupe de trois lettres concerne tout le monde.
+--- indice
+`grep -r motif dossier` fouille tous les fichiers lisibles d'une arborescence.
+--- pourquoi
+Les droits 644 laissent tout le monde lire. Un fichier de secrets se protège avec `chmod 600`, et un mot de passe n'a rien à faire dans un script.
+=== ctf-11 | Vigenère | python | cat=crypto diff=4 niveau=2 drapeau=1
+--- consigne
+Ce texte est chiffré avec Vigenère : chaque lettre est décalée selon une lettre de la clé, répétée en boucle (a décale de 0, b de 1...). La clé est un mot de **3 lettres**, et le texte commence par `leport`. Seules les lettres sont chiffrées et font avancer la clé.
+--- depart
+message = "xigavk psif wfgw cm figqv, xi udegqel qwk MQFDGV{xe_txi_jq_vvbikq}"
+
+--- solution
+message = "xigavk psif wfgw cm figqv, xi udegqel qwk MQFDGV{xe_txi_jq_vvbikq}"
+def dechiffrer(t, cle):
+    r, i = "", 0
+    for c in t:
+        if c.isalpha():
+            b = ord("A") if c.isupper() else ord("a")
+            r += chr((ord(c) - b - (ord(cle[i % len(cle)]) - 97)) % 26 + b)
+            i += 1
+        else:
+            r += c
+    return r
+debut = "lep"
+cle = "".join(chr((ord(c) - ord(d)) % 26 + 97) for c, d in zip(message, debut))
+print(cle, dechiffrer(message, cle))
+--- test drapeau
+assert "AMORCE{la_cle_se_repete}" in sortie
+--- indice
+Tu connais le début du texte clair. Que donne la différence entre une lettre chiffrée et sa lettre claire ?
+--- indice
+Les trois premières différences donnent les trois lettres de la clé.
+--- pourquoi
+Vigenère a résisté près de trois siècles. Sa faiblesse est la répétition de la clé : la même lettre claire, à la même position de clé, donne toujours la même lettre chiffrée.
+=== ctf-12 | L'empreinte qui ne colle pas | python | cat=forensique diff=3 niveau=2 drapeau=1
+--- consigne
+Trois fichiers sont livrés avec la liste de leurs empreintes. L'un d'eux a été modifié en route. Le drapeau est `AMORCE{nom_du_fichier}`, sans l'extension.
+--- fichier paie.txt
+Virement : 1200 euros vers le compte habituel
+--- fichier menu.txt
+Lundi : soupe. Mardi : gratin.
+--- fichier plan.txt
+Salle des serveurs : porte verte
+--- fichier empreintes.txt
+a25c9dee67fb378fb662e4c792d0144b90e5879c71250e8b241074bc766de70c menu.txt
+8e26da3d62fa545ebe83dbe38a618dbdd1acb749b4f384c26709d057e118285b paie.txt
+a6d05e08190f2143b7b645ebd3f079c115eb589573a50ec428014271e2509083 plan.txt
+--- depart
+
+--- solution
+import hashlib
+with open("empreintes.txt", encoding="utf-8") as f:
+    for ligne in f:
+        empreinte, nom = ligne.split()
+        with open(nom, "rb") as g:
+            if hashlib.sha256(g.read()).hexdigest() != empreinte:
+                print("AMORCE{" + nom.split(".")[0] + "}")
+--- test drapeau
+assert "AMORCE{paie}" in sortie
+--- indice
+Commence par afficher le contenu de `empreintes.txt`.
+--- indice
+Ouvre chaque fichier en mode `"rb"` pour hacher ses octets exacts, puis compare.
+--- pourquoi
+Changer un seul caractère change toute l'empreinte. C'est ainsi qu'on vérifie qu'un logiciel téléchargé n'a pas été altéré, à condition d'obtenir la liste des empreintes par un canal sûr.

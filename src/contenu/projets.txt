@@ -1,0 +1,593 @@
+=== calculatrice | La calculatrice | python | niveau=0 competences="entrees, variables" suite="Ajoute les puissances, puis un historique des calculs quand tu connaîtras les listes."
+--- consigne entrees="12;+;30"
+Ton premier outil. Il demande un nombre, une opération parmi `+ - * /`, puis un second nombre, et affiche le résultat.
+
+Cahier des charges :
+- Les nombres à virgule fonctionnent.
+- Diviser par zéro affiche `Division par zéro impossible` au lieu de planter.
+- Une opération inconnue affiche `Opération inconnue`.
+
+Cette fois, tu choisis toi-même la construction. Tu auras besoin de `if`, expliqué au tout début du niveau 1 : va y jeter un œil.
+--- depart
+
+--- solution
+a = float(input("Premier nombre ? "))
+op = input("Opération ? ")
+b = float(input("Second nombre ? "))
+if op == "+":
+    print(a + b)
+elif op == "-":
+    print(a - b)
+elif op == "*":
+    print(a * b)
+elif op == "/":
+    if b == 0:
+        print("Division par zéro impossible")
+    else:
+        print(a / b)
+else:
+    print("Opération inconnue")
+--- test Addition | 12;+;30
+assert "42" in lignes[-1], "12 + 30 doit donner 42."
+--- test Soustraction | 5;-;8
+assert "-3" in lignes[-1], "5 - 8 doit donner -3."
+--- test Nombres à virgule | 2.5;*;4
+assert "10" in lignes[-1], "2.5 * 4 doit donner 10."
+--- test Division | 9;/;2
+assert "4.5" in lignes[-1], "9 / 2 doit donner 4.5."
+--- test Division par zéro | 9;/;0
+assert "Division par zéro impossible" in sortie, "Prévois la division par zéro."
+--- test Opération inconnue | 1;?;2
+assert "Opération inconnue" in sortie, "Prévois une opération inconnue."
+=== affiche | L'affiche géométrique | python | niveau=0 competences="sequence, variables" suite="Refais-la avec des boucles au niveau 1 : combien de lignes économises-tu ?"
+--- consigne
+Compose une affiche avec la tortue : le motif que tu veux, ton blason, un paysage, un vaisseau.
+
+Cahier des charges :
+- Au moins 25 traits et 3 couleurs.
+- Au moins deux épaisseurs différentes.
+- Le stylo se lève au moins une fois.
+- Une variable règle la taille : la changer agrandit toute l'affiche.
+--- depart
+from tortue import *
+
+taille = 40
+
+--- solution
+from tortue import *
+
+taille = 40
+for i in range(8):
+    couleur(["teal", "crimson", "goldenrod"][i % 3])
+    epaisseur(2 + i % 2 * 3)
+    for c in range(4):
+        avancer(taille)
+        droite(90)
+    lever()
+    avancer(taille * 1.5)
+    poser()
+    droite(45)
+--- test Assez de traits
+assert len(traits) >= 25, f"{len(traits)} traits pour l'instant, il en faut 25."
+--- test Trois couleurs
+assert len({t[4] for t in traits}) >= 3, "Utilise au moins trois couleurs."
+--- test Deux épaisseurs
+assert len({t[5] for t in traits}) >= 2, "Varie l'épaisseur."
+--- test Stylo levé
+assert "lever()" in source, "Lève le stylo pour déplacer sans tracer."
+--- test Une taille réglable
+assert source.count("taille") >= 3, "Utilise la variable taille dans tes déplacements."
+=== nombre-mystere | Le nombre mystère | python | niveau=1 competences="boucles, conditions" suite="Inverse les rôles : l'ordinateur devine ton nombre par dichotomie."
+--- consigne entrees="50;25;12"
+Un vrai jeu. L'ordinateur choisit un nombre entre 1 et 100 avec `random.randint(1, 100)`, range-le dans `secret`. Le joueur propose, le programme répond `Trop petit` ou `Trop grand`, jusqu'à `Gagné en N essais`.
+
+Cahier des charges :
+- Une réponse qui n'est pas un nombre affiche `Tape un nombre` et ne compte pas comme un essai.
+- Le nombre d'essais affiché est exact.
+
+Les tests remplacent `random.randint` par une version qui renvoie toujours 42 : écris bien `random.randint(1, 100)`.
+--- depart
+import random
+
+secret = random.randint(1, 100)
+--- solution
+import random
+
+secret = random.randint(1, 100)
+essais = 0
+while True:
+    try:
+        n = int(input("Ton nombre ? "))
+    except ValueError:
+        print("Tape un nombre")
+        continue
+    essais += 1
+    if n < secret:
+        print("Trop petit")
+    elif n > secret:
+        print("Trop grand")
+    else:
+        print(f"Gagné en {essais} essais")
+        break
+--- test Une partie complète | 50;30;abc;42
+# randint=42
+s = sortie
+assert "Trop grand" in s and "Trop petit" in s, "Pour 50 puis 30, on attend Trop grand puis Trop petit."
+assert "Tape un nombre" in s, "« abc » doit afficher Tape un nombre."
+assert "Gagné en 3 essais" in s, "La saisie invalide ne compte pas : on attend 3 essais."
+--- test Gagné du premier coup | 42
+# randint=42
+assert "Gagné en 1 essai" in sortie, "Du premier coup : Gagné en 1 essais."
+=== taches | Le gestionnaire de tâches | python | niveau=1 competences="listes, fichiers, fonctions" suite="Ajoute une priorité et une date, puis trie."
+--- consigne
+Un outil que tu peux vraiment utiliser. Écris ces fonctions :
+
+- `ajouter(taches, titre)` ajoute un dictionnaire `{"titre": ..., "faite": False}` et refuse un titre vide avec une `ValueError`
+- `terminer(taches, numero)` marque la tâche faite. Le premier numéro est 1. Un numéro impossible lève une `ValueError`
+- `restantes(taches)` renvoie les titres non terminés
+- `enregistrer(taches, chemin)` et `charger(chemin)` utilisent le module `json`. Charger un fichier absent renvoie une liste vide
+
+Ajoute ensuite ton propre menu, en bas, dans un bloc `if __name__ == "__main__":` si tu veux jouer avec sur ton ordinateur.
+--- depart
+import json
+
+def ajouter(taches, titre):
+    pass
+--- solution
+import json
+
+def ajouter(taches, titre):
+    if not titre.strip():
+        raise ValueError("titre vide")
+    taches.append({"titre": titre.strip(), "faite": False})
+
+def terminer(taches, numero):
+    if not 1 <= numero <= len(taches):
+        raise ValueError("numéro inconnu")
+    taches[numero - 1]["faite"] = True
+
+def restantes(taches):
+    return [t["titre"] for t in taches if not t["faite"]]
+
+def enregistrer(taches, chemin):
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(taches, f, ensure_ascii=False)
+
+def charger(chemin):
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+--- test Ajouter et terminer
+t = []; ajouter(t, "a"); ajouter(t, "b"); terminer(t, 1)
+assert restantes(t) == ["b"], f"Il reste {restantes(t)}."
+--- test Titre vide
+try: ajouter([], "  ")
+except ValueError: pass
+else: raise AssertionError("Un titre vide doit être refusé.")
+--- test Numéros impossibles
+t = []; ajouter(t, "a")
+for n in (0, 2, -1):
+    try: terminer(t, n)
+    except ValueError: pass
+    else: raise AssertionError(f"Le numéro {n} doit être refusé.")
+--- test Enregistrer et relire
+t = []; ajouter(t, "été"); enregistrer(t, "x.json")
+assert charger("x.json") == t, "Ce qu'on relit doit être identique."
+--- test Fichier absent
+assert charger("rien.json") == [], "Un fichier absent donne une liste vide."
+=== coffre-solidite | L'analyseur de mots de passe | python | niveau=1 competences="textes, booleens, fonctions" suite="Estime le temps qu'il faudrait pour essayer toutes les combinaisons."
+--- consigne
+Un outil de défense, qui ne travaille que sur des mots de passe **inventés**. N'y tape jamais un vrai mot de passe.
+
+Écris `analyser(mdp)` qui renvoie un dictionnaire :
+
+- `"score"` : un entier de 0 à 4
+- `"conseils"` : une liste de phrases, vide si le score est 4
+
+Règles : un point si la longueur atteint 8, un point de plus à 12, un autre à 16, et un point s'il mélange au moins 3 familles parmi minuscules, majuscules, chiffres et autres symboles. Un mot de la liste `COURANTS` (sans tenir compte des majuscules) vaut toujours 0.
+--- depart
+COURANTS = ["azerty", "motdepasse", "123456", "soleil", "doudou"]
+
+def analyser(mdp):
+    return {"score": 0, "conseils": []}
+--- solution
+COURANTS = ["azerty", "motdepasse", "123456", "soleil", "doudou"]
+
+def familles(mdp):
+    return sum([
+        any(c.islower() for c in mdp), any(c.isupper() for c in mdp),
+        any(c.isdigit() for c in mdp), any(not c.isalnum() for c in mdp),
+    ])
+
+def analyser(mdp):
+    if mdp.lower() in COURANTS:
+        return {"score": 0, "conseils": ["Ce mot de passe fait partie des plus utilisés."]}
+    score = sum(len(mdp) >= n for n in (8, 12, 16)) + (familles(mdp) >= 3)
+    conseils = []
+    if len(mdp) < 16:
+        conseils.append("Allonge-le : quatre mots au hasard, par exemple.")
+    if familles(mdp) < 3:
+        conseils.append("Mélange majuscules, chiffres et symboles.")
+    return {"score": score, "conseils": conseils}
+--- test Mot courant
+assert analyser("Azerty")["score"] == 0 and analyser("Azerty")["conseils"], "Azerty est dans la liste : 0, avec un conseil."
+--- test Court et simple
+assert analyser("abc")["score"] == 0, "abc vaut 0."
+--- test Long mais une seule famille
+assert analyser("cuivrelampeotarie")["score"] == 3, f"17 lettres minuscules valent 3, tu donnes {analyser('cuivrelampeotarie')['score']}."
+--- test Excellent
+r = analyser("Cuivre-lampe-7-otarie"); assert r["score"] == 4 and r["conseils"] == [], f"Tu renvoies {r}."
+--- test Moyen
+assert analyser("Abcdef12")["score"] == 2, "8 caractères et 3 familles : 2 points."
+=== detecteur-phishing | Le détecteur d'hameçonnage | python | niveau=1 competences="dictionnaires, textes, fonctions" suite="Teste-le sur les messages du laboratoire d'hameçonnage : combien en rates-tu ?"
+--- consigne
+Un filtre qui examine des messages **fictifs**. `examiner(message)` reçoit un dictionnaire avec `expediteur`, `objet` et `lien`, et renvoie la liste des raisons de se méfier, parmi :
+
+- `"urgence"` si l'objet contient un mot de `URGENCE`, sans tenir compte des majuscules
+- `"http"` si le lien commence par `http://`
+- `"domaine"` si le domaine du lien ne finit pas par celui de l'expéditeur. Exemple : pour `info@lephare.exemple`, le lien `https://www.lephare.exemple/x` est correct, mais `https://lephare.exemple.gagner.exemple/x` ne l'est pas. Et `https://faux-lephare.exemple` non plus !
+
+Un message sans lien (texte vide) n'a que le premier contrôle.
+--- depart
+URGENCE = ["urgent", "immédiatement", "suspendu", "dernier rappel"]
+
+def examiner(message):
+    return []
+--- solution
+from urllib.parse import urlsplit
+
+URGENCE = ["urgent", "immédiatement", "suspendu", "dernier rappel"]
+
+def examiner(message):
+    raisons = []
+    if any(m in message["objet"].lower() for m in URGENCE):
+        raisons.append("urgence")
+    lien = message["lien"]
+    if lien:
+        if lien.startswith("http://"):
+            raisons.append("http")
+        attendu = message["expediteur"].split("@")[1]
+        domaine = urlsplit(lien).hostname or ""
+        if domaine != attendu and not domaine.endswith("." + attendu):
+            raisons.append("domaine")
+    return raisons
+--- test Message honnête
+assert examiner({"expediteur": "info@lephare.exemple", "objet": "Le journal du jour", "lien": "https://www.lephare.exemple/une"}) == [], "Ce message est honnête."
+--- test Urgence
+assert examiner({"expediteur": "a@b.exemple", "objet": "Compte SUSPENDU", "lien": ""}) == ["urgence"], "Un mot d'urgence en majuscules doit être vu."
+--- test Domaine piégé
+assert "domaine" in examiner({"expediteur": "info@lephare.exemple", "objet": "x", "lien": "https://lephare.exemple.gagner.exemple/x"}), "Le vrai domaine se lit à la fin, juste avant le premier /."
+--- test Domaine collé
+assert "domaine" in examiner({"expediteur": "info@lephare.exemple", "objet": "x", "lien": "https://faux-lephare.exemple/x"}), "faux-lephare.exemple n'est pas un sous-domaine de lephare.exemple. Un point doit séparer."
+--- test Cumul
+assert set(examiner({"expediteur": "info@lephare.exemple", "objet": "Urgent", "lien": "http://autre.exemple"})) == {"urgence", "http", "domaine"}, "Les trois raisons doivent apparaître."
+=== page-perso | Mon premier site | html | niveau=2 competences="html, css" suite="Ajoute un thème sombre avec un bouton."
+--- consigne
+Un site d'une page sur un sujet qui te passionne. Ne donne **aucune information personnelle** : ni nom, ni école, ni photo de toi.
+
+Cahier des charges :
+- `header`, `main` et `footer`, un seul `h1`, au moins deux `h2`
+- Un menu `nav` avec des liens vers les sections (`href="#id"`)
+- Une disposition en flexbox ou en grille
+- Une règle `@media` pour les petits écrans
+--- depart
+<style>
+  body { font-family: sans-serif; margin: 0; }
+</style>
+<header>
+  <h1>Mon sujet</h1>
+</header>
+--- solution
+<style>
+  body { font-family: sans-serif; margin: 0; }
+  header { background: midnightblue; color: white; padding: 24px; }
+  nav a { color: gold; margin-right: 12px; }
+  main { display: flex; gap: 24px; padding: 24px; }
+  section { flex: 1; }
+  @media (max-width: 600px) { main { flex-direction: column; } }
+</style>
+<header>
+  <h1>Les phares</h1>
+  <nav><a href="#histoire">Histoire</a><a href="#lumiere">Lumière</a></nav>
+</header>
+<main>
+  <section id="histoire"><h2>Histoire</h2><p>Le phare d'Alexandrie mesurait plus de cent mètres.</p></section>
+  <section id="lumiere"><h2>Lumière</h2><p>La lentille de Fresnel concentre la lumière avec peu de verre.</p></section>
+</main>
+<footer>Page réalisée pour apprendre</footer>
+--- test Structure
+for (const b of ["header", "main", "footer", "nav"]) exiger(document.querySelector(b), "Il manque " + b + ".");
+exiger(document.querySelectorAll("h1").length === 1 && document.querySelectorAll("h2").length >= 2, "Un seul h1 et au moins deux h2.");
+--- test Menu fonctionnel
+const l = [...document.querySelectorAll('nav a[href^="#"]')];
+exiger(l.length >= 2 && l.every((a) => document.getElementById(a.getAttribute("href").slice(1))), "Chaque lien du menu doit viser un id qui existe.");
+--- test Disposition
+exiger([...document.querySelectorAll("*")].some((e) => /flex|grid/.test(getComputedStyle(e).display)), "Utilise flex ou grid.");
+--- test Petits écrans
+exiger(/@media[^{]*width/.test(source), "Ajoute une règle @media sur la largeur.");
+=== jeu-raquette | Mon premier jeu d'arcade | html | niveau=2 competences="javascript, dom" suite="Ajoute des briques, des vies et une vitesse qui augmente."
+--- consigne
+Un jeu de raquette jouable au clavier. Le départ fait déjà rebondir une balle sur les murs. À toi d'ajouter :
+
+- Une raquette que les flèches gauche et droite déplacent, dans la variable `raquette.x`
+- Le rebond de la balle sur la raquette, avec `score` qui augmente
+- Quand la balle tombe, la partie s'arrête : `perdu` passe à `true`
+
+Clique dans l'aperçu avant de jouer, pour que le clavier y soit actif. Garde les noms `balle`, `raquette`, `score`, `perdu` et `avancer()` : les tests s'en servent.
+--- depart
+<canvas id="jeu" width="360" height="240" style="background:#12242e;display:block"></canvas>
+<script>
+  const ctx = document.querySelector("#jeu").getContext("2d");
+  var balle = { x: 180, y: 60, vx: 2, vy: 2.5, r: 6 };
+  var raquette = { x: 150, y: 225, l: 60, h: 8 };
+  var score = 0, perdu = false;
+
+  function avancer() {
+    if (perdu) return;
+    balle.x += balle.vx;
+    balle.y += balle.vy;
+    if (balle.x < balle.r || balle.x > 360 - balle.r) balle.vx = -balle.vx;
+    if (balle.y < balle.r) balle.vy = -balle.vy;
+    if (balle.y > 240 - balle.r) balle.vy = -balle.vy; // à remplacer
+  }
+
+  function dessiner() {
+    ctx.clearRect(0, 0, 360, 240);
+    ctx.fillStyle = "gold";
+    ctx.beginPath();
+    ctx.arc(balle.x, balle.y, balle.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function boucle() { avancer(); dessiner(); requestAnimationFrame(boucle); }
+  boucle();
+</script>
+--- solution
+<canvas id="jeu" width="360" height="240" style="background:#12242e;display:block"></canvas>
+<script>
+  const ctx = document.querySelector("#jeu").getContext("2d");
+  var balle = { x: 180, y: 60, vx: 2, vy: 2.5, r: 6 };
+  var raquette = { x: 150, y: 225, l: 60, h: 8 };
+  var score = 0, perdu = false;
+
+  addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") raquette.x = Math.max(0, raquette.x - 20);
+    if (e.key === "ArrowRight") raquette.x = Math.min(360 - raquette.l, raquette.x + 20);
+  });
+
+  function avancer() {
+    if (perdu) return;
+    balle.x += balle.vx;
+    balle.y += balle.vy;
+    if (balle.x < balle.r || balle.x > 360 - balle.r) balle.vx = -balle.vx;
+    if (balle.y < balle.r) balle.vy = -balle.vy;
+    const dessus = balle.x > raquette.x && balle.x < raquette.x + raquette.l;
+    if (balle.vy > 0 && dessus && balle.y + balle.r >= raquette.y && balle.y < raquette.y + raquette.h) {
+      balle.vy = -balle.vy;
+      score += 1;
+    }
+    if (balle.y > 240 + balle.r) perdu = true;
+  }
+
+  function dessiner() {
+    ctx.clearRect(0, 0, 360, 240);
+    ctx.fillStyle = "gold";
+    ctx.beginPath();
+    ctx.arc(balle.x, balle.y, balle.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.fillRect(raquette.x, raquette.y, raquette.l, raquette.h);
+    ctx.fillText("Score " + score, 10, 16);
+    if (perdu) ctx.fillText("Perdu. Recharge pour rejouer.", 110, 120);
+  }
+
+  function boucle() { avancer(); dessiner(); requestAnimationFrame(boucle); }
+  boucle();
+</script>
+--- test Les flèches déplacent la raquette
+const x = window.raquette.x;
+dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+exiger(window.raquette.x > x, "La flèche droite ne déplace pas la raquette.");
+--- test Rebond et score
+Object.assign(window, { score: 0, perdu: false }); window.raquette.x = 150;
+Object.assign(window.balle, { x: 180, y: 205, vx: 0, vy: 2 });
+for (let i = 0; i < 20; i++) window.avancer();
+exiger(window.balle.vy < 0 && window.score === 1, "La balle doit rebondir une fois sur la raquette, et le score passer à 1. Score actuel : " + window.score);
+--- test La balle tombe
+Object.assign(window, { perdu: false }); window.raquette.x = 0;
+Object.assign(window.balle, { x: 300, y: 200, vx: 0, vy: 3 });
+for (let i = 0; i < 40; i++) window.avancer();
+exiger(window.perdu === true, "À côté de la raquette, la balle doit tomber et perdu passer à true.");
+=== moteur-recherche | Le petit moteur de recherche | python | niveau=2 competences="algorithmes, dictionnaires, api" suite="Donne plus de poids aux mots du titre."
+--- consigne
+Le principe des grands moteurs, en miniature. Au lieu de relire tous les documents à chaque recherche, on construit d'avance un **index inversé** : pour chaque mot, les documents qui le contiennent.
+
+- `indexer(documents)` reçoit `{nom: texte}` et renvoie `{mot: {nom: nombre d'apparitions}}`. Mots en minuscules, ponctuation retirée
+- `chercher(index, question)` renvoie les noms des documents qui contiennent **tous** les mots, du total d'apparitions le plus grand au plus petit, puis par ordre alphabétique
+
+Le dernier test vérifie que `chercher` utilise bien l'index.
+--- depart
+import re
+
+def indexer(documents):
+    return {}
+
+def chercher(index, question):
+    return []
+--- solution
+import re
+
+def mots(texte):
+    return re.findall(r"\w+", texte.lower())
+
+def indexer(documents):
+    index = {}
+    for nom, texte in documents.items():
+        for m in mots(texte):
+            index.setdefault(m, {}).setdefault(nom, 0)
+            index[m][nom] += 1
+    return index
+
+def chercher(index, question):
+    cles = mots(question)
+    if not cles or any(m not in index for m in cles):
+        return []
+    communs = set(index[cles[0]])
+    for m in cles[1:]:
+        communs &= set(index[m])
+    return sorted(communs, key=lambda d: (-sum(index[m][d] for m in cles), d))
+--- test L'index
+i = indexer({"a": "Le port. Le vent !"}); assert i.get("le") == {"a": 2} and i.get("vent") == {"a": 1}, f"Ton index : {i}"
+--- test Classement
+i = indexer({"a": "port", "b": "port port", "c": "mer"}); assert chercher(i, "Port") == ["b", "a"], f"Tu renvoies {chercher(i, 'Port')}."
+--- test Tous les mots
+i = indexer({"a": "port vent", "b": "port"}); assert chercher(i, "port vent") == ["a"], "Seul a contient les deux mots."
+--- test Mot absent ou question vide
+i = indexer({"a": "port"}); assert chercher(i, "lune") == [] and chercher(i, "") == [], "Aucun résultat : liste vide."
+--- test Rapidité
+import time
+i = indexer({str(n): f"mot{n} commun" for n in range(3000)}); d = time.time()
+for n in range(300): assert chercher(i, f"mot{n}") == [str(n)]
+assert time.time() - d < 1, "La recherche est lente : lis l'index au lieu de parcourir tous les documents."
+=== meteo | Le bulletin météo | html | niveau=2 competences="javascript, dom, api" suite="Sur ton ordinateur, remplace les données par une vraie API météo gratuite avec fetch."
+--- consigne
+Une application qui affiche des données reçues d'une API. Le bac à sable n'a pas accès à internet : la fonction `appeler(ville)` imite donc une API, avec un délai et des erreurs, comme en vrai.
+
+Cahier des charges :
+- Au clic sur `#voir`, affiche la température dans `#resultat`, par exemple `Brest : 14 degrés`
+- Pendant l'attente, `#resultat` affiche `Chargement`
+- Une ville inconnue affiche `Ville introuvable`, sans erreur dans la console
+--- depart
+<input id="ville" value="Brest">
+<button id="voir">Voir</button>
+<p id="resultat"></p>
+<script>
+  async function appeler(ville) {
+    await new Promise((ok) => setTimeout(ok, 150));
+    const donnees = { brest: 14, lyon: 21, lille: 11 };
+    const t = donnees[ville.trim().toLowerCase()];
+    if (t === undefined) return { statut: 404, corps: '{"erreur":"inconnue"}' };
+    return { statut: 200, corps: JSON.stringify({ ville, degres: t }) };
+  }
+
+</script>
+--- solution
+<input id="ville" value="Brest">
+<button id="voir">Voir</button>
+<p id="resultat"></p>
+<script>
+  async function appeler(ville) {
+    await new Promise((ok) => setTimeout(ok, 150));
+    const donnees = { brest: 14, lyon: 21, lille: 11 };
+    const t = donnees[ville.trim().toLowerCase()];
+    if (t === undefined) return { statut: 404, corps: '{"erreur":"inconnue"}' };
+    return { statut: 200, corps: JSON.stringify({ ville, degres: t }) };
+  }
+  const zone = document.querySelector("#resultat");
+  document.querySelector("#voir").addEventListener("click", async () => {
+    zone.textContent = "Chargement";
+    const r = await appeler(document.querySelector("#ville").value);
+    if (r.statut !== 200) { zone.textContent = "Ville introuvable"; return; }
+    const d = JSON.parse(r.corps);
+    zone.textContent = d.ville + " : " + d.degres + " degrés";
+  });
+</script>
+--- test Chargement puis résultat
+const v = document.querySelector("#ville"), z = document.querySelector("#resultat"); v.value = "Lyon";
+document.querySelector("#voir").click();
+exiger(z.textContent.includes("Chargement"), "Affiche Chargement pendant l'attente.");
+await new Promise((ok) => setTimeout(ok, 400));
+exiger(z.textContent.includes("21"), "Pour Lyon, on attend 21 degrés. Affiché : " + z.textContent);
+--- test Ville inconnue
+document.querySelector("#ville").value = "Atlantis"; document.querySelector("#voir").click();
+await new Promise((ok) => setTimeout(ok, 400));
+exiger(document.querySelector("#resultat").textContent.includes("introuvable"), "Vérifie le statut avant de lire les données.");
+=== architecte | L'architecte de blocs | python | niveau=1 competences="boucles, fonctions, algorithmes" suite="Écris une fonction château(x, y, z) qui appelle mur, tour et pyramide."
+--- consigne
+Tu connais les commandes de Minecraft. Et si ton programme les écrivait à ta place ? Chaque ligne affichée sous la forme `setblock ~x ~y ~z bloc` apparaît en 3D dans l'aperçu.
+
+Écris `pyramide(taille, bloc)` : une pyramide pleine dont la base fait `taille` sur `taille`. Chaque étage perd un bloc de **chaque côté**, jusqu'au sommet. Appelle-la avec `pyramide(7, "gold_block")`.
+
+Cahier des charges :
+- Le coin de la base est en `~0 ~0 ~0`, la hauteur est y.
+- La même fonction marche pour toutes les tailles.
+
+Pour l'essayer dans ton propre monde, exporte le projet : le fichier `.mcfunction` se range dans un datapack.
+--- depart
+def pyramide(taille, bloc):
+    print(f"setblock ~0 ~0 ~0 {bloc}")
+
+pyramide(7, "gold_block")
+--- solution
+def pyramide(taille, bloc):
+    etage = 0
+    while taille - 2 * etage > 0:
+        for x in range(etage, taille - etage):
+            for z in range(etage, taille - etage):
+                print(f"setblock ~{x} ~{etage} ~{z} {bloc}")
+        etage += 1
+
+pyramide(7, "gold_block")
+--- test Le bon nombre de blocs
+b = {l for l in lignes if l.startswith("setblock")}
+assert len(b) == 49 + 25 + 9 + 1, f"Une pyramide de 7 compte 84 blocs différents, tu en poses {len(b)}."
+--- test Le sommet
+assert "setblock ~3 ~3 ~3 gold_block" in lignes, "Le sommet doit se trouver en ~3 ~3 ~3."
+--- test Une autre taille
+import io, contextlib
+s = io.StringIO()
+with contextlib.redirect_stdout(s): pyramide(4, "stone")
+l = set(s.getvalue().split("\n")) - {""}
+assert len(l) == 16 + 4 and all(x.endswith(" stone") for x in l), f"pyramide(4, 'stone') doit poser 20 blocs de stone, elle en pose {len(l)}."
+=== petit-cerveau | Le petit cerveau | python | niveau=1 competences="listes, dictionnaires, algorithmes" suite="Ajoute une troisième mesure, ou d'autres créatures. À partir de combien d'exemples se trompe-t-il moins ?"
+--- consigne
+Une intelligence artificielle très simple tient en vingt lignes. Celle-ci reconnaît une créature en regardant à quoi elle ressemble le plus parmi des exemples connus. Personne ne lui écrit de règle : elle compare.
+
+Écris `deviner(taille, vitesse)` :
+- Pour chaque exemple, calcule la distance : `(taille - t) ** 2 + (vitesse - v) ** 2`.
+- Garde les **3 exemples les plus proches**.
+- Renvoie le nom qui revient le plus souvent parmi eux.
+--- depart
+EXEMPLES = [
+    (2, 9, "lutin"), (3, 8, "lutin"), (2, 7, "lutin"), (4, 9, "lutin"),
+    (9, 2, "golem"), (8, 1, "golem"), (9, 3, "golem"), (7, 2, "golem"),
+    (5, 5, "loup"), (6, 6, "loup"), (5, 6, "loup"), (6, 5, "loup"),
+]
+
+def deviner(taille, vitesse):
+    return "lutin"
+
+print(deviner(8, 2))
+--- solution
+EXEMPLES = [
+    (2, 9, "lutin"), (3, 8, "lutin"), (2, 7, "lutin"), (4, 9, "lutin"),
+    (9, 2, "golem"), (8, 1, "golem"), (9, 3, "golem"), (7, 2, "golem"),
+    (5, 5, "loup"), (6, 6, "loup"), (5, 6, "loup"), (6, 5, "loup"),
+]
+
+def deviner(taille, vitesse):
+    distances = []
+    for t, v, nom in EXEMPLES:
+        distances.append(((taille - t) ** 2 + (vitesse - v) ** 2, nom))
+    distances.sort()
+    votes = {}
+    for _, nom in distances[:3]:
+        votes[nom] = votes.get(nom, 0) + 1
+    return max(votes, key=votes.get)
+
+print(deviner(8, 2))
+--- test Des cas faciles
+for (t, v, n) in [(2, 8, "lutin"), (9, 1, "golem"), (5, 5, "loup")]:
+    assert deviner(t, v) == n, f"deviner({t}, {v}) devrait répondre {n}, il répond {deviner(t, v)}."
+--- test Il vote, il ne copie pas le plus proche
+EXEMPLES.append((8, 2, "loup"))
+r = deviner(8, 2)
+EXEMPLES.pop()
+assert r == "golem", "Un exemple mal étiqueté ne doit pas suffire à le tromper : fais voter les 3 plus proches."
+--- test Il apprend de nouveaux exemples
+EXEMPLES.extend([(1, 1, "slime"), (1, 2, "slime"), (2, 1, "slime")])
+r = deviner(1, 1)
+del EXEMPLES[-3:]
+assert r == "slime", "Avec de nouveaux exemples dans la liste, il doit reconnaître la nouvelle créature."

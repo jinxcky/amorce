@@ -1,0 +1,14 @@
+# Le projet Supabase gratuit s'endort après sept jours sans activité. Cette tâche ne lit aucune donnée.
+# GitHub coupe les tâches planifiées après 60 jours sans commit : il suffit de la réactiver dans l'onglet Actions.
+name: Réveil du serveur
+on:
+  schedule: [{ cron: "23 5 * * 1,4" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl --fail --retry 5 --retry-delay 20 -sS -X POST "https://bvogidysrqlvpjphvoch.supabase.co/rest/v1/rpc/reveil" \
+            -H "apikey: sb_publishable_1tTYrxLzvvOnBa4LalCSyg_agr6hSav" -H "Content-Type: application/json" -d '{}'

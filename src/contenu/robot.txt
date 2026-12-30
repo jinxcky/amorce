@@ -1,0 +1,137 @@
+=== r-01 | Premier pas | robot | chapitre=0 notion="La séquence" blocs=1
+--- consigne
+Amène Puce jusqu'au portail. Chaque ordre s'exécute dans l'ordre où tu l'écris.
+--- carte
+D..A
+--- depart
+
+--- solution
+avancer()
+avancer()
+avancer()
+--- indice
+Compte les cases entre Puce et le portail.
+=== r-02 | Le virage | robot | chapitre=0 notion="Tourner n'est pas avancer" blocs=1
+--- consigne
+Puce tourne sur place, puis avance. Récupère le cristal en passant : il faut s'arrêter dessus et appeler `ramasser()`.
+--- carte
+D.c
+  .
+  A
+--- depart
+
+--- solution
+avancer()
+avancer()
+ramasser()
+droite()
+avancer()
+avancer()
+--- indice
+`droite()` ne déplace pas Puce, il change seulement sa direction.
+=== r-03 | Mémoire pleine | robot | chapitre=0 notion="La répétition" lignes=5 blocs=1
+--- consigne
+La mémoire de Puce n'accepte que **5 lignes**. Dans Scratch, tu utiliserais « répéter ». En Python, c'est `for i in range(n):`, et ce qui se répète est décalé.
+--- carte
+D.
+ ..
+  ..
+   ..
+    A
+--- depart
+
+--- solution
+for i in range(4):
+    avancer()
+    droite()
+    avancer()
+    gauche()
+--- indice
+Quel motif de quatre ordres se répète le long de l'escalier ?
+=== r-04 | Le pont | robot | chapitre=1 notion="Une condition"
+--- consigne
+Ne retiens pas où se trouve l'eau : fais **regarder** Puce devant lui, à chaque pas. `devant()` renvoie `"eau"`, `"mur"`, `"vide"`, `"cristal"`, `"arrivée"` ou `"libre"`. `poser()` pose un bloc sur l'eau.
+--- carte
+D.~..~~.A
+--- depart
+for i in range(8):
+    # si l'eau est devant, pose un bloc
+
+    avancer()
+--- solution
+for i in range(8):
+    if devant() == "eau":
+        poser()
+    avancer()
+--- indice
+`if devant() == "eau":` puis, décalé, l'ordre à exécuter.
+=== r-05 | Sans compter | robot | chapitre=1 notion="Tant que" lignes=4
+--- consigne
+Ce couloir est très long et tu n'as pas le droit de compter les cases. Avance **tant que** tu n'es pas arrivé. 4 lignes au maximum.
+--- carte
+D.....c........c....c...A
+--- depart
+
+--- solution
+while not arrive():
+    avancer()
+    if sur_cristal():
+        ramasser()
+--- indice
+`arrive()` et `sur_cristal()` répondent vrai ou faux.
+=== r-06 | Le mur de droite | robot | chapitre=2 notion="Un algorithme de labyrinthe" lignes=12
+--- consigne
+Sors du labyrinthe avec un algorithme, pas avec un chemin appris par cœur. La méthode la plus ancienne : garde toujours une main sur le même mur.
+--- carte
+#########
+#D..#...#
+###.#.#.#
+#...#.#.#
+#.###.#.#
+#.....#A#
+#########
+--- depart
+while not arrive():
+
+    avancer()
+--- solution
+while not arrive():
+    droite()
+    while devant() == "mur":
+        gauche()
+    avancer()
+--- indice
+À chaque case, essaie d'abord à droite. Si c'est un mur, tourne à gauche jusqu'à trouver un passage.
+--- indice
+Une boucle `while` dans une boucle `while`.
+=== r-07 | La récolte | robot | chapitre=2 notion="Les fonctions" lignes=16
+--- consigne
+Un champ de 5 sur 5, tout en cristaux. Écris une fonction pour récolter une rangée, puis une manière de passer à la suivante.
+--- carte
+Dcccc
+ccccc
+ccccc
+ccccc
+ccccA
+--- depart
+def rangee():
+    pass
+
+--- solution
+def rangee():
+    for i in range(4):
+        avancer()
+        if sur_cristal():
+            ramasser()
+
+for n in range(5):
+    rangee()
+    if n < 4:
+        tourner = droite if n % 2 == 0 else gauche
+        tourner()
+        avancer()
+        if sur_cristal():
+            ramasser()
+        tourner()
+--- indice
+Puce fait des allers-retours : une rangée vers la droite, la suivante vers la gauche. `n % 2` distingue les rangées paires et impaires.

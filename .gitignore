@@ -1,0 +1,11 @@
+node_modules
+dist
+prive/
+.env
+.env.*
+!.env.example
+*.log
+public/moteurs/
+tests/_*
+.playwright*
+__pycache__/

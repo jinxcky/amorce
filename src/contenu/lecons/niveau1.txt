@@ -1,0 +1,1764 @@
+=== p-01 | Prendre une décision | python | 30 | conditions
+--- objectif
+Faire choisir le programme entre plusieurs chemins avec if, elif et else.
+--- cours
+Une **condition** est une question dont la réponse est `True` ou `False`. Les comparaisons s'écrivent `==` (égal), `!=` (différent), `<`, `>`, `<=`, `>=`.
+
+Attention : `=` range une valeur, `==` pose une question.
+
+- `if condition:` exécute le bloc si la réponse est vraie
+- `elif autre:` pose une nouvelle question si la précédente était fausse
+- `else:` ramasse tous les cas restants
+
+Le bloc est **décalé de quatre espaces**. En Python, ce décalage, l'**indentation**, fait partie du langage : c'est lui qui dit où le bloc commence et finit.
+
+Python teste les conditions dans l'ordre et s'arrête à la première qui est vraie.
+--- demo
+temperature = 31
+if temperature < 10:
+    conseil = "manteau"
+elif temperature < 25:
+    conseil = "pull"
+else:
+    conseil = "casquette"
+print(conseil)
+--- exemple
+age = int(input("Âge ? "))
+if age < 18:
+    print("Tarif réduit")
+else:
+    print("Plein tarif")
+print("Bonne visite")
+--- guide entrees="0"
+Ce programme doit dire si un nombre est positif, négatif ou nul. Il se trompe pour zéro. Corrige-le.
+--- depart
+n = int(input("Nombre ? "))
+if n >= 0:
+    print("positif")
+else:
+    print("négatif")
+--- solution
+n = int(input("Nombre ? "))
+if n > 0:
+    print("positif")
+elif n == 0:
+    print("nul")
+else:
+    print("négatif")
+--- test Zéro | 0
+assert lignes[-1].endswith("nul"), "Pour 0, il faut afficher : nul"
+--- test Positif | 7
+assert lignes[-1].endswith("positif"), "Pour 7, il faut afficher : positif"
+--- test Négatif | -3
+assert lignes[-1].endswith("négatif"), "Pour -3, il faut afficher : négatif"
+--- indice
+Que signifie exactement `>=` ?
+--- indice
+Il y a trois réponses possibles : il faut donc if, elif et else.
+--- pourquoi
+Zéro passait par `n >= 0`. En séparant les trois cas, chacun a sa branche. Les erreurs de programmation se cachent souvent sur ces valeurs limites.
+--- solo entrees="13"
+Un parc a une grande roue. Moins de 8 ans : `interdit`. De 8 à 12 ans inclus : `accompagné`. À partir de 13 ans : `autorisé`. Demande l'âge et affiche le bon mot.
+--- depart
+
+--- solution
+age = int(input("Âge ? "))
+if age < 8:
+    print("interdit")
+elif age <= 12:
+    print("accompagné")
+else:
+    print("autorisé")
+--- test 7 ans | 7
+assert "interdit" in sortie, "À 7 ans : interdit."
+--- test 8 ans | 8
+assert "accompagné" in sortie, "À 8 ans pile : accompagné."
+--- test 12 ans | 12
+assert "accompagné" in sortie, "À 12 ans, on est encore dans la tranche accompagnée."
+--- test 13 ans | 13
+assert "autorisé" in sortie, "À 13 ans : autorisé."
+--- indice
+Écris les trois tranches sur une ligne graduée avant de coder.
+--- indice
+Une fois `age < 8` écarté, il suffit de tester la limite haute de la tranche suivante.
+--- pourquoi
+Au moment du `elif`, on sait déjà que l'âge vaut au moins 8. Pas besoin de le redemander. Les tests visent 7, 8, 12 et 13 : exactement les frontières.
+--- defi entrees="2028"
+Une année est **bissextile** si elle est divisible par 4, sauf si elle est divisible par 100, sauf si elle est divisible par 400. Demande une année et affiche `bissextile` ou `ordinaire`.
+--- depart
+
+--- solution
+annee = int(input("Année ? "))
+if annee % 400 == 0:
+    print("bissextile")
+elif annee % 100 == 0:
+    print("ordinaire")
+elif annee % 4 == 0:
+    print("bissextile")
+else:
+    print("ordinaire")
+--- test 2028 | 2028
+assert "bissextile" in sortie, "2028 est bissextile."
+--- test 1900 | 1900
+assert "ordinaire" in sortie, "1900 est divisible par 100 mais pas par 400."
+--- test 2000 | 2000
+assert "bissextile" in sortie, "2000 est divisible par 400."
+--- test 2027 | 2027
+assert "ordinaire" in sortie, "2027 n'est pas divisible par 4."
+--- indice
+« Divisible par 4 » se dit : le reste de la division vaut 0.
+--- indice
+Commence par le cas le plus particulier, 400, et termine par le plus général.
+--- pourquoi
+Comme Python s'arrête à la première condition vraie, l'ordre compte : l'exception de l'exception se teste en premier.
+--- question
+Que fait `if score = 10:` ?
+- Il compare score à 10
+- Il range 10 dans score
++ Il provoque une erreur de syntaxe
+> Pour comparer, il faut `==`. Python refuse le signe simple ici, justement pour éviter la confusion.
+--- question
+Si `x = 5`, qu'affiche `if x > 2: print("A")` suivi de `elif x > 4: print("B")` ?
++ A seulement
+- A puis B
+- B seulement
+> Dès qu'une branche est prise, les `elif` suivants sont ignorés.
+--- question
+À quoi sert l'indentation en Python ?
+- À faire joli
++ À délimiter les blocs
+- À accélérer le programme
+> Une ligne mal décalée change le sens du programme, ou provoque une IndentationError.
+
+=== p-02 | Combiner des conditions | python | 25 | booleens
+--- objectif
+Construire une condition précise avec and, or et not.
+--- cours
+Les valeurs `True` et `False` s'appellent des **booléens**, du nom du mathématicien George Boole.
+
+- `a and b` est vrai si les **deux** sont vrais
+- `a or b` est vrai si **au moins un** est vrai
+- `not a` inverse
+
+Range une condition compliquée dans une variable au nom clair : `est_majeur = age >= 18`. Le code se lit ensuite comme une phrase.
+
+Piège : `if jour == "samedi" or "dimanche"` est toujours vrai. Python lit `(jour == "samedi") or ("dimanche")`, et un texte non vide compte comme vrai. Il faut répéter la comparaison, ou écrire `jour in ("samedi", "dimanche")`.
+
+En sécurité, un contrôle d'accès est exactement cela : une condition booléenne. Un `or` à la place d'un `and`, et la porte s'ouvre.
+--- demo
+connecte = True
+admin = False
+proprietaire = True
+peut_modifier = connecte and (admin or proprietaire)
+print(peut_modifier)
+--- exemple
+heure = 22
+jour = "samedi"
+week_end = jour in ("samedi", "dimanche")
+if week_end and heure < 23:
+    print("Encore une partie")
+--- guide
+Seuls les membres **et** les personnes qui ont un billet valide entrent, sauf si elles sont bannies : une personne bannie n'entre jamais. Corrige la condition.
+--- depart
+def peut_entrer(membre, billet, banni):
+    return membre or billet and banni
+--- solution
+def peut_entrer(membre, billet, banni):
+    return (membre or billet) and not banni
+--- test Un membre entre
+assert peut_entrer(True, False, False) is True, "Un membre non banni doit entrer."
+--- test Un billet suffit
+assert peut_entrer(False, True, False) is True, "Un billet valide doit suffire."
+--- test Sans rien, on reste dehors
+assert peut_entrer(False, False, False) is False, "Ni membre ni billet : refus."
+--- test Un banni n'entre jamais
+assert not peut_entrer(True, True, True) and not peut_entrer(True, False, True), "Une personne bannie a réussi à entrer."
+--- indice
+`and` passe avant `or`, comme la multiplication avant l'addition. Des parenthèses changent tout.
+--- indice
+Groupe d'abord « membre ou billet », puis exige « et pas banni ».
+--- pourquoi
+Sans parenthèses, Python lisait « membre, ou bien (billet et banni) ». Un membre banni passait. Beaucoup de vraies failles de contrôle d'accès ressemblent à cette ligne.
+--- solo
+Écris `mot_de_passe_ok(longueur, a_chiffre, dans_liste_noire)`. Elle renvoie `True` si la longueur est d'au moins 12, **ou** si elle est d'au moins 8 avec un chiffre. Dans tous les cas, un mot de passe de la liste noire est refusé.
+--- depart
+def mot_de_passe_ok(longueur, a_chiffre, dans_liste_noire):
+    return False
+--- solution
+def mot_de_passe_ok(longueur, a_chiffre, dans_liste_noire):
+    assez_solide = longueur >= 12 or (longueur >= 8 and a_chiffre)
+    return assez_solide and not dans_liste_noire
+--- test Long sans chiffre
+assert mot_de_passe_ok(12, False, False), "12 caractères suffisent, même sans chiffre."
+--- test Moyen avec chiffre
+assert mot_de_passe_ok(8, True, False), "8 caractères avec un chiffre sont acceptés."
+--- test Moyen sans chiffre
+assert not mot_de_passe_ok(11, False, False), "11 caractères sans chiffre : refus."
+--- test Liste noire
+assert not mot_de_passe_ok(20, True, True), "Un mot de passe de la liste noire est toujours refusé."
+--- indice
+Sépare le problème : une variable pour la solidité, puis la liste noire.
+--- indice
+Une fonction peut renvoyer directement une condition avec `return`.
+--- pourquoi
+Nommer `assez_solide` évite une condition illisible. La liste noire est combinée avec `and not` : elle a toujours le dernier mot.
+--- defi
+Écris `ou_exclusif(a, b)` qui renvoie `True` si **exactement un** des deux est vrai, uniquement avec `and`, `or` et `not`.
+--- depart
+def ou_exclusif(a, b):
+    return False
+--- solution
+def ou_exclusif(a, b):
+    return (a or b) and not (a and b)
+--- test Les quatre cas
+for a in (True, False):
+    for b in (True, False):
+        assert bool(ou_exclusif(a, b)) == (a != b), f"Mauvaise réponse pour {a} et {b}."
+--- test Avec and, or, not
+assert "!=" not in source and "^" not in source, "Seulement and, or et not."
+--- indice
+Écris en français : « l'un ou l'autre, mais pas les deux ».
+--- pourquoi
+Le OU exclusif, ou **XOR**, est au cœur du chiffrement : appliqué deux fois avec la même clé, il rend la valeur de départ. Tu le retrouveras dans les défis de cryptographie.
+--- question
+Que vaut `True or False and False` ?
++ True
+- False
+- Une erreur
+> `and` est calculé en premier : `False and False` donne False, puis `True or False` donne True.
+--- question
+Que vaut `not (3 > 1)` ?
+- True
++ False
+> `3 > 1` est vrai, `not` l'inverse.
+--- question
+Pourquoi `if role == "admin" or "chef":` est-il dangereux ?
+- Il ne laisse passer personne
++ Il laisse passer tout le monde
+- Il est trop lent
+> `"chef"` tout seul est un texte non vide, donc considéré comme vrai.
+
+=== p-03 | Répéter tant que nécessaire | python | 30 | boucles
+--- objectif
+Écrire une boucle while qui s'arrête au bon moment.
+--- cours
+`while condition:` répète son bloc **tant que** la condition reste vraie. La condition est vérifiée avant chaque tour.
+
+Une boucle a besoin de trois choses :
+
+- une valeur de départ
+- une condition
+- une ligne qui **change** quelque chose à chaque tour
+
+Oublie la troisième, et la boucle ne finit jamais : c'est une **boucle infinie**. Ici, le moteur coupe ton programme au bout de quelques secondes.
+
+`break` sort immédiatement de la boucle.
+--- demo
+n = 20
+tours = 0
+while n > 1:
+    n = n // 2
+    tours = tours + 1
+print(tours)
+--- exemple
+code = ""
+while code != "phare":
+    code = input("Code ? ")
+print("Ouvert")
+--- guide
+Ce compte à rebours ne s'arrête jamais. Répare-le pour qu'il affiche 5, 4, 3, 2, 1 puis Décollage.
+--- depart
+n = 5
+while n > 0:
+    print(n)
+print("Décollage")
+--- solution
+n = 5
+while n > 0:
+    print(n)
+    n = n - 1
+print("Décollage")
+--- test Le bon compte
+assert lignes == ["5", "4", "3", "2", "1", "Décollage"], f"Tu affiches : {lignes}"
+--- indice
+Qu'est-ce qui change entre deux tours de boucle ?
+--- indice
+La ligne à ajouter doit être dans le bloc, donc décalée.
+--- pourquoi
+Sans modification de `n`, la question `n > 0` reçoit toujours la même réponse. À chaque boucle while, cherche la ligne qui la fera finir.
+--- solo entrees="abc;12345;secret-du-phare"
+Demande un mot de passe jusqu'à ce qu'il compte **au moins 8 caractères**. À chaque refus, affiche `Trop court`. À la fin, affiche `Accepté`.
+--- depart
+
+--- solution
+mdp = input("Mot de passe ? ")
+while len(mdp) < 8:
+    print("Trop court")
+    mdp = input("Mot de passe ? ")
+print("Accepté")
+--- test Deux refus | abc;12345;secret-du-phare
+assert sortie.count("Trop court") == 2 and "Accepté" in sortie, "Avec deux essais trop courts, on attend deux « Trop court » puis « Accepté »."
+--- test Bon du premier coup | longue-phrase
+assert "Trop court" not in sortie and "Accepté" in sortie, "Un bon mot de passe doit passer directement."
+--- test Pile 8 | 12345678
+assert "Accepté" in sortie and "Trop court" not in sortie, "8 caractères pile sont acceptés."
+--- indice
+La condition décrit quand on **continue** à demander.
+--- indice
+Il faut redemander à l'intérieur de la boucle, sinon elle tourne sans fin.
+--- pourquoi
+On demande une première fois avant la boucle, puis à chaque tour. La condition porte sur le refus : tant que c'est trop court, on recommence.
+--- autre Avec while True et break, on n'écrit input qu'une fois :
+while True:
+    mdp = input("Mot de passe ? ")
+    if len(mdp) >= 8:
+        break
+    print("Trop court")
+print("Accepté")
+--- defi entrees="6"
+La **suite de Syracuse** : si n est pair, on le divise par 2, sinon on calcule 3 fois n plus 1. On recommence jusqu'à 1. Demande n et affiche seulement le nombre d'étapes.
+--- depart
+
+--- solution
+n = int(input("n ? "))
+etapes = 0
+while n != 1:
+    if n % 2 == 0:
+        n = n // 2
+    else:
+        n = 3 * n + 1
+    etapes += 1
+print(etapes)
+--- test 6 fait 8 étapes | 6
+assert lignes[-1].split()[-1].endswith("8"), f"Pour 6 : 6, 3, 10, 5, 16, 8, 4, 2, 1, donc 8 étapes. Tu affiches {lignes[-1]}"
+--- test 27 fait 111 étapes | 27
+assert lignes[-1].endswith("111"), "Pour 27, on attend 111."
+--- test 1 fait 0 étape | 1
+assert lignes[-1].split()[-1].endswith("0"), "Pour 1, il n'y a rien à faire : 0."
+--- indice
+Un `if` dans un `while` : chacun ajoute son décalage.
+--- indice
+Utilise `//` pour garder un entier.
+--- pourquoi
+Personne n'a encore démontré que cette suite atteint toujours 1. Tu viens de programmer un problème ouvert des mathématiques.
+--- question
+Combien de fois s'exécute le bloc de `x = 3` puis `while x > 3: x = x - 1` ?
++ Aucune
+- Une fois
+- À l'infini
+> La condition est testée avant le premier tour, et 3 n'est pas plus grand que 3.
+--- question
+Comment reconnaître une boucle infinie en lisant le code ?
++ Rien dans le bloc ne peut rendre la condition fausse
+- Le bloc est très long
+- Il y a un if dedans
+> Cherche toujours la ligne qui fait avancer vers la sortie.
+--- question
+Que fait `break` ?
+- Il met le programme en pause
++ Il sort de la boucle
+- Il recommence la boucle au début
+> Le programme continue juste après la boucle.
+
+=== p-04 | Parcourir et répéter N fois | python | 30 | boucles
+--- objectif
+Utiliser for et range pour répéter un nombre de fois connu, et accumuler un résultat.
+--- cours
+`for i in range(5):` exécute son bloc 5 fois, avec `i` qui vaut 0, 1, 2, 3, 4. On commence à 0 et le dernier nombre est **exclu**.
+
+- `range(2, 6)` donne 2, 3, 4, 5
+- `range(0, 20, 5)` donne 0, 5, 10, 15
+- `range(5, 0, -1)` compte à l'envers : 5, 4, 3, 2, 1
+
+`for` parcourt aussi un texte, lettre par lettre.
+
+Un geste revient sans cesse : l'**accumulateur**. On part de zéro avant la boucle, on ajoute à chaque tour, on lit le total après.
+
+`for` quand on sait combien de tours, `while` quand on attend un événement.
+--- demo
+total = 0
+for i in range(1, 5):
+    total = total + i
+print(total)
+--- exemple
+from tortue import *
+
+couleurs = ["crimson", "teal", "goldenrod", "indigo"]
+for i in range(60):
+    couleur(couleurs[i % 4])
+    avancer(i * 3)
+    droite(91)
+--- guide
+Ce dessin répète quatre fois les mêmes lignes. Remplace-les par une boucle, et dessine un **octogone** (8 côtés de 60).
+--- depart
+from tortue import *
+
+avancer(60)
+droite(90)
+avancer(60)
+droite(90)
+avancer(60)
+droite(90)
+avancer(60)
+droite(90)
+--- solution
+from tortue import *
+
+for i in range(8):
+    avancer(60)
+    droite(360 / 8)
+--- test Huit côtés
+assert len(traits) == 8, f"Un octogone a 8 côtés, j'en vois {len(traits)}."
+--- test Une boucle
+assert utilise("For"), "Utilise une boucle for."
+--- test Le tracé se referme
+assert abs(position()[0]) < 1 and abs(position()[1]) < 1, "L'octogone ne se referme pas : vérifie l'angle."
+--- indice
+Quelles lignes se répètent à l'identique ? Elles vont dans le bloc.
+--- indice
+L'angle vaut 360 divisé par le nombre de côtés.
+--- pourquoi
+Deux lignes répétées 8 fois remplacent 16 lignes recopiées. Pour passer à 50 côtés, tu ne changes que deux nombres.
+--- solo entrees="7"
+Demande un nombre et affiche sa table de multiplication de 1 à 10, une ligne par calcul, sous la forme `7 x 3 = 21`.
+--- depart
+
+--- solution
+n = int(input("Table de ? "))
+for i in range(1, 11):
+    print(f"{n} x {i} = {n * i}")
+--- test Dix lignes | 7
+assert sum(" x " in l for l in lignes) == 10, f"On attend 10 lignes de calcul, j'en vois {sum(' x ' in l for l in lignes)}."
+--- test De 1 à 10 | 7
+assert "7 x 1 = 7" in sortie and "7 x 10 = 70" in sortie, "La table commence à 7 x 1 et finit à 7 x 10."
+--- test Table de 12 | 12
+assert "12 x 5 = 60" in sortie, "La table doit marcher pour tous les nombres."
+--- indice
+`range(1, 10)` s'arrête à 9.
+--- pourquoi
+La borne de fin est exclue, il faut donc `range(1, 11)`. Se tromper d'une unité est si courant que cette erreur a un nom : **off-by-one**.
+--- defi
+Dessine une **rosace** : au moins 12 carrés, chacun tourné par rapport au précédent. Il te faut une boucle dans une boucle.
+--- depart
+from tortue import *
+
+--- solution
+from tortue import *
+
+for tour in range(24):
+    couleur("teal" if tour % 2 else "crimson")
+    for cote in range(4):
+        avancer(80)
+        droite(90)
+    droite(360 / 24)
+--- test Assez de traits
+assert len(traits) >= 48, f"12 carrés font 48 traits, j'en vois {len(traits)}."
+--- test Boucles imbriquées
+assert any(isinstance(n, __import__('ast').For) and any(isinstance(m, __import__('ast').For) for c in n.body for m in __import__('ast').walk(c)) for n in __import__('ast').walk(arbre)), "Place une boucle for dans le bloc d'une autre."
+--- test Les carrés tournent
+assert len({(round(t[2]-t[0]), round(t[3]-t[1])) for t in traits}) > 8, "Tous tes carrés ont la même orientation."
+--- indice
+La boucle intérieure trace un carré. La boucle extérieure tourne un peu entre deux carrés.
+--- indice
+Pour faire le tour avec 24 carrés, tourne de 360 / 24 degrés entre chacun.
+--- pourquoi
+La boucle intérieure s'exécute en entier à chaque tour de la boucle extérieure : 24 fois 4 donnent 96 traits, avec 6 lignes de code.
+--- question
+Que parcourt `range(3, 7)` ?
+- 3, 4, 5, 6, 7
++ 3, 4, 5, 6
+- 4, 5, 6
+> Le début est inclus, la fin est exclue.
+--- question
+Où faut-il écrire `total = 0` pour additionner des nombres ?
++ Avant la boucle
+- Au début du bloc de la boucle
+- Après la boucle
+> Dans le bloc, le total repartirait de zéro à chaque tour.
+--- question
+Tu veux redemander une réponse jusqu'à ce qu'elle soit correcte. Quelle boucle ?
+- for
++ while
+> On ne connaît pas le nombre d'essais à l'avance.
+
+=== p-05 | Fouiller dans un texte | python | 30 | textes
+--- objectif
+Accéder aux caractères d'un texte, le découper et le transformer.
+--- cours
+Un texte est une suite de caractères numérotés **à partir de 0**. Avec `mot = "phare"` :
+
+- `mot[0]` vaut `"p"` et `mot[-1]` vaut `"e"`
+- `mot[1:4]` vaut `"har"` : de la position 1 à la 4 exclue
+- `mot[::-1]` vaut `"erahp"`
+
+Les **méthodes** s'écrivent après un point : `mot.upper()`, `mot.replace("a", "o")`, `"a,b,c".split(",")`, `"  x ".strip()`, `mot.startswith("ph")`, `mot.isdigit()`.
+
+Un texte ne se modifie jamais sur place : `mot.upper()` renvoie un **nouveau** texte. Si tu ne le ranges pas, il est perdu.
+
+Chaque caractère possède un numéro : `ord("A")` vaut 65, `chr(65)` vaut `"A"`.
+--- demo
+mot = "signal"
+envers = ""
+for lettre in mot:
+    envers = lettre + envers
+print(envers)
+--- exemple
+ligne = "2027-03-14;connexion;refusée"
+date, action, resultat = ligne.split(";")
+print(action.upper())
+print(date[0:4])
+print(resultat == "refusée")
+--- guide
+Un nom d'utilisateur est tapé avec des espaces et des majuscules. Nettoie-le pour obtenir `lea_42`.
+--- depart
+saisie = "   Lea 42 "
+propre = saisie.lower()
+print(propre)
+--- solution
+saisie = "   Lea 42 "
+propre = saisie.strip().lower().replace(" ", "_")
+print(propre)
+--- test Le résultat
+assert propre == "lea_42", f"propre vaut {propre!r}."
+--- test Calculé à partir de la saisie
+assert source.count("lea_42") == 0, "Transforme la saisie, n'écris pas le résultat."
+--- indice
+Quelle méthode retire les espaces au début et à la fin ?
+--- indice
+Les méthodes s'enchaînent : `texte.strip().lower()`.
+--- pourquoi
+L'ordre compte : `strip` d'abord, sinon les espaces du bord deviendraient des tirets bas. Nettoyer les saisies avant de les utiliser s'appelle la **normalisation**.
+--- solo
+Écris `est_palindrome(texte)` qui renvoie `True` si le texte se lit pareil dans les deux sens, sans tenir compte des majuscules ni des espaces.
+--- depart
+def est_palindrome(texte):
+    return False
+--- solution
+def est_palindrome(texte):
+    t = texte.lower().replace(" ", "")
+    return t == t[::-1]
+--- test Radar
+assert est_palindrome("radar"), "radar est un palindrome."
+--- test Majuscules et espaces
+assert est_palindrome("Esope reste ici et se repose"), "Ignore les majuscules et les espaces."
+--- test Pas un palindrome
+assert not est_palindrome("phare"), "phare n'est pas un palindrome."
+--- indice
+Fabrique d'abord une version nettoyée du texte.
+--- indice
+Compare cette version à elle-même lue à l'envers.
+--- pourquoi
+Le nettoyage et la comparaison sont deux étapes séparées. `return` renvoie directement le résultat de la comparaison, déjà vrai ou faux.
+--- defi
+Le **chiffre de César** décale chaque lettre dans l'alphabet. Écris `cesar(texte, cle)` : avec la clé 3, `"abc"` devient `"def"` et `"xyz"` devient `"abc"`. Les caractères qui ne sont pas des minuscules de a à z restent inchangés.
+--- depart
+def cesar(texte, cle):
+    resultat = ""
+    return resultat
+--- solution
+def cesar(texte, cle):
+    resultat = ""
+    for c in texte:
+        if "a" <= c <= "z":
+            rang = (ord(c) - ord("a") + cle) % 26
+            resultat += chr(rang + ord("a"))
+        else:
+            resultat += c
+    return resultat
+--- test Décalage simple
+assert cesar("abc", 3) == "def", f"cesar('abc', 3) renvoie {cesar('abc', 3)!r}."
+--- test Le tour de l'alphabet
+assert cesar("xyz", 3) == "abc", "Après z, on revient à a."
+--- test Espaces et ponctuation
+assert cesar("le phare !", 1) == "mf qibsf !", "Les autres caractères ne bougent pas."
+--- test Déchiffrer
+assert cesar(cesar("message secret", 7), -7) == "message secret", "Une clé négative doit déchiffrer."
+--- indice
+`ord(c) - ord("a")` donne un rang de 0 à 25.
+--- indice
+`% 26` fait revenir à 0 après 25, comme une horloge.
+--- pourquoi
+On convertit la lettre en rang, on décale, on revient à 0 après 26, on reconvertit. Il n'existe que 25 clés utiles : une machine les essaie toutes en un instant. Ce chiffre ne protège donc plus rien.
+--- question
+Que vaut `"cobalt"[1:3]` ?
+- cob
++ ob
+- oba
+> Positions 1 et 2, la 3 est exclue.
+--- question
+Après `nom = "ana"` puis `nom.upper()`, que contient `nom` ?
+- ANA
++ ana
+- Ana
+> La méthode renvoie un nouveau texte. Il fallait écrire `nom = nom.upper()`.
+--- question
+Que renvoie `"a-b-c".split("-")` ?
++ ["a", "b", "c"]
+- "abc"
+- ["a-b-c"]
+> `split` découpe et renvoie une liste.
+
+=== p-06 | Ranger des valeurs dans une liste | python | 30 | listes
+--- objectif
+Créer, modifier et parcourir une liste.
+--- cours
+Une **liste** garde plusieurs valeurs dans l'ordre : `notes = [12, 15, 9]`. Les positions commencent à 0, comme pour les textes.
+
+- `notes.append(17)` ajoute à la fin
+- `notes.pop()` retire et renvoie le dernier élément
+- `len(notes)`, `sum(notes)`, `max(notes)`
+- `9 in notes` répond vrai ou faux
+- `sorted(notes)` renvoie une nouvelle liste triée
+
+Contrairement à un texte, une liste se **modifie sur place**. Et si tu écris `b = a`, les deux noms désignent la **même** liste : changer l'une change l'autre. Pour une vraie copie : `b = a.copy()`.
+
+Demander une position qui n'existe pas lève une `IndexError`.
+--- demo
+a = [1, 2]
+b = a
+b.append(3)
+c = a.copy()
+c.append(4)
+print(a, b, c)
+--- exemple
+scores = [120, 85, 230, 45]
+scores.append(300)
+for position, s in enumerate(sorted(scores, reverse=True), start=1):
+    print(position, s)
+--- guide
+Garde uniquement les températures supérieures ou égales à 30 dans la liste `chaudes`.
+--- depart
+temperatures = [22, 31, 28, 35, 30, 19]
+chaudes = []
+for t in temperatures:
+    chaudes.append(t)
+print(chaudes)
+--- solution
+temperatures = [22, 31, 28, 35, 30, 19]
+chaudes = []
+for t in temperatures:
+    if t >= 30:
+        chaudes.append(t)
+print(chaudes)
+--- test Les bonnes valeurs
+assert chaudes == [31, 35, 30], f"chaudes contient {chaudes}."
+--- test Avec une boucle
+assert utilise("For", "ListComp"), "Parcours la liste."
+--- indice
+Toutes les valeurs sont ajoutées. Il faut poser une question avant d'ajouter.
+--- pourquoi
+Parcourir, tester, ajouter : ce geste s'appelle un **filtre**. Tu l'utiliseras pour extraire les lignes suspectes d'un journal.
+--- autre La compréhension de liste fait la même chose en une ligne :
+temperatures = [22, 31, 28, 35, 30, 19]
+chaudes = [t for t in temperatures if t >= 30]
+print(chaudes)
+--- solo
+Écris `plus_grand(nombres)` qui renvoie le plus grand élément d'une liste, **sans** utiliser `max` ni `sorted`. Pour une liste vide, renvoie `None`.
+--- depart
+def plus_grand(nombres):
+    return None
+--- solution
+def plus_grand(nombres):
+    if len(nombres) == 0:
+        return None
+    meilleur = nombres[0]
+    for n in nombres:
+        if n > meilleur:
+            meilleur = n
+    return meilleur
+--- test Cas ordinaire
+assert plus_grand([3, 9, 4]) == 9, f"Pour [3, 9, 4], tu renvoies {plus_grand([3, 9, 4])}."
+--- test Nombres négatifs
+assert plus_grand([-5, -2, -9]) == -2, "Si tu pars de 0, les listes de nombres négatifs te trompent."
+--- test Liste vide
+assert plus_grand([]) is None, "Une liste vide doit renvoyer None."
+--- test Sans max
+assert "max(" not in source and "sorted(" not in source and ".sort(" not in source, "Écris la recherche toi-même."
+--- indice
+Garde en mémoire le meilleur vu jusqu'ici.
+--- indice
+Avec quoi commencer ? Pas avec 0, mais avec le premier élément de la liste.
+--- pourquoi
+Partir du premier élément garantit une valeur qui existe vraiment. Le cas de la liste vide se traite avant, sinon `nombres[0]` lève une IndexError.
+--- defi
+Écris `doublons(liste)` qui renvoie la liste des valeurs présentes plus d'une fois, chacune une seule fois, dans l'ordre où elles apparaissent.
+--- depart
+def doublons(liste):
+    return []
+--- solution
+def doublons(liste):
+    vus = []
+    resultat = []
+    for x in liste:
+        if x in vus and x not in resultat:
+            resultat.append(x)
+        vus.append(x)
+    return resultat
+--- test Exemple
+assert doublons([1, 2, 1, 3, 2, 1]) == [1, 2], f"Tu renvoies {doublons([1, 2, 1, 3, 2, 1])}, on attend [1, 2]."
+--- test Aucun doublon
+assert doublons(["a", "b"]) == [], "Sans doublon, la liste est vide."
+--- test La liste d'origine est intacte
+l = [4, 4]; doublons(l); assert l == [4, 4], "Ta fonction modifie la liste qu'on lui donne."
+--- indice
+Il te faut deux listes de travail : ce qui a été vu, et ce qui a déjà été signalé.
+--- pourquoi
+`x in vus` relit toute la liste à chaque tour. Sur 100 000 éléments, c'est lent. Un `set`, que tu verras avec les dictionnaires, répond presque instantanément.
+--- question
+Avec `l = [10, 20, 30]`, que fait `l[3]` ?
+- Il renvoie 30
++ Il lève une IndexError
+- Il renvoie None
+> Les positions valides sont 0, 1 et 2.
+--- question
+Après `a = [1]`, `b = a`, `b.append(2)`, que vaut `a` ?
+- [1]
++ [1, 2]
+> `b = a` ne copie rien : ce sont deux noms pour la même liste.
+--- question
+Quelle différence entre `sorted(l)` et `l.sort()` ?
++ Le premier renvoie une nouvelle liste, le second modifie `l`
+- Aucune
+- Le second trie à l'envers
+> Piège : `l = l.sort()` range `None` dans `l`.
+
+=== p-07 | Fabriquer ses propres outils | python | 35 | fonctions
+--- objectif
+Définir une fonction avec des paramètres et une valeur de retour, et découper un problème.
+--- cours
+Une **fonction** est un morceau de programme qui porte un nom. On la définit une fois avec `def`, on l'appelle autant qu'on veut.
+
+Les **paramètres** sont les noms entre parenthèses. `return` renvoie le résultat à celui qui a appelé, et arrête la fonction.
+
+Ne confonds pas `print` et `return`. `print` montre un texte à l'humain. `return` donne une valeur au programme, qui peut la ranger ou la réutiliser. Une fonction sans `return` renvoie `None`.
+
+Les variables créées dans une fonction sont **locales** : elles disparaissent à la fin de l'appel.
+
+Une bonne fonction fait une seule chose, et son nom dit laquelle.
+--- demo
+def aire(largeur, hauteur):
+    resultat = largeur * hauteur
+    return resultat
+
+salon = aire(5, 4)
+chambre = aire(3, 4)
+print(salon + chambre)
+--- exemple
+from tortue import *
+
+def polygone(cotes, taille, teinte="black"):
+    couleur(teinte)
+    for i in range(cotes):
+        avancer(taille)
+        gauche(360 / cotes)
+
+polygone(3, 100, "crimson")
+polygone(5, 80, "teal")
+polygone(9, 60)
+--- guide
+La fonction affiche la moyenne au lieu de la **renvoyer**, et le calcul de la suite plante. Corrige la fonction.
+--- depart
+def moyenne(notes):
+    print(sum(notes) / len(notes))
+
+m = moyenne([10, 14, 18])
+print(f"Avec un point de bonus : {m + 1}")
+--- solution
+def moyenne(notes):
+    return sum(notes) / len(notes)
+
+m = moyenne([10, 14, 18])
+print(f"Avec un point de bonus : {m + 1}")
+--- test La fonction renvoie la moyenne
+assert moyenne([10, 20]) == 15, f"moyenne([10, 20]) renvoie {moyenne([10, 20])}."
+--- test Le bonus s'affiche
+assert "15.0" in sortie, "On attend 15.0 après le bonus."
+--- indice
+Lis l'erreur : Python essaie d'additionner `None` et 1. D'où vient ce None ?
+--- indice
+Remplace l'affichage par un `return`.
+--- pourquoi
+Sans `return`, la fonction donnait `None`. En renvoyant la valeur, tu laisses l'appelant décider quoi en faire : l'afficher, la comparer, l'enregistrer.
+--- solo
+Écris deux fonctions. `est_premier(n)` renvoie `True` si n n'est divisible que par 1 et par lui-même (0 et 1 ne sont pas premiers). `premiers(limite)` renvoie la liste des nombres premiers strictement inférieurs à `limite`, **en appelant** la première.
+--- depart
+def est_premier(n):
+    return False
+
+
+def premiers(limite):
+    return []
+--- solution
+def est_premier(n):
+    if n < 2:
+        return False
+    for d in range(2, n):
+        if n % d == 0:
+            return False
+    return True
+
+
+def premiers(limite):
+    return [n for n in range(limite) if est_premier(n)]
+--- test Quelques nombres
+assert est_premier(2) and est_premier(13) and not est_premier(9), "2 et 13 sont premiers, 9 ne l'est pas."
+--- test 0 et 1
+assert not est_premier(0) and not est_premier(1), "0 et 1 ne sont pas premiers."
+--- test La liste
+assert premiers(20) == [2, 3, 5, 7, 11, 13, 17, 19], f"premiers(20) renvoie {premiers(20)}."
+--- test Réutilisation
+assert source.count("est_premier(") >= 2, "premiers doit appeler est_premier."
+--- indice
+Cherche un diviseur entre 2 et n - 1. Dès que tu en trouves un, tu connais la réponse.
+--- indice
+`return True` doit se trouver **après** la boucle, pas dedans.
+--- pourquoi
+Un `return` dans la boucle permet de conclure dès le premier diviseur. On ne peut répondre « premier » qu'après les avoir tous essayés. Il suffit d'ailleurs de tester jusqu'à la racine carrée de n.
+--- defi
+Une fonction peut s'appeler elle-même : c'est la **récursivité**. Écris `arbre(taille)` qui dessine un arbre : une branche, puis deux arbres plus petits, l'un à gauche, l'autre à droite. Arrête-toi quand `taille` est inférieure à 8.
+--- depart
+from tortue import *
+
+def arbre(taille):
+    pass
+
+gauche(90)
+arbre(80)
+--- solution
+from tortue import *
+
+def arbre(taille):
+    if taille < 8:
+        return
+    avancer(taille)
+    gauche(25)
+    arbre(taille * 0.7)
+    droite(50)
+    arbre(taille * 0.7)
+    gauche(25)
+    reculer(taille)
+
+gauche(90)
+arbre(80)
+--- test La fonction s'appelle elle-même
+assert source.count("arbre(") >= 4, "Dans arbre, appelle arbre deux fois avec une taille plus petite."
+--- test Un vrai feuillage
+assert len(traits) > 100, f"L'arbre n'a que {len(traits)} traits."
+--- test Le stylo revient au pied
+assert abs(position()[0]) < 1 and abs(position()[1]) < 1, "Après avoir dessiné, chaque branche doit revenir à son départ et à son angle."
+--- indice
+Commence par la condition d'arrêt, sinon l'appel ne finit jamais.
+--- indice
+Avancer, tourner à gauche, petit arbre, tourner à droite du double, petit arbre, se redresser, reculer.
+--- pourquoi
+Chaque appel dessine sa branche et confie le reste à deux appels plus simples. La remise en place finale est essentielle : chaque arbre laisse le stylo exactement où il l'a pris.
+--- question
+Que renvoie une fonction qui n'a pas de `return` ?
+- 0
++ None
+- La dernière valeur calculée
+> `None` signifie « pas de valeur ».
+--- question
+Une variable créée dans une fonction est-elle visible en dehors ?
+- Oui, partout
++ Non, elle est locale
+> C'est une protection : deux fonctions peuvent utiliser le même nom sans se gêner.
+--- question
+Quel est le meilleur nom pour une fonction qui compte les connexions refusées ?
+- traitement2
+- f
++ compter_refus
+> Le nom doit dire ce que fait la fonction. On lit le code bien plus souvent qu'on ne l'écrit.
+
+=== p-08 | Mener l'enquête : déboguer | python | 30 | debogage
+--- objectif
+Lire un message d'erreur, isoler la cause et vérifier une hypothèse.
+--- cours
+Un **bug** est un écart entre ce que tu voulais et ce que la machine a compris. Déboguer n'est pas deviner, c'est une enquête :
+
+- **Reproduire** : avec quelle entrée le problème apparaît-il ?
+- **Lire** le message : le type d'erreur, puis la ligne
+- **Observer** : affiche les valeurs avec `print`, ou utilise le bouton Pas à pas
+- **Une hypothèse à la fois** : change une chose, relance
+
+Trois familles d'erreurs :
+
+- **Syntaxe** : Python n'arrive pas à lire (`SyntaxError`, `IndentationError`)
+- **Exécution** : le programme plante en route (`NameError`, `TypeError`, `IndexError`...)
+- **Logique** : rien ne plante, mais le résultat est faux. Ce sont les plus difficiles.
+--- demo
+def moyenne(notes):
+    total = 0
+    for n in notes:
+        total = n
+    return total / len(notes)
+
+print(moyenne([10, 20, 30]))
+--- exemple
+prix = [4, 7, 2]
+total = 0
+for p in prix:
+    total += p
+    print("après", p, "le total vaut", total)
+print(total)
+--- guide
+Ce programme contient **trois** erreurs. Lance-le, corrige la première, relance, et recommence.
+--- depart
+prix = [12, 5, 8]
+total = 0
+for p in prix
+    total = total + p
+moyenne = total / len(pris)
+print("Moyenne : " + moyenne)
+--- solution
+prix = [12, 5, 8]
+total = 0
+for p in prix:
+    total = total + p
+moyenne = total / len(prix)
+print("Moyenne : " + str(moyenne))
+--- test Le programme va au bout
+assert "Moyenne" in sortie, "Le message final n'est pas affiché."
+--- test La moyenne est juste
+assert "8.33" in sortie, "La moyenne de 12, 5 et 8 vaut 8.33..."
+--- indice
+Première erreur : que faut-il à la fin d'une ligne `for` ?
+--- indice
+Deuxième erreur : compare chaque lettre des noms de variables. Troisième : on ne colle pas un nombre à un texte.
+--- pourquoi
+Une erreur de syntaxe, une erreur de nom, une erreur de type. Python n'en montre qu'une à la fois : corriger la première fait apparaître la suivante, et c'est un progrès.
+--- solo
+Aucune erreur affichée, mais un résultat faux. `compter_voyelles("ordinateur")` devrait donner 5. Trouve pourquoi, et corrige.
+--- depart
+def compter_voyelles(mot):
+    compte = 0
+    for lettre in mot:
+        if lettre in "aeiuy":
+            compte = compte + 1
+        return compte
+
+print(compter_voyelles("ordinateur"))
+--- solution
+def compter_voyelles(mot):
+    compte = 0
+    for lettre in mot.lower():
+        if lettre in "aeiouy":
+            compte = compte + 1
+    return compte
+
+print(compter_voyelles("ordinateur"))
+--- test ordinateur
+assert compter_voyelles("ordinateur") == 5, f"Tu obtiens {compter_voyelles('ordinateur')}."
+--- test Mot sans voyelle
+assert compter_voyelles("bzzt") == 0, "bzzt n'a pas de voyelle."
+--- test Majuscules
+assert compter_voyelles("OUI") == 3, "OUI contient 3 voyelles, même en majuscules."
+--- indice
+Lance le pas à pas. Combien de tours la boucle fait-elle ?
+--- indice
+Il y a trois problèmes : la place du return, une voyelle oubliée, et les majuscules.
+--- pourquoi
+Le `return` décalé d'un cran de trop arrêtait la fonction au premier tour. La démarche compte plus que la correction : observer d'abord, modifier ensuite.
+--- defi
+Cette recherche doit renvoyer la position d'un élément, ou -1. Elle échoue dans certains cas. Écris **toi-même** au moins trois lignes `assert` qui vérifient des cas différents, puis corrige la fonction.
+--- depart
+def chercher(liste, valeur):
+    position = 0
+    while liste[position] != valeur:
+        position = position + 1
+    return position
+
+assert chercher([5, 6, 7], 6) == 1
+--- solution
+def chercher(liste, valeur):
+    for position in range(len(liste)):
+        if liste[position] == valeur:
+            return position
+    return -1
+
+assert chercher([5, 6, 7], 6) == 1
+assert chercher([5, 6, 7], 7) == 2
+assert chercher([5, 6, 7], 9) == -1
+assert chercher([], 1) == -1
+--- test Valeur absente
+assert chercher([1, 2], 9) == -1, "Une valeur absente doit donner -1."
+--- test Liste vide
+assert chercher([], 3) == -1, "Une liste vide doit donner -1."
+--- test Première occurrence
+assert chercher([4, 4], 4) == 0, "Renvoie la première position."
+--- test Tes propres vérifications
+assert source.count("assert ") >= 3, "Écris au moins trois assert."
+--- indice
+Quels cas l'exemple ne teste-t-il pas ? Pense à l'absence, au vide, au dernier élément.
+--- pourquoi
+`assert` ne dit rien quand tout va bien et plante quand la condition est fausse. C'est la base des **tests automatiques** : ils protègent ton code le jour où tu le modifies.
+--- question
+Python indique `NameError: name 'scor' is not defined`. Quelle est la cause la plus probable ?
++ Une faute de frappe dans un nom de variable
+- Un problème de mémoire
+- Un nombre trop grand
+> Compare avec le nom utilisé à la création : sans doute `score`.
+--- question
+Ton programme donne un résultat faux sans planter. Que fais-tu d'abord ?
+- Je réécris tout
++ J'affiche les valeurs intermédiaires pour voir où elles s'écartent de ce que j'attends
+- Je change des lignes au hasard
+> Réduire la zone de recherche avant de toucher au code.
+--- question
+Que lis-tu en premier dans un message d'erreur Python ?
+- La première ligne
++ La dernière ligne, qui donne le type et l'explication
+> La dernière ligne dit quoi, les lignes au-dessus disent où.
+
+=== p-09 | Associer des clés et des valeurs | python | 30 | dictionnaires
+--- objectif
+Utiliser un dictionnaire pour retrouver une information par son nom et pour compter.
+--- cours
+Un **dictionnaire** associe des clés à des valeurs : `ages = {"lina": 12, "sam": 11}`. On ne cherche plus par position, mais par nom.
+
+- `ages["lina"]` lit la valeur, `ages["tom"] = 13` l'ajoute ou la change
+- `"sam" in ages` vérifie qu'une clé existe
+- `ages.get("zoé", 0)` lit sans risque : 0 si la clé manque
+- `for nom, age in ages.items():` parcourt les paires
+
+Lire une clé absente lève une `KeyError`.
+
+Python retrouve une clé presque instantanément, même parmi un million, grâce à une **fonction de hachage** qui transforme la clé en position. Un `set`, noté `{1, 2, 3}`, fonctionne pareil avec les clés seules : idéal pour éliminer les doublons.
+--- demo
+mots = ["port", "sel", "port", "mer", "port"]
+compte = {}
+for m in mots:
+    compte[m] = compte.get(m, 0) + 1
+print(compte)
+--- exemple
+article = {"titre": "Tempête en vue", "auteur": "Nour", "lectures": 340}
+article["lectures"] += 1
+for cle, valeur in article.items():
+    print(cle, "=", valeur)
+--- guide
+Ce programme plante quand le produit n'existe pas. Fais-lui afficher `inconnu` dans ce cas.
+--- depart
+stock = {"clavier": 4, "souris": 0}
+
+def quantite(produit):
+    return stock[produit]
+
+print(quantite("clavier"))
+print(quantite("écran"))
+--- solution
+stock = {"clavier": 4, "souris": 0}
+
+def quantite(produit):
+    return stock.get(produit, "inconnu")
+
+print(quantite("clavier"))
+print(quantite("écran"))
+--- test Produit absent
+assert quantite("webcam") == "inconnu", "Un produit absent doit donner « inconnu »."
+--- test Produit épuisé
+assert quantite("souris") == 0, "Épuisé n'est pas inconnu : on attend 0."
+--- indice
+`get` accepte une valeur de secours en deuxième argument.
+--- pourquoi
+`get` évite la KeyError et distingue « 0 en stock » de « ce produit n'existe pas ». Écrire `if not stock.get(produit)` aurait mélangé les deux cas.
+--- solo
+Écris `frequences(texte)` qui renvoie un dictionnaire : pour chaque lettre, son nombre d'apparitions, sans distinguer les majuscules et en ignorant tout ce qui n'est pas une lettre (`c.isalpha()`).
+--- depart
+def frequences(texte):
+    return {}
+--- solution
+def frequences(texte):
+    compte = {}
+    for c in texte.lower():
+        if c.isalpha():
+            compte[c] = compte.get(c, 0) + 1
+    return compte
+--- test Un mot
+assert frequences("elle") == {"e": 2, "l": 2}, f"Tu renvoies {frequences('elle')}."
+--- test Majuscules et ponctuation
+assert frequences("Ah, ah !") == {"a": 2, "h": 2}, f"Tu renvoies {frequences('Ah, ah !')}."
+--- test Texte vide
+assert frequences("") == {}, "Un texte vide donne un dictionnaire vide."
+--- indice
+La démonstration compte des mots. Que faut-il changer pour compter des lettres ?
+--- pourquoi
+En français, la lettre e domine largement. Compter les lettres d'un message chiffré par décalage révèle donc la clé. Cette **analyse fréquentielle** date du 9e siècle, et tu l'utiliseras dans un défi.
+--- defi
+Voici un extrait de journal de connexion. Écris `suspects(lignes, seuil)` qui renvoie la liste **triée** des adresses qui ont échoué au moins `seuil` fois.
+--- depart
+journal = [
+    "10.0.0.5 OK",
+    "10.0.0.9 ECHEC",
+    "10.0.0.9 ECHEC",
+    "10.0.0.7 ECHEC",
+    "10.0.0.9 ECHEC",
+    "10.0.0.7 OK",
+]
+
+def suspects(lignes, seuil):
+    return []
+
+print(suspects(journal, 3))
+--- solution
+journal = [
+    "10.0.0.5 OK",
+    "10.0.0.9 ECHEC",
+    "10.0.0.9 ECHEC",
+    "10.0.0.7 ECHEC",
+    "10.0.0.9 ECHEC",
+    "10.0.0.7 OK",
+]
+
+def suspects(lignes, seuil):
+    echecs = {}
+    for ligne in lignes:
+        adresse, resultat = ligne.split()
+        if resultat == "ECHEC":
+            echecs[adresse] = echecs.get(adresse, 0) + 1
+    return sorted(a for a, n in echecs.items() if n >= seuil)
+
+print(suspects(journal, 3))
+--- test Seuil de 3
+assert suspects(journal, 3) == ["10.0.0.9"], f"Tu renvoies {suspects(journal, 3)}."
+--- test Seuil de 1
+assert suspects(journal, 1) == ["10.0.0.7", "10.0.0.9"], "Avec un seuil de 1, il y a deux adresses."
+--- test Les réussites ne comptent pas
+assert suspects(["a OK", "a OK"], 1) == [], "Une connexion réussie n'est pas suspecte."
+--- indice
+Étape 1 : compter les échecs par adresse. Étape 2 : garder celles qui dépassent le seuil.
+--- pourquoi
+Tu viens d'écrire le principe d'un détecteur d'attaque par force brute. Tout l'art est de choisir le seuil : trop bas, il accuse des gens distraits ; trop haut, il laisse passer l'attaque.
+--- question
+Que se passe-t-il avec `d["x"]` si la clé `"x"` n'existe pas ?
+- On obtient None
++ Python lève une KeyError
+- La clé est créée avec 0
+> `d.get("x")` renverrait None sans erreur.
+--- question
+Pourquoi chercher dans un dictionnaire est-il rapide ?
+- Il est trié
++ La clé est transformée directement en position grâce au hachage
+- Il est plus petit
+> Une liste doit être lue élément par élément, un dictionnaire va droit au but.
+--- question
+Quelle structure élimine les doublons ?
+- list
++ set
+- str
+> `set([1, 1, 2])` donne `{1, 2}`.
+
+=== p-10 | Lire des fichiers, encaisser les erreurs | python | 30 | fichiers
+--- objectif
+Lire et écrire un fichier, et réagir proprement quand quelque chose se passe mal.
+--- cours
+`with open("notes.txt", encoding="utf-8") as f:` ouvre un fichier et le referme tout seul à la fin du bloc. On parcourt ensuite ses lignes avec `for ligne in f:`. Chaque ligne finit par un retour invisible, `\n`, que `strip()` retire.
+
+Le deuxième argument de `open` choisit le mode : `"r"` pour lire, `"w"` pour écrire en **effaçant** l'ancien contenu, `"a"` pour ajouter à la fin.
+
+Certaines erreurs viennent du monde extérieur : fichier absent, saisie incorrecte. On les prévoit avec `try` et `except` :
+
+- `try:` contient ce qui peut échouer
+- `except ValueError:` dit quoi faire si cette erreur précise arrive
+
+N'écris jamais `except:` tout seul : il avale aussi les bugs que tu devrais voir.
+--- demo
+valeurs = ["12", "x", "7"]
+total = 0
+for v in valeurs:
+    try:
+        total += int(v)
+    except ValueError:
+        print("ignoré :", v)
+print(total)
+--- exemple
+with open("journal.txt", "w", encoding="utf-8") as f:
+    f.write("Lundi : premier programme\n")
+    f.write("Mardi : premier bug\n")
+
+with open("journal.txt", encoding="utf-8") as f:
+    for numero, ligne in enumerate(f, start=1):
+        print(numero, ligne.strip())
+--- guide
+Le fichier `mesures.txt` contient une ligne abîmée qui fait planter le programme. Ignore les lignes illisibles et compte-les dans `erreurs`.
+--- fichier mesures.txt
+12.5
+13.1
+capteur muet
+12.9
+--- depart
+total = 0
+erreurs = 0
+with open("mesures.txt", encoding="utf-8") as f:
+    for ligne in f:
+        total += float(ligne)
+print(total, erreurs)
+--- solution
+total = 0
+erreurs = 0
+with open("mesures.txt", encoding="utf-8") as f:
+    for ligne in f:
+        try:
+            total += float(ligne)
+        except ValueError:
+            erreurs += 1
+print(total, erreurs)
+--- test Le total
+assert abs(total - 38.5) < 0.001, f"total vaut {total}, on attend 38.5."
+--- test Une ligne ignorée
+assert erreurs == 1, f"erreurs vaut {erreurs}, on attend 1."
+--- test Une erreur précise
+assert "except:" not in source, "Précise le type d'erreur : except ValueError."
+--- indice
+Quelle erreur lève `float("capteur muet")` ? Lance le programme pour le lire.
+--- indice
+Le `try` doit être **dans** la boucle, sinon une seule mauvaise ligne arrête tout.
+--- pourquoi
+Placé dans la boucle, `try` protège chaque ligne séparément. Compter les erreurs au lieu de les cacher permet de voir qu'un capteur est en panne.
+--- solo
+Le fichier `eleves.csv` contient des lignes `nom;note`, avec un titre sur la première. Écris dans `admis.txt` le nom des élèves qui ont **10 ou plus**, un par ligne.
+--- fichier eleves.csv
+nom;note
+Inès;14
+Malo;8
+Yanis;10
+Rose;17
+--- depart
+
+--- solution
+with open("eleves.csv", encoding="utf-8") as f:
+    lignes_fichier = f.readlines()
+
+with open("admis.txt", "w", encoding="utf-8") as sortie_fichier:
+    for ligne in lignes_fichier[1:]:
+        nom, note = ligne.strip().split(";")
+        if int(note) >= 10:
+            sortie_fichier.write(nom + "\n")
+--- test Le fichier existe
+import os
+assert os.path.exists("admis.txt"), "Le fichier admis.txt n'a pas été créé."
+--- test Les bons noms
+assert open("admis.txt", encoding="utf-8").read().split() == ["Inès", "Yanis", "Rose"], "admis.txt contient : " + repr(open("admis.txt", encoding="utf-8").read())
+--- indice
+La première ligne n'est pas un élève : `lignes[1:]` la saute.
+--- indice
+`write` n'ajoute pas de retour à la ligne : il faut écrire `"\n"` soi-même.
+--- pourquoi
+Lire, découper, filtrer, écrire : beaucoup de scripts utiles tiennent dans ce schéma. Le format **CSV** s'ouvre aussi dans un tableur.
+--- defi
+Écris `lire_entier(texte, mini, maxi)`. Elle renvoie le nombre si le texte est un entier compris entre les bornes incluses, et lève une `ValueError` avec un message clair sinon.
+--- depart
+def lire_entier(texte, mini, maxi):
+    pass
+--- solution
+def lire_entier(texte, mini, maxi):
+    try:
+        n = int(texte)
+    except ValueError:
+        raise ValueError(f"« {texte} » n'est pas un nombre entier")
+    if not mini <= n <= maxi:
+        raise ValueError(f"{n} n'est pas entre {mini} et {maxi}")
+    return n
+--- test Valeurs correctes
+assert lire_entier("5", 1, 10) == 5 and lire_entier("10", 1, 10) == 10, "5 et 10 sont valides entre 1 et 10."
+--- test Hors limites
+try:
+    lire_entier("11", 1, 10)
+except ValueError as e:
+    assert str(e), "Donne un message à ton erreur."
+else:
+    raise AssertionError("11 est hors limites : il faut lever une ValueError.")
+--- test Pas un nombre
+try:
+    lire_entier("dix", 1, 10)
+except ValueError:
+    pass
+else:
+    raise AssertionError("« dix » n'est pas un entier : il faut lever une ValueError.")
+--- indice
+`raise ValueError("message")` lève une erreur toi-même.
+--- pourquoi
+Cette fonction ne laisse passer que ce qui est attendu et refuse tout le reste. C'est la **validation des entrées**, première défense contre une grande partie des attaques.
+--- question
+Quel mode de `open` efface le contenu existant ?
+- "r"
+- "a"
++ "w"
+> `"w"` vide le fichier dès l'ouverture, avant même la première écriture.
+--- question
+Pourquoi éviter `except:` sans type ?
++ Il cache aussi les erreurs qu'on n'avait pas prévues
+- Il est plus lent
+- Il ne fonctionne pas
+> Une faute de frappe dans le bloc passerait inaperçue pendant des mois.
+--- question
+À quoi sert `with` ?
+- À lire plus vite
++ À refermer le fichier même si une erreur survient
+> Un fichier resté ouvert peut perdre ses dernières écritures.
+
+=== p-11 | Chercher, trier, compter ses pas | python | 40 | algorithmes
+--- objectif
+Comparer deux algorithmes en comptant leurs opérations, et programmer une recherche par dichotomie.
+--- cours
+Un **algorithme** est une méthode précise pour résoudre un problème. Plusieurs méthodes donnent le même résultat, mais pas au même prix.
+
+Chercher un mot dans une liste de n éléments en les lisant un par un coûte jusqu'à n comparaisons : on note **O(n)**.
+
+Si la liste est **triée**, on fait mieux : regarder au milieu, éliminer la moitié impossible, recommencer. C'est la **dichotomie**. Pour un million d'éléments, 20 comparaisons suffisent : on note **O(log n)**.
+
+Deux boucles imbriquées sur n éléments coûtent n fois n opérations : **O(n²)**. Pour 100 éléments, 10 000 pas. Pour 100 000 éléments, 10 milliards : le programme ne finit plus.
+
+Un ordinateur plus rapide aide un peu. Un meilleur algorithme change tout.
+--- demo
+liste = [3, 8, 12, 19, 25, 31, 47]
+cible = 31
+debut, fin = 0, len(liste) - 1
+while debut <= fin:
+    milieu = (debut + fin) // 2
+    if liste[milieu] == cible:
+        break
+    if liste[milieu] < cible:
+        debut = milieu + 1
+    else:
+        fin = milieu - 1
+print(milieu)
+--- exemple
+for n in (10, 1000, 1_000_000):
+    pas, reste = 0, n
+    while reste > 0:
+        reste //= 2
+        pas += 1
+    print(n, "éléments :", n, "pas en lisant tout,", pas, "par dichotomie")
+--- guide
+Un **tri par sélection** cherche le plus petit élément restant et le place au début. Il manque l'échange. Complète-le.
+--- depart
+def trier(l):
+    l = l.copy()
+    for i in range(len(l)):
+        petit = i
+        for j in range(i + 1, len(l)):
+            if l[j] < l[petit]:
+                petit = j
+        # échange ici les cases i et petit
+    return l
+
+print(trier([5, 2, 9, 1]))
+--- solution
+def trier(l):
+    l = l.copy()
+    for i in range(len(l)):
+        petit = i
+        for j in range(i + 1, len(l)):
+            if l[j] < l[petit]:
+                petit = j
+        l[i], l[petit] = l[petit], l[i]
+    return l
+
+print(trier([5, 2, 9, 1]))
+--- test Une liste mélangée
+assert trier([5, 2, 9, 1]) == [1, 2, 5, 9], f"Tu obtiens {trier([5, 2, 9, 1])}."
+--- test Doublons et vide
+assert trier([3, 1, 3]) == [1, 3, 3] and trier([]) == [], "Vérifie les doublons et la liste vide."
+--- indice
+Tu as déjà échangé deux variables au niveau 0.
+--- pourquoi
+À la fin du tour i, les i + 1 plus petits éléments sont en place. Deux boucles imbriquées : ce tri est en O(n²). Le `sorted` de Python est en O(n log n), bien plus rapide sur de grandes listes.
+--- solo
+Écris `dichotomie(liste, cible)` qui renvoie la position de `cible` dans une liste triée, ou -1. Ta fonction ne doit pas lire toute la liste.
+--- depart
+def dichotomie(liste, cible):
+    return -1
+--- solution
+def dichotomie(liste, cible):
+    debut, fin = 0, len(liste) - 1
+    while debut <= fin:
+        milieu = (debut + fin) // 2
+        if liste[milieu] == cible:
+            return milieu
+        if liste[milieu] < cible:
+            debut = milieu + 1
+        else:
+            fin = milieu - 1
+    return -1
+--- test Trouver
+l = list(range(0, 200, 2))
+assert all(dichotomie(l, x) == i for i, x in enumerate(l)), "Certains éléments présents ne sont pas trouvés."
+--- test Absent et vide
+assert dichotomie([1, 3, 5], 4) == -1 and dichotomie([], 1) == -1, "Un élément absent doit donner -1."
+--- test Peu de lectures
+class Espion(list):
+    lus = 0
+    def __getitem__(self, i):
+        Espion.lus += 1
+        return list.__getitem__(self, i)
+    def __iter__(self):
+        Espion.lus += len(self)
+        return list.__iter__(self)
+    def index(self, *a):
+        Espion.lus += len(self)
+        return list.index(self, *a)
+    def __contains__(self, x):
+        Espion.lus += len(self)
+        return list.__contains__(self, x)
+dichotomie(Espion(range(100000)), 77777)
+assert Espion.lus < 80, f"Ta fonction a lu {Espion.lus} cases. Une dichotomie en lit une quarantaine au plus."
+--- indice
+Garde deux bornes, `debut` et `fin`, et resserre-les à chaque tour.
+--- indice
+Pour éliminer le milieu déjà testé, il faut `milieu + 1` ou `milieu - 1`. Sinon la boucle peut ne jamais finir.
+--- pourquoi
+Chaque comparaison élimine la moitié des candidats. Le test a compté les cases lues : sur 100 000 éléments, une vingtaine d'étapes suffisent.
+--- defi
+Écris `paire(nombres, somme)` qui renvoie `True` si deux éléments différents de la liste ont cette somme. Une version avec deux boucles est trop lente pour le dernier test : utilise un `set`.
+--- depart
+def paire(nombres, somme):
+    return False
+--- solution
+def paire(nombres, somme):
+    vus = set()
+    for n in nombres:
+        if somme - n in vus:
+            return True
+        vus.add(n)
+    return False
+--- test Exemples
+assert paire([1, 4, 9], 13) and not paire([1, 4, 9], 11), "4 + 9 = 13, mais rien ne donne 11."
+--- test Pas deux fois le même élément
+assert not paire([5, 1], 10) and paire([5, 5], 10), "On ne peut pas utiliser deux fois la même case."
+--- test Grande liste
+import time
+d = time.time()
+assert not paire(list(range(0, 60000, 2)), 1), "Aucune paire de nombres pairs ne donne 1."
+assert time.time() - d < 1.5, "C'est juste, mais trop lent : une seule boucle suffit."
+--- indice
+Pour chaque nombre n, tu sais exactement quel partenaire il lui faut.
+--- pourquoi
+Au lieu de comparer toutes les paires, on se demande si le partenaire est déjà passé. Le set répond presque instantanément : on passe de O(n²) à O(n), en échange d'un peu de mémoire.
+--- question
+La dichotomie exige que la liste soit :
+- Courte
++ Triée
+- Sans doublon
+> Sans ordre, savoir qu'un élément est trop petit n'élimine rien.
+--- question
+Un algorithme en O(n²) traite 1000 éléments en 1 seconde. Combien pour 10 000 ?
+- 10 secondes
++ 100 secondes
+- 1000 secondes
+> 10 fois plus d'éléments, donc 10 fois 10 plus de travail.
+--- question
+Combien d'étapes de dichotomie, environ, pour un milliard d'éléments triés ?
++ 30
+- 1000
+- 500 millions
+> Chaque étape divise par deux, et 2 multiplié 30 fois par lui-même dépasse le milliard.
+
+=== p-12 | Créer ses propres objets | python | 40 | objets
+--- objectif
+Définir une classe qui regroupe des données et les actions qui vont avec.
+--- cours
+Une **classe** est un plan de fabrication. Un **objet** est un exemplaire construit d'après ce plan.
+
+La méthode spéciale `__init__` est appelée à la création. `self` désigne l'objet en cours : `self.solde` est **son** solde, pas celui d'un autre.
+
+Pourquoi regrouper données et fonctions ? Pour qu'un objet garantisse lui-même ses règles. Un compte bancaire refuse un retrait trop grand, quel que soit le code qui le demande. Cela s'appelle l'**encapsulation**.
+
+- `c = Compte("Nour")` crée un objet
+- `c.deposer(50)` appelle une méthode
+- `c.solde` lit un **attribut**
+
+Une classe peut hériter d'une autre : `class Archer(Personnage):` récupère tout, puis change ce qui diffère.
+--- demo
+class Lampe:
+    def __init__(self, piece):
+        self.piece = piece
+        self.allumee = False
+
+    def basculer(self):
+        self.allumee = not self.allumee
+
+a = Lampe("salon")
+b = Lampe("cuisine")
+a.basculer()
+print(a.allumee, b.allumee)
+--- exemple
+class Personnage:
+    def __init__(self, nom, vie=100):
+        self.nom, self.vie = nom, vie
+
+    def subir(self, degats):
+        self.vie = max(0, self.vie - degats)
+
+    def __str__(self):
+        return f"{self.nom} ({self.vie} points de vie)"
+
+class Robot(Personnage):
+    def subir(self, degats):
+        super().subir(degats // 2)
+
+for p in (Personnage("Mira"), Robot("K7")):
+    p.subir(40)
+    print(p)
+--- guide
+Un retrait peut rendre le solde négatif. Fais en sorte que `retirer` renvoie `False` et ne change rien si le solde est insuffisant, et renvoie `True` sinon.
+--- depart
+class Compte:
+    def __init__(self, titulaire):
+        self.titulaire = titulaire
+        self.solde = 0
+
+    def deposer(self, montant):
+        self.solde += montant
+
+    def retirer(self, montant):
+        self.solde -= montant
+        return True
+--- solution
+class Compte:
+    def __init__(self, titulaire):
+        self.titulaire = titulaire
+        self.solde = 0
+
+    def deposer(self, montant):
+        self.solde += montant
+
+    def retirer(self, montant):
+        if montant <= 0 or montant > self.solde:
+            return False
+        self.solde -= montant
+        return True
+--- test Retrait normal
+c = Compte("a"); c.deposer(50)
+assert c.retirer(20) is True and c.solde == 30, "Retirer 20 sur 50 doit laisser 30 et renvoyer True."
+--- test Retrait trop grand
+c = Compte("a"); c.deposer(50)
+assert c.retirer(80) is False and c.solde == 50, "Un retrait refusé ne doit rien changer."
+--- test Montant négatif
+c = Compte("a"); c.deposer(50)
+assert c.retirer(-100) is False and c.solde == 50, "Retirer -100 ajoute de l'argent ! Refuse les montants négatifs."
+--- indice
+Vérifie avant de modifier.
+--- indice
+Essaie de retirer -100. Que devient le solde ?
+--- pourquoi
+Le montant négatif est une faille classique : personne n'y pense, sauf celui qui cherche à tricher. La règle vit dans l'objet, donc aucun appel ne peut la contourner par oubli.
+--- solo
+Écris une classe `Inventaire` avec une capacité maximale donnée à la création. `ajouter(objet)` renvoie `False` si c'est plein, `retirer(objet)` renvoie `False` si l'objet est absent, et `len(inventaire)` donne le nombre d'objets, grâce à la méthode `__len__`.
+--- depart
+class Inventaire:
+    def __init__(self, capacite):
+        pass
+--- solution
+class Inventaire:
+    def __init__(self, capacite):
+        self.capacite = capacite
+        self.objets = []
+
+    def ajouter(self, objet):
+        if len(self.objets) >= self.capacite:
+            return False
+        self.objets.append(objet)
+        return True
+
+    def retirer(self, objet):
+        if objet not in self.objets:
+            return False
+        self.objets.remove(objet)
+        return True
+
+    def __len__(self):
+        return len(self.objets)
+--- test Ajouter
+i = Inventaire(2)
+assert i.ajouter("corde") and len(i) == 1, "Ajouter un objet doit renvoyer True et compter 1."
+--- test Plein
+i = Inventaire(1); i.ajouter("corde")
+assert i.ajouter("lampe") is False and len(i) == 1, "Un inventaire plein refuse les ajouts."
+--- test Retirer
+i = Inventaire(2); i.ajouter("corde")
+assert i.retirer("corde") is True and len(i) == 0 and i.retirer("corde") is False, "Retirer deux fois : True puis False."
+--- test Deux inventaires indépendants
+a, b = Inventaire(3), Inventaire(3); a.ajouter("x")
+assert len(b) == 0, "Tes deux inventaires partagent la même liste. Crée-la dans __init__."
+--- indice
+Dans `__init__`, garde la capacité et crée une liste vide avec `self.`.
+--- pourquoi
+Chaque objet reçoit sa propre liste, créée dans `__init__`. Placée directement sous `class`, elle serait commune à tous les inventaires : un bug célèbre.
+--- defi
+Une **pile** rend en premier le dernier élément déposé. Écris la classe `Pile` (`empiler`, `depiler`, `vide`), puis `equilibre(texte)` qui vérifie que les parenthèses `()`, `[]` et `{}` se ferment dans le bon ordre.
+--- depart
+class Pile:
+    pass
+
+
+def equilibre(texte):
+    return False
+--- solution
+class Pile:
+    def __init__(self):
+        self.elements = []
+
+    def empiler(self, x):
+        self.elements.append(x)
+
+    def depiler(self):
+        return self.elements.pop()
+
+    def vide(self):
+        return not self.elements
+
+
+def equilibre(texte):
+    paires = {")": "(", "]": "[", "}": "{"}
+    p = Pile()
+    for c in texte:
+        if c in paires.values():
+            p.empiler(c)
+        elif c in paires:
+            if p.vide() or p.depiler() != paires[c]:
+                return False
+    return p.vide()
+--- test La pile
+p = Pile(); p.empiler(1); p.empiler(2)
+assert p.depiler() == 2 and p.depiler() == 1 and p.vide(), "Dernier entré, premier sorti."
+--- test Bien équilibré
+assert equilibre("f(a[1], {b: 2})"), "Ce texte est équilibré."
+--- test Mal croisé
+assert not equilibre("(]") and not equilibre("([)]"), "Les fermetures doivent correspondre à la dernière ouverture."
+--- test Trop ou pas assez
+assert not equilibre("((") and not equilibre("())"), "Il reste une ouverture, ou une fermeture de trop."
+--- indice
+Empile chaque ouverture. À chaque fermeture, dépile et compare.
+--- pourquoi
+Python fait exactement cela quand il lit ton code et t'annonce qu'une parenthèse n'est pas fermée. La même structure, la **pile d'appels**, retient où revenir après chaque fonction.
+--- question
+Que désigne `self` ?
+- La classe
++ L'objet sur lequel la méthode est appelée
+- Le programme
+> Dans `a.basculer()`, `self` est `a`.
+--- question
+Quand la méthode `__init__` est-elle appelée ?
++ À la création de chaque objet
+- Une seule fois au lancement du programme
+- À la fin du programme
+> `Lampe("salon")` appelle `__init__` avec "salon".
+--- question
+Quel est l'intérêt de vérifier les règles dans la classe ?
++ Tout le code qui utilise l'objet est protégé
+- Le programme va plus vite
+> Une règle écrite à un seul endroit ne peut pas être oubliée ailleurs.
+
+=== p-13 | Garder l'historique avec Git | terminal | 30 | git
+--- objectif
+Créer un dépôt, enregistrer des versions et choisir ce qu'on n'y met pas.
+--- cours
+`projet_final_v2_VRAI.py` : tu as déjà vu ce genre de nom ? **Git** remplace ces copies par un historique propre.
+
+- `git init` transforme un dossier en **dépôt**
+- `git status` montre ce qui a changé
+- `git add fichier` choisit ce qui entrera dans la prochaine version
+- `git commit -m "message"` enregistre cette version
+- `git log` liste les versions
+
+Un bon message dit **ce qui change** : « Corrige le score négatif », pas « modif ».
+
+Le fichier `.gitignore` liste ce que Git doit ignorer. On y met les mots de passe et les clés secrètes. Un secret enregistré dans un commit reste dans l'historique, même si on l'efface ensuite. Sur GitHub, des robots repèrent ces fuites en quelques secondes.
+--- demo
+git init
+git status
+git add jeu.py
+git commit -m "Ajoute la première version du jeu"
+git log
+--- fichier /home/eleve/jeu.py
+print("Un jeu")
+--- exemple
+echo "Mon projet" > LISEZMOI.md
+cat LISEZMOI.md
+git init
+git add .
+git commit -m "Ajoute la présentation du projet"
+git log
+--- guide
+Le dossier `calculatrice` contient un programme. Entre dedans, crée un dépôt et enregistre `calcul.py` dans un premier commit.
+--- fichier /home/eleve/calculatrice/calcul.py
+print(2 + 2)
+--- solution
+cd calculatrice
+git init
+git add calcul.py
+git commit -m "Ajoute la calculatrice"
+--- test Un commit existe
+commits 1
+--- test Le fichier est suivi
+suivi calcul.py
+--- indice
+Il faut être **dans** le dossier avant `git init`.
+--- indice
+L'ordre est : init, add, commit.
+--- pourquoi
+`add` prépare, `commit` enregistre. Cette étape intermédiaire permet de choisir précisément ce qui part ensemble dans une version.
+--- solo
+Dans `site`, le fichier `secret.env` contient un mot de passe. Crée un dépôt qui suit `index.html` mais **ignore** `secret.env`, puis fais un commit.
+--- fichier /home/eleve/site/index.html
+<h1>Bonjour</h1>
+--- fichier /home/eleve/site/secret.env
+MOT_DE_PASSE=corail-88
+--- solution
+cd site
+git init
+echo secret.env > .gitignore
+git add .
+git status
+git commit -m "Ajoute la page d'accueil"
+--- test La page est enregistrée
+suivi index.html
+--- test Le secret ne l'est pas
+nonsuivi secret.env
+--- test Il est déclaré ignoré
+contient /home/eleve/site/.gitignore secret.env
+--- indice
+Le nom `.gitignore` commence par un point.
+--- indice
+Crée le `.gitignore` avant `git add .`, et vérifie avec `git status`.
+--- pourquoi
+Une fois `.gitignore` en place, `git add .` devient sans danger. Garde le réflexe de lire `git status` avant chaque commit.
+--- defi
+Fais **deux** commits dans le dossier `roman` : le premier avec `chapitre1.txt` tel quel, le deuxième après avoir ajouté une ligne à ce fichier.
+--- fichier /home/eleve/roman/chapitre1.txt
+Le phare s'éteignit à minuit.
+--- solution
+cd roman
+git init
+git add chapitre1.txt
+git commit -m "Ajoute le premier chapitre"
+echo "Personne ne s'en aperçut." >> chapitre1.txt
+git add chapitre1.txt
+git commit -m "Prolonge le premier chapitre"
+git log
+--- test Deux versions
+commits 2
+--- indice
+`>>` ajoute à la fin d'un fichier sans effacer le reste.
+--- indice
+Après une modification, il faut refaire `git add`.
+--- pourquoi
+Git garde les deux états. Dans un vrai dépôt, `git diff` montre les différences et `git restore` revient en arrière. Installe Git sur ton ordinateur pour tes projets : les commandes sont les mêmes.
+--- question
+À quoi sert `git add` ?
++ À choisir les changements de la prochaine version
+- À envoyer le projet sur internet
+- À créer un fichier
+> L'envoi, c'est `git push`, vers un dépôt distant.
+--- question
+Tu as publié un mot de passe dans un commit. Que faire en premier ?
+- Supprimer le fichier et refaire un commit
++ Changer ce mot de passe
+- Rien, personne ne le verra
+> Il reste lisible dans l'historique. Un secret publié est un secret perdu.
+--- question
+Quel est le meilleur message de commit ?
+- modif
+- version finale
++ Corrige le calcul quand le diviseur vaut zéro
+> Dans six mois, seul le troisième te dira quelque chose.
