@@ -1,5 +1,6 @@
 // Tout est calculé à partir du carnet : XP, compétences, équipements. Rien n'est stocké deux fois,
 // donc rien ne peut être gagné deux fois.
+import { serie } from "./serie";
 import { DEFIS, EPREUVES, LECONS, MISSIONS, PROJETS } from "../contenu";
 import { CHAPITRES, EQUIPEMENTS, GRADES, ROBOTS } from "../contenu/monde";
 import { CORRECTIFS, DOSSIERS } from "../contenu/archives";
@@ -87,6 +88,7 @@ export function trophees(c: Carnet): Trophee[] {
     { id: "gardien", nom: "Gardien du Phare", preuve: "Toutes les failles du Phare réparées", a: missionsFaites(c) === MISSIONS.length },
     { id: "archiviste", nom: "Archiviste", preuve: "Un rapport complet pour chaque dossier d'incident", a: DOSSIERS.every((d) => fait(c, "ra:" + d.id)) },
     { id: "reparateur", nom: "Réparateur", preuve: "Tous les avis de l'atelier corrigés", a: CORRECTIFS.every((x) => fait(c, "co:" + x.id)) },
+    ...[7, 30, 100].map((n) => ({ id: "serie-" + n, nom: { 7: "Une semaine de feu", 30: "Un mois de feu", 100: "Cent jours de feu" }[n]!, preuve: `${n} jours de suite, au moins une fois`, a: serie(c).record >= n })),
     { id: "batisseur", nom: "Bâtisseur confirmé", preuve: "Six projets terminés", a: PROJETS.filter((p) => fait(c, "pj:" + p.id)).length >= 6 },
     { id: "memoire", nom: "Mémoire longue", preuve: "Vingt questions revues avec succès après plusieurs jours", a: Object.keys(c).filter((k) => k.startsWith("rv:") && Number(c[k].boite ?? 0) >= 2).length >= 20 },
   ];

@@ -22,7 +22,7 @@ export function Accueil() {
     <section className="etapes">
       <div><Voxel blocs={blocsDecor("forge")} titre="La forge" /><h2>Écrire du vrai code</h2><p>Python, JavaScript, HTML et SQL s'exécutent pour de bon dans la page, ligne par ligne si tu veux voir la mémoire changer.</p></div>
       <div><Voxel blocs={blocsDecor("phare")} titre="Le phare" /><h2>Comprendre les failles</h2><p>Un journal fictif, enfermé dans ton navigateur, a été mal programmé. Trouve par où il fuit, puis répare-le.</p></div>
-      <div><Voxel blocs={blocsDecor("tour")} titre="La tour" /><h2>Garder ce qu'on construit</h2><p>Chaque chapitre laisse un jeu, un outil ou un site, qu'on exporte et qu'on rejoue. Aucune série à tenir : on revient quand on veut.</p></div>
+      <div><Voxel blocs={blocsDecor("tour")} titre="La tour" /><h2>Garder ce qu'on construit</h2><p>Chaque chapitre laisse un jeu, un outil ou un site, qu'on exporte et qu'on rejoue. Cinq minutes par jour suffisent pour garder sa flamme allumée.</p></div>
     </section>
   </>;
 }

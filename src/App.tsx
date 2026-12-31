@@ -1,3 +1,4 @@
+import { Nouveaute, SerieBarre } from "./ui/serie";
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useChemin } from "./coeur/routeur";
 import { enAttente, lire, lireEtat, noter, reessayer, useEtat } from "./coeur/etat";
@@ -56,7 +57,7 @@ export function App() {
   useEffect(() => { const y = lireEtat().carnet.reprise; if (sessionStorage.getItem("retour") && y) { sessionStorage.removeItem("retour"); setTimeout(() => scrollTo(0, Number(y.y ?? 0)), 700); } else scrollTo(0, 0); document.getElementById("contenu")?.focus({ preventScroll: true }); if (["lecon", "robot", "projet", "boss", "defi", "chapitre", "correctif"].includes(c[0]) || cle.startsWith("archives/php-cgi")) void prechauffer(); }, [cle]);
   const nav = parent ? [["parent", "Espace parent", ["parent"]] as [string, string, string[]], ...NAV.filter((x) => !["base", "profil"].includes(x[0]))] : NAV;
   return <><a className="saut" href="#contenu" onClick={(x) => { x.preventDefault(); document.getElementById("contenu")?.focus(); }}>Aller au contenu</a>
-    <header className="barre"><a className="marque" href="#/accueil">Amorce</a><nav aria-label="Principale">{nav.map(([h, t, p]) => <a key={h} href={"#/" + h} aria-current={p.includes(c[0]) ? "page" : undefined}>{t}</a>)}</nav>{e.pret && !parent && c[0] !== "accueil" && <Sauvegarde />}<a className="compte-lien" href="#/compte">{e.profil ? "Compte" : "Se connecter"}</a></header>
-    <main id="contenu" tabIndex={-1} style={{ outline: "none" }}>{e.pret ? <Filet cle={cle}><Suspense fallback={<p>Chargement</p>}><Page c={c} /></Suspense></Filet> : <p>Chargement</p>}</main>
+    <header className="barre"><a className="marque" href="#/accueil">Amorce</a><nav aria-label="Principale">{nav.map(([h, t, p]) => <a key={h} href={"#/" + h} aria-current={p.includes(c[0]) ? "page" : undefined}>{t}</a>)}</nav>{e.pret && !parent && c[0] !== "accueil" && <><SerieBarre /><Sauvegarde /></>}<a className="compte-lien" href="#/compte">{e.profil ? "Compte" : "Se connecter"}</a></header>
+    <main id="contenu" tabIndex={-1} style={{ outline: "none" }}><Nouveaute />{e.pret ? <Filet cle={cle}><Suspense fallback={<p>Chargement</p>}><Page c={c} /></Suspense></Filet> : <p>Chargement</p>}</main>
     <footer className="bas"><a href="#/a-propos">À propos et confidentialité</a><span>Terrain d'entraînement fictif. Ne teste jamais ces techniques sur un vrai site.</span></footer></>;
 }

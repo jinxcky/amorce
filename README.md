@@ -9,7 +9,7 @@ Site : https://amorce.portfolio-cdn.workers.dev
 - Cyber Incident Archives : NotPetya, WannaCry et PHP-CGI, avec leurs sources, des laboratoires fictifs et un atelier de huit correctifs.
 - Un assistant IA facultatif, fermé tant que le parent ne l'ouvre pas.
 - Comptes sans adresse e-mail. Progression, versions de code et analyses pédagogiques privées.
-- Aucune publicité, aucun traceur, aucune série quotidienne à tenir.
+- Aucune publicité, aucun traceur. Une série de jours, avec des boucliers, que le parent peut masquer.
 
 ## Lancer en local
 

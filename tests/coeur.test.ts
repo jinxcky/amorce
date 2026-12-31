@@ -1,3 +1,4 @@
+import { serie } from "../src/coeur/serie";
 import { describe, expect, it } from "vitest";
 import { fusionner, identiques } from "../src/coeur/fusion";
 import { Terminal } from "../src/coeur/terminal";
@@ -17,6 +18,13 @@ describe("fusion entre appareils", () => {
     const a = { m: 5, essais: 3, x: 1 }, b = { m: 9, essais: 7, y: 2 };
     expect(identiques(fusionner(a, b), fusionner(b, a))).toBe(true);
   });
+});
+describe("série de jours", () => {
+  const T = new Date("2027-01-20T18:00").getTime(), jours = (...l: number[]): Carnet => Object.fromEntries(l.map((d) => [`se:${new Date(`2027-01-${String(d).padStart(2, "0")}T17:00`).getTime()}:a`, { m: 1, s: 400 }]));
+  it("compte le passé, sans exiger aujourd'hui", () => { expect(serie(jours(18, 19), T)).toMatchObject({ n: 2, valide: false }); expect(serie(jours(18, 19, 20), T)).toMatchObject({ n: 3, valide: true, prochain: 7 }); expect(serie({}, T)).toMatchObject({ n: 0, record: 0, reste: 5 }); });
+  it("un bouclier couvre un oubli, pas deux", () => { expect(serie(jours(17, 19, 20), T)).toMatchObject({ n: 3, boucliers: 0 }); expect(serie(jours(15, 16, 19, 20), T)).toMatchObject({ n: 2, record: 2, boucliers: 1 }); });
+  it("rend un bouclier tous les cinq jours et garde le record", () => { expect(serie(jours(11, 12, 13, 14, 15, 16, 20), T)).toMatchObject({ record: 6, n: 1 }); expect(serie(jours(16, 17, 18, 19, 20), T).boucliers).toBe(2); });
+  it("valide avec un exercice réussi, pas avec trois minutes", () => { expect(serie({ "ex:p-01-solo": { m: 1, fait: new Date(T).toISOString() } }, T).valide).toBe(true); const c = jours(20); Object.values(c)[0].s = 180; expect(serie(c, T)).toMatchObject({ valide: false, reste: 2 }); });
 });
 describe("terminal simulé", () => {
   it("respecte les droits", () => {
