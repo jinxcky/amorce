@@ -1,7 +1,8 @@
 // Seule partie du site qui tourne sur un serveur : le mentor IA. Tout le reste est un site statique.
 // La base décide qui a le droit de demander (compte élève, ouvert par le parent, quota) avant que l'IA ne soit appelée.
+import { jetonVapid } from "./vapid";
 import { AIDE, CONSIGNE, masquer, nettoyer, URGENT } from "./filtres";
-interface Env { AI: { run(m: string, o: unknown): Promise<unknown> }; ASSETS: { fetch(r: Request): Promise<Response> } }
+interface Env { VAPID: string; CLE_RAPPELS: string; AI: { run(m: string, o: unknown): Promise<unknown> }; ASSETS: { fetch(r: Request): Promise<Response> } }
 const BASE = "https://bvogidysrqlvpjphvoch.supabase.co/rest/v1/rpc/", CLE = "sb_publishable_1tTYrxLzvvOnBa4LalCSyg_agr6hSav"; // clé publique, déjà dans le site
 const MODELE = "@cf/google/gemma-4-26b-a4b-it";
 const dire = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -26,7 +27,17 @@ async function mentor(r: Request, env: Env): Promise<Response> {
   await rpc("mentor_repondre", { p_id: id, p_reponse: reponse || null });
   return reponse ? dire({ reponse }) : dire({ souci: "L'assistant ne répond pas pour l'instant. Les indices, eux, sont toujours là." }, 503);
 }
+const serveur = (f: string, o: unknown) => fetch(BASE + f, { method: "POST", headers: { apikey: CLE, "Content-Type": "application/json" }, body: JSON.stringify(o) });
+async function envoyerRappels(env: Env) {
+  const r = await serveur("rappels_dus", { p_cle: env.CLE_RAPPELS }); if (!r.ok) throw new Error("rappels : " + r.status);
+  const l = (await r.json()) as string[]; let ok = 0;
+  for (const adresse of l) {
+    const p = await fetch(adresse, { method: "POST", headers: { TTL: "3600", Urgency: "normal", Authorization: await jetonVapid(env.VAPID, adresse) } });
+    if (p.ok) ok++; else { console.error("rappel refusé", p.status); if (p.status === 404 || p.status === 410) await serveur("rappel_perdu", { p_cle: env.CLE_RAPPELS, p_adresse: adresse }); }
+  }
+  if (l.length) console.log(`rappels : ${ok} sur ${l.length}`);
+}
 export default { async fetch(r: Request, env: Env) { return new URL(r.url).pathname === "/api/mentor" ? mentor(r, env) : env.ASSETS.fetch(r); },
-  // La base gratuite s'endort après sept jours sans activité. Cette tâche la réveille et ne lit rien.
-  async scheduled() { const r = await fetch(BASE + "reveil", { method: "POST", headers: { apikey: CLE, "Content-Type": "application/json" }, body: "{}" }); if (!r.ok) throw new Error("réveil : " + r.status); },
+  // Toutes les quinze minutes. L'appel garde aussi la base gratuite éveillée.
+  async scheduled(_: unknown, env: Env) { await envoyerRappels(env); },
 };

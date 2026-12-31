@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { noter, useEtat } from "../coeur/etat";
 import { PALIERS, serie, type Serie } from "../coeur/serie";
+import { Rappel } from "./rappel";
 import { Jauge } from "./communs";
 const F = ["...a....", "...aa...", "..aaa.a.", ".aabaaa.", ".abbbaa.", "aabcbbaa", "aabccbaa", ".abccba.", "..aaaa.."];
 const TEINTES = [["#f0956a", "#f5b83d", "#fff1b8"], ["#f5b83d", "#ffe08a", "#ffffff"], ["#58d3a8", "#a5f0d3", "#ffffff"], ["#7cc7f5", "#c3e8ff", "#ffffff"], ["#b9a8fa", "#e0d8ff", "#ffffff"]];
@@ -25,9 +26,9 @@ export function SerieBarre() {
 /** Annonce montrée une seule fois, à quelqu'un qui jouait déjà avant l'arrivée de la série. */
 export function Nouveaute() {
   const { carnet: c, pret, profil, reglages } = useEtat(), s = serie(c);
-  if (!pret || profil?.role === "parent" || reglages.serie === false || c["nv:serie"]?.vu || !Object.keys(c).some((k) => /^(se|ex|rb|bd|lab):/.test(k))) return null;
-  const vu = () => noter("nv:serie", { vu: true });
-  return <aside className="nouveaute" aria-label="Nouveauté"><Flamme n={Math.max(1, s.n)} vive taille={56} /><div><h2>Nouveau : ta flamme</h2><p>Chaque jour où tu joues cinq minutes ou réussis un exercice, elle grandit. {s.n ? `Tes jours déjà joués comptent : tu en es à ${s.n}.` : "Elle attend son premier jour."} Un oubli ? Un bouclier te protège.</p><div className="rang"><a className="bouton fort" href="#/base" onClick={vu}>Voir ma flamme</a><button className="bouton" onClick={vu}>Compris</button></div></div></aside>;
+  if (!pret || profil?.role === "parent" || reglages.serie === false || c["nv:rappel"]?.vu || !Object.keys(c).some((k) => /^(se|ex|rb|bd|lab):/.test(k))) return null;
+  const connue = !!c["nv:serie"]?.vu, vu = () => { noter("nv:serie", { vu: true }); noter("nv:rappel", { vu: true }); };
+  return <aside className="nouveaute" aria-label="Nouveauté"><Flamme n={Math.max(1, s.n)} vive taille={56} /><div><h2>{connue ? "Nouveau : ton rappel" : "Nouveau : ta flamme"}</h2><p>{connue ? "Tu peux recevoir une notification par jour pour ne pas oublier ta flamme. C'est toi qui choisis l'heure." : <>Chaque jour où tu joues cinq minutes ou réussis un exercice, elle grandit. {s.n ? `Tes jours déjà joués comptent : tu en es à ${s.n}.` : "Elle attend son premier jour."} Un oubli ? Un bouclier te protège. Tu peux aussi choisir l'heure d'un rappel.</>}</p><div className="rang"><a className="bouton fort" href="#/base" onClick={vu}>{connue ? "Choisir l'heure" : "Voir ma flamme"}</a><button className="bouton" onClick={vu}>Compris</button></div></div></aside>;
 }
 export function SerieBloc() {
   const { carnet, reglages } = useEtat(), s = serie(carnet); if (reglages.serie === false) return null;
@@ -35,5 +36,5 @@ export function SerieBloc() {
   return <section className="bloc serie"><div className="serie-tete"><Flamme n={s.n} vive={s.valide} taille={72} /><div><h2>{s.n ? `${j(s.n)} de suite` : "Allume ta flamme"}</h2><p>{phrase(s)}</p></div></div>
     <ol className="jours7">{s.semaine.map((x) => { const d = new Date(x.j + "T12:00"); return <li key={x.j} className={x.etat}><span>{d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</span><i aria-hidden="true">{x.etat === "fait" ? <Flamme n={s.n} vive taille={20} /> : x.etat === "bouclier" ? "B" : ""}</i><small className="lecteur">{{ fait: "validé", bouclier: "protégé par un bouclier", vide: "pas joué", aujourdhui: "à faire" }[x.etat]}</small></li>; })}</ol>
     <Jauge part={(s.n - bas) / (s.prochain - bas)} titre={`Vers ${s.prochain} jours`} couleur="var(--cuivre)" />
-    <p className="douce" style={{ marginTop: 12 }}>Prochain palier : {s.prochain} jours. Record : {j(s.record)}. Boucliers : {s.boucliers} sur 2. Un bouclier protège un jour oublié, et tu en gagnes un tous les 5 jours.</p></section>;
+    <p className="douce" style={{ marginTop: 12 }}>Prochain palier : {s.prochain} jours. Record : {j(s.record)}. Boucliers : {s.boucliers} sur 2. Un bouclier protège un jour oublié, et tu en gagnes un tous les 5 jours.</p><Rappel /></section>;
 }

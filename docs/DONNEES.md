@@ -8,6 +8,7 @@
 | Versions du code | Revenir en arrière | 60 par projet |
 | Séances : début, durée active, domaines | Choisir de bons moments | Jusqu'à suppression |
 | Questions à l'assistant IA et réponses, si le parent l'a ouvert | Que le parent puisse relire | 30 jours |
+| Heure du rappel et adresse d'envoi du navigateur, si l'élève l'active | Envoyer une notification par jour | Jusqu'à ce qu'il le coupe |
 | Connexions | Remarquer un accès anormal | Jusqu'à suppression |
 
 Rien n'est transmis à un service de mesure ou de publicité. Seuls l'élève et son parent lisent ces lignes. Les analyses sont calculées dans leur navigateur : aucune statistique n'est écrite dans le code public ou dans une adresse.

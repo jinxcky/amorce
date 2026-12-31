@@ -285,6 +285,38 @@ def mentor(nav):
     finally:
         a.reload(); a.wait_for_selector("main h1"); aller(a, "parent"); a.get_by_text("Supprimer mon espace parent").click(); a.locator("[name=mdp]").last.fill("phrase-de-test-parent"); a.get_by_role("button", name="Tout supprimer").click(); a.wait_for_selector("text=Un monde construit", timeout=20000); ok(True, "")
 
+def rappels(nav):
+    """Le rappel, jusqu'à la vraie notification. Demande Edge, et un site servi par wrangler ou en ligne."""
+    import tempfile, urllib.request, datetime
+    inv = json.loads((R / "../prive/invitations.json").read_text("utf8"))["invitation_test2"]; n = hex(int(time.time()))[-6:]; P, E = f"test-n{n}", f"test-m{n}"; local = "localhost" in URL
+    a = ouvrir(nav); aller(a, "compte"); a.get_by_role("button", name="J'ai un code").click(); a.locator("[name=invitation]").fill(inv); a.locator("[name=identifiant]").fill(P); a.locator("[name=mdp]").fill("phrase-de-test-parent"); a.get_by_role("button", name="Créer l'espace").click()
+    a.wait_for_selector("text=Ton code de secours", timeout=20000); a.get_by_role("button", name="Je l'ai noté").click(); a.wait_for_selector("text=Créer un compte élève", timeout=15000)
+    try:
+        a.locator("[name=identifiant]").fill(E); a.locator("[name=mdp]").first.fill("phrase-de-test-eleve"); a.get_by_role("button", name="Créer le compte").click(); a.wait_for_selector("text=Ce que suggèrent les données", timeout=20000)
+        x = nav.browser_type.launch_persistent_context(tempfile.mkdtemp(), channel="msedge", headless=False, permissions=["notifications"], viewport={"width": 1000, "height": 800}); b = x.pages[0]
+        b.on("pageerror", lambda e: rates.append("erreur JavaScript : " + str(e))); b.on("console", lambda m: rates.append("console : " + m.text[:200]) if m.type == "error" else None)
+        b.goto(URL); b.wait_for_selector("main h1"); aller(b, "compte"); b.locator("[name=identifiant]").fill(E); b.locator("[name=mdp]").fill("phrase-de-test-eleve"); b.get_by_role("button", name="Se connecter").first.click(); b.wait_for_selector("text=Ma base", timeout=15000)
+        aller(b, "base"); q = datetime.datetime.now(); h = f"{q.hour:02d}:{q.minute // 15 * 15:02d}"; b.locator(".rappel select").select_option(h); b.get_by_role("button", name="Activer le rappel").click()
+        b.wait_for_selector("text=/C'est réglé|n'a pas pu|bloquées/", timeout=30000); ok("C'est réglé" in b.inner_text(".rappel"), "activation : " + b.inner_text(".rappel")); b.locator(".serie").screenshot(path=str(R / "_vues" / "rappel.png"))
+        recues = "async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => n.title + ' / ' + n.body)"
+        def passer(s):
+            if local: urllib.request.urlopen("http://127.0.0.1:4173/__scheduled?cron=*").read()
+            fin = time.time() + s
+            while time.time() < fin:
+                l = b.evaluate(recues)
+                if l: return l
+                b.wait_for_timeout(1000)
+            return []
+        l = passer(25 if local else 960); ok(any("Ta flamme" in y for y in l), "aucune notification reçue"); print(l)
+        if local:
+            b.evaluate("async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close())"); ok(not passer(8), "deux rappels le même jour")
+            # Journée validée : le rappel réglé de nouveau ne doit pas partir.
+            aller(b, "simulation/dns"); b.evaluate("location.hash = '#/robot/r-01'"); b.wait_for_selector(".palette"); [b.locator(".palette").get_by_role("button", name="avancer", exact=True).click() for _ in range(3)]; b.get_by_role("button", name="Envoyer à Puce").click(); b.wait_for_selector(".fete", timeout=40000); b.wait_for_timeout(2500)
+            aller(b, "base"); b.get_by_role("button", name="Couper").click(); b.wait_for_selector("text=Rappel coupé"); b.locator(".rappel select").select_option(h); b.get_by_role("button", name="Activer le rappel").click(); b.wait_for_selector("text=C'est réglé", timeout=30000); ok(not passer(8), "rappel envoyé alors que la journée est validée")
+        x.close()
+    finally:
+        a.reload(); a.wait_for_selector("main h1"); aller(a, "parent"); a.get_by_text("Supprimer mon espace parent").click(); a.locator("[name=mdp]").last.fill("phrase-de-test-parent"); a.get_by_role("button", name="Tout supprimer").click(); a.wait_for_selector("text=Un monde construit", timeout=20000); ok(True, "")
+
 def contenir(p, b):
     # On débranche d'abord les machines déjà touchées, puis on laisse le temps passer.
     for _ in range(6):

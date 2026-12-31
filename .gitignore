@@ -11,3 +11,4 @@ tests/_*
 __pycache__/
 .wrangler
 tests/_sortie
+.dev.vars

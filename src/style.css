@@ -128,6 +128,7 @@ details { background: #26305c; padding: 10px 14px; margin: 10px 0; } summary { c
 .trajet { padding-left: 26px; } .trajet li { max-width: none; margin-bottom: 14px; } .trajet h4 { margin: 0 0 6px; } .trajet pre { box-shadow: inset 4px 0 var(--vert); overflow-x: auto; } .trajet .mauvais pre { box-shadow: inset 4px 0 var(--rouge); }
 @media (max-width: 760px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .faits li { grid-template-columns: 1fr; } }
 /* La série de jours. */
+.rappel { border-top: 4px solid var(--bloc-bas); margin-top: 18px; padding-top: 14px; } .rappel h3 { margin: 0 0 4px; } .rappel .rang { align-items: flex-end; }
 .nouveaute { display: flex; align-items: center; gap: 20px; background: #4a2f4f; box-shadow: inset 0 4px var(--cuivre); padding: 18px 22px; margin-bottom: 26px; } .nouveaute h2 { margin: 0 0 6px; } .nouveaute p { margin: 0 0 12px; }
 .serie-barre { display: flex; align-items: center; gap: 6px; color: var(--encre); text-decoration: none; position: relative; padding: 6px 4px; } .fete { position: absolute; right: 0; top: calc(100% + 12px); white-space: nowrap; background: var(--lumen); color: #241226; font-weight: 700; padding: 10px 16px; animation: poser .35s steps(6); }
 .flamme { flex: none; } .flamme.vive { animation: danser 1.4s steps(2) infinite; transform-origin: 50% 100%; } @keyframes danser { 50% { transform: scaleY(1.06) skewX(-3deg); } } .calme .flamme { animation: none; } @media (prefers-reduced-motion: reduce) { .flamme.vive { animation: none; } }

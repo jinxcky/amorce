@@ -1,0 +1,1 @@
+{ "name": "Amorce", "short_name": "Amorce", "lang": "fr", "start_url": "./#/base", "scope": "./", "display": "standalone", "background_color": "#12182e", "theme_color": "#12182e", "icons": [{ "src": "icone-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }] }

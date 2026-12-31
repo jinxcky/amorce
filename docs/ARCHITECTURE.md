@@ -29,6 +29,10 @@ La base est la source de vérité. Le stockage du navigateur sert de copie de tr
 
 `npm run publier` construit, publie sur Cloudflare et vérifie la page servie. Un envoi sur `main` lance les tests et met à jour la copie GitHub Pages. Pour revenir en arrière : `npx wrangler rollback`.
 
+## Rappels
+
+Le serveur demande toutes les quinze minutes à la base qui doit être prévenu, puis contacte le service du navigateur. Deux secrets Cloudflare : `VAPID` et `CLE_RAPPELS`, copiés dans `prive/rappels.json` (jamais publié). La base ne connaît que l'empreinte du second, dans `prive.secrets`.
+
 ## Limites connues
 
 - TypeScript ne s'exécute pas encore.
