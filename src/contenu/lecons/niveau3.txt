@@ -1,0 +1,1802 @@
+=== s-01 | Qui a le droit de quoi | terminal | 30 | permissions
+--- objectif
+Lire et régler les droits d'un fichier Linux, et n'accorder que le nécessaire.
+--- cours
+La plupart des serveurs du monde tournent sous **Linux**. Chaque fichier y a un propriétaire et trois groupes de droits : pour le **propriétaire**, pour son **groupe**, pour **les autres**.
+
+`ls -l` les affiche : `-rw-r--r--`. Le premier signe indique le type, puis trois fois trois lettres : `r` lire, `w` écrire, `x` exécuter.
+
+On les écrit aussi en chiffres, avec le binaire que tu connais : `r` vaut 4, `w` vaut 2, `x` vaut 1. On additionne.
+
+- `600` : le propriétaire lit et écrit, personne d'autre
+- `644` : tout le monde lit, seul le propriétaire écrit
+- `700` : le propriétaire fait tout, les autres rien
+
+La règle d'or s'appelle le **moindre privilège** : donner juste ce qu'il faut, jamais plus.
+--- fichier /home/eleve/serveur/cles.txt droits=644
+cle-de-demonstration
+--- fichier /home/eleve/serveur/accueil.html droits=644
+<h1>Bienvenue</h1>
+--- demo
+ls -l serveur
+chmod 600 serveur/cles.txt
+ls -l serveur
+--- exemple
+ls -l serveur
+chmod 640 serveur/accueil.html
+ls -l serveur/accueil.html
+--- guide
+Le fichier `cles.txt` est lisible par tout le monde. Donne-lui les droits `600`, puis vérifie avec `ls -l`.
+--- fichier /home/eleve/cles.txt droits=644
+cle-de-demonstration
+--- solution
+chmod 600 cles.txt
+ls -l
+--- test Le secret est protégé
+droits cles.txt 600
+--- test Tu as vérifié
+commande ^ls -l
+--- indice
+La commande s'écrit `chmod`, puis les trois chiffres, puis le nom du fichier.
+--- pourquoi
+6 = 4 + 2 : lire et écrire pour toi. 0 pour le groupe, 0 pour les autres. Vérifier après chaque changement est une habitude de professionnel.
+--- solo
+Règle ces trois fichiers : `config.env` contient un mot de passe (toi seul lis et écris), `page.html` est publique (tous lisent, toi seul écris), `demarrer.sh` est un script que toi seul peux lire, écrire et exécuter.
+--- fichier /home/eleve/config.env droits=666
+MOT_DE_PASSE=exemple
+--- fichier /home/eleve/page.html droits=666
+<p>Bonjour</p>
+--- fichier /home/eleve/demarrer.sh droits=644
+echo "Le serveur démarre"
+--- solution
+chmod 600 config.env
+chmod 644 page.html
+chmod 700 demarrer.sh
+--- test Le mot de passe est à l'abri
+droits config.env 600
+--- test La page reste publique, sans être modifiable
+droits page.html 644
+--- test Le script est exécutable par toi seul
+droits demarrer.sh 700
+--- indice
+Pour chaque fichier, pose trois questions : que fais-je, que fait mon groupe, que font les autres ?
+--- indice
+Lire, écrire et exécuter : 4 + 2 + 1.
+--- pourquoi
+Un fichier en `666` peut être modifié par n'importe quel programme de la machine. C'est l'une des premières choses qu'un audit vérifie.
+--- defi
+Quelque part dans `site`, un seul fichier est modifiable par tout le monde. Trouve-le avec `ls -l`, puis remets-le en `644`.
+--- fichier /home/eleve/site/index.html droits=644
+<h1>Le Phare</h1>
+--- fichier /home/eleve/site/images/logo.svg droits=644
+<svg></svg>
+--- fichier /home/eleve/site/admin/reglages.ini droits=666
+mode=production
+--- fichier /home/eleve/site/admin/lisezmoi.txt droits=644
+Réservé à l'équipe.
+--- solution
+ls -l site
+ls -l site/admin
+chmod 644 site/admin/reglages.ini
+--- test La faille est refermée
+droits site/admin/reglages.ini 644
+--- test Tu as inspecté les droits
+commande ^ls -l
+--- indice
+`find site -type f` liste tous les fichiers. Regarde ensuite chaque dossier avec `ls -l`.
+--- pourquoi
+Un fichier de réglages modifiable par tous permet de changer le comportement du serveur sans aucun mot de passe.
+--- question
+Que signifient les droits 640 ?
+- Tout le monde peut lire
++ Le propriétaire lit et écrit, le groupe lit, les autres n'ont rien
+- Le propriétaire exécute, le groupe écrit
+> 6 = lire + écrire, 4 = lire, 0 = rien.
+--- question
+Un site ne marche pas. Quelqu'un propose `chmod 777` partout. Pourquoi refuser ?
+- C'est plus lent
++ N'importe quel programme pourrait modifier le site
+- La commande n'existe pas
+> 777 donne tous les droits à tous. Cherche plutôt quel droit précis manque, et à qui.
+--- question
+Que veut dire la lettre x sur un fichier ?
+- Il est supprimé
++ On peut l'exécuter
+- Il est secret
+> x vaut 1. Un script sans ce droit ne se lance pas directement.
+=== s-02 | Enchaîner les commandes | terminal | 30 | tubes
+--- objectif
+Combiner de petites commandes avec des tubes pour analyser un fichier en une ligne.
+--- cours
+Sous Linux, chaque commande fait une seule chose, et la fait bien. Le **tube** `|` envoie la sortie de l'une à l'entrée de la suivante.
+
+`cat journal.txt | grep erreur | wc -l` lit le journal, garde les lignes avec « erreur », puis les compte.
+
+Trois assemblages à connaître :
+
+- `sort | uniq -c` compte les lignes identiques (`uniq` ne voit que les voisines, donc on trie d'abord)
+- `sort -n -r | head -n 3` garde les trois plus grands
+- `cut -d ' ' -f 1` prend la première colonne
+
+`>` range le résultat dans un fichier, en écrasant l'ancien contenu. `>>` ajoute à la fin.
+--- fichier /home/eleve/visites.txt
+ile-nord accueil
+ile-sud photos
+ile-nord photos
+ile-est accueil
+ile-nord accueil
+--- demo
+cat visites.txt
+cut -d ' ' -f 1 visites.txt
+cut -d ' ' -f 1 visites.txt | sort | uniq -c
+--- exemple
+grep photos visites.txt | wc -l
+cut -d ' ' -f 2 visites.txt | sort | uniq -c | sort -n -r | head -n 1
+--- guide
+Compte combien de lignes de `serveur.log` contiennent le mot `ERREUR`, avec un tube vers `wc -l`.
+--- fichier /home/eleve/serveur.log
+09:01 INFO démarrage
+09:02 ERREUR disque presque plein
+09:05 INFO visite
+09:07 ERREUR connexion perdue
+09:09 ERREUR connexion perdue
+09:12 INFO visite
+--- solution
+grep ERREUR serveur.log | wc -l
+--- test Un tube est utilisé
+commande grep.*\|.*wc
+--- test Le bon nombre
+sortie 3
+--- indice
+`grep ERREUR serveur.log` affiche les lignes. Il ne reste qu'à les envoyer à `wc -l`.
+--- pourquoi
+`grep` ne sait pas que `wc` existe, et inversement. C'est cette ignorance qui permet de les assembler à l'infini.
+--- solo
+Dans `acces.log`, la première colonne est l'adresse du visiteur. Affiche combien de fois chaque adresse revient, la plus fréquente en premier.
+--- fichier /home/eleve/acces.log
+10.0.0.5 /accueil
+10.0.0.9 /connexion
+10.0.0.9 /connexion
+10.0.0.7 /photos
+10.0.0.9 /connexion
+10.0.0.5 /photos
+10.0.0.9 /connexion
+--- solution
+cut -d ' ' -f 1 acces.log | sort | uniq -c | sort -n -r
+--- test Les visites sont comptées
+commande uniq -c
+--- test Le plus fréquent d'abord
+commande uniq -c *\| *sort .*-?r
+--- test Le bon résultat
+sortie 4 10.0.0.9
+--- indice
+Construis la ligne morceau par morceau, en regardant la sortie à chaque étape.
+--- indice
+Colonne, tri, comptage, puis second tri numérique à l'envers.
+--- pourquoi
+Quatre commandes, zéro programme à écrire. Tu viens aussi de repérer qui insiste sur la page de connexion.
+--- defi
+Range dans un fichier `suspects.txt` toutes les lignes de `acces.log` qui contiennent `refus`, triées.
+--- fichier /home/eleve/acces.log
+14:02 refus port-22
+13:58 ok accueil
+14:01 refus port-23
+14:05 ok photos
+13:59 refus port-21
+--- solution
+grep refus acces.log | sort > suspects.txt
+--- test Le fichier existe
+existe suspects.txt
+--- test Il contient les refus
+contient suspects.txt port-21
+--- test Les lignes sont triées
+commande sort
+--- indice
+Le `>` se place tout à la fin de la chaîne.
+--- pourquoi
+Un filtre, un tri, un fichier : c'est déjà un petit outil d'analyse que tu peux relancer demain.
+--- question
+Pourquoi écrit-on `sort` avant `uniq -c` ?
+- Pour aller plus vite
++ Parce que uniq ne fusionne que les lignes identiques voisines
+- Parce que uniq refuse les nombres
+> Sans tri, « a b a » donnerait trois groupes au lieu de deux.
+--- question
+Que fait `echo test > notes.txt` si notes.txt contient déjà du texte ?
++ L'ancien contenu est remplacé
+- Le mot est ajouté à la fin
+- La commande est refusée
+> C'est `>>` qui ajoute. Avec `>`, l'ancien contenu est perdu.
+--- question
+Que fait `cat a.txt | grep port | wc -l` ?
+- Il supprime les lignes avec port
++ Il compte les lignes qui contiennent port
+- Il compte les lettres de a.txt
+> Lire, filtrer, compter : chaque étape passe son résultat à la suivante.
+=== s-03 | Ton premier programme en C | c | 35 | c-bases
+--- objectif
+Écrire, compiler et corriger un programme en C, et choisir le type de chaque variable.
+--- cours
+Python est lui-même écrit en **C**. Linux aussi, et une bonne partie de Windows. En C, rien n'est caché : tu décides de la place de chaque valeur en mémoire.
+
+Un **compilateur** traduit tout le programme en instructions pour la machine, avant de le lancer. S'il trouve une faute, rien ne démarre. Ici, c'est un vrai compilateur, Clang, qui travaille dans ton navigateur.
+
+- Chaque instruction finit par `;` et les blocs sont entre `{ }`
+- Chaque variable a un **type** : `int` entier, `double` à virgule, `char` caractère
+- `printf("%d\n", n);` affiche un entier, `%f` un nombre à virgule, `%c` un caractère, `%s` un texte
+- `scanf("%d", &n);` lit un entier. Le `&` veut dire « l'adresse de n », tu verras bientôt pourquoi
+
+Le programme commence toujours par la fonction `main`.
+--- demo
+#include <stdio.h>
+
+int main(void) {
+    int blocs = 12;
+    double prix = 1.5;
+    printf("%d blocs\n", blocs);
+    printf("Total : %.2f\n", blocs * prix);
+    return 0;
+}
+--- exemple
+#include <stdio.h>
+
+int main(void) {
+    for (int i = 3; i > 0; i--) {
+        printf("%d...\n", i);
+    }
+    printf("Décollage !\n");
+    return 0;
+}
+--- guide entrees="6"
+Lis un entier `n`, puis affiche son carré.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    // affiche n multiplié par lui-même
+
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    printf("%d\n", n * n);
+    return 0;
+}
+--- test Le carré de 6 | 6
+36
+--- test Un nombre négatif | -3
+9
+--- indice
+`printf` attend d'abord le modèle entre guillemets, puis la valeur : `printf("%d\n", ...)`.
+--- pourquoi
+Le type `int` occupe 4 octets. Le compilateur le sait à l'avance, et choisit la bonne instruction du processeur.
+--- solo entrees="4"
+Lis un entier `n`, puis affiche un escalier de `n` lignes : une `#` sur la première, deux sur la deuxième, et ainsi de suite.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    for (int i = 1; i <= n; i++) {
+        for (int j = 0; j < i; j++) {
+            printf("#");
+        }
+        printf("\n");
+    }
+    return 0;
+}
+--- test Trois marches | 3
+#
+##
+###
+--- test Une seule | 1
+#
+--- indice
+Il faut deux boucles : une pour les lignes, une autre dedans pour les `#`.
+--- indice
+La boucle intérieure dépend de la ligne : `j < i`.
+--- pourquoi
+`for (départ; condition; pas)` rassemble les trois morceaux d'une boucle sur une ligne. C'est ton `while` de Python, rangé.
+--- defi entrees="10; 4"
+Lis deux entiers et affiche leur division avec deux chiffres après la virgule. Si le second vaut 0, affiche `impossible`.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("%d\n", a / b);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int main(void) {
+    int a, b;
+    scanf("%d %d", &a, &b);
+    if (b == 0) {
+        printf("impossible\n");
+    } else {
+        printf("%.2f\n", (double)a / b);
+    }
+    return 0;
+}
+--- test Dix par quatre | 10; 4
+2.50
+--- test Par zéro | 5; 0
+impossible
+--- indice
+En C, `10 / 4` entre deux entiers donne 2. Il faut transformer l'un des deux en `double`.
+--- pourquoi
+`(double)a` convertit avant de diviser. Sans cela, la partie après la virgule est perdue avant même l'affichage.
+--- question
+Que vaut `7 / 2` en C ?
+- 3.5
++ 3
+- 4
+> Deux entiers donnent un entier : la partie décimale est coupée, sans arrondi.
+--- question
+Quand le compilateur trouve une faute, que se passe-t-il ?
++ Le programme n'est pas lancé du tout
+- Le programme s'arrête à cette ligne
+- La ligne est ignorée
+> En Python, l'erreur arrive en cours de route. En C, le compilateur relit tout avant.
+--- question
+Quel modèle affiche un entier avec printf ?
++ %d
+- %s
+- %i%
+> `%s` attend un texte et `%f` un nombre à virgule. Un mauvais modèle affiche n'importe quoi.
+=== s-04 | Tableaux et textes en C | c | 35 | c-tableaux
+--- objectif
+Parcourir un tableau sans jamais en sortir, et comprendre qu'un texte est un tableau de caractères.
+--- cours
+Un **tableau** C est une rangée de cases collées en mémoire : `int notes[5];`. Les cases vont de 0 à 4. Le C ne vérifie rien : écrire dans `notes[5]` abîme ce qui se trouve après, sans prévenir.
+
+Ce défaut a un nom, le **débordement**. Il est responsable de failles célèbres depuis quarante ans. Ici, le programme est arrêté quand tu sors d'un tableau. Sur une vraie machine, il pourrait continuer comme si de rien n'était.
+
+Un **texte** est un tableau de `char` qui finit par un zéro spécial, `'\0'`. Le mot « feu » occupe donc quatre cases : `f`, `e`, `u`, `\0`.
+
+Une fonction qui reçoit un tableau ne connaît pas sa taille. On la lui donne toujours en plus.
+--- demo
+#include <stdio.h>
+
+int somme(int t[], int taille) {
+    int total = 0;
+    for (int i = 0; i < taille; i++) total += t[i];
+    return total;
+}
+
+int main(void) {
+    int notes[4] = {12, 15, 9, 18};
+    char mot[] = "feu";
+    printf("Somme : %d\n", somme(notes, 4));
+    printf("Le mot occupe %zu octets\n", sizeof mot);
+    return 0;
+}
+--- exemple
+#include <stdio.h>
+
+int main(void) {
+    char mot[] = "phare";
+    for (int i = 0; mot[i] != '\0'; i++) {
+        printf("%d : %c\n", i, mot[i]);
+    }
+    return 0;
+}
+--- guide entrees="3; 8; 2; 5"
+Lis `n`, puis `n` entiers (100 au plus), et affiche le plus grand.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    int n, t[100];
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &t[i]);
+    int max = 0;
+    // parcours le tableau
+
+    printf("%d\n", max);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int main(void) {
+    int n, t[100];
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &t[i]);
+    int max = t[0];
+    for (int i = 1; i < n; i++) {
+        if (t[i] > max) max = t[i];
+    }
+    printf("%d\n", max);
+    return 0;
+}
+--- test Trois valeurs | 3; 8; 2; 5
+8
+--- test Que des négatifs | 2; -9; -4
+-4
+--- indice
+Partir de `max = 0` échoue si tous les nombres sont négatifs. De quelle case peux-tu partir ?
+--- pourquoi
+Partir de la première case marche toujours, car elle fait partie des vraies valeurs.
+--- solo entrees="lumen"
+Lis un mot (99 lettres au plus) avec `scanf("%99s", mot)` et affiche-le à l'envers.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    char mot[100];
+    scanf("%99s", mot);
+
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int main(void) {
+    char mot[100];
+    scanf("%99s", mot);
+    int n = 0;
+    while (mot[n] != '\0') n++;
+    for (int i = n - 1; i >= 0; i--) printf("%c", mot[i]);
+    printf("\n");
+    return 0;
+}
+--- test lumen | lumen
+nemul
+--- test Une lettre | a
+a
+--- indice
+Cherche d'abord la longueur : avance jusqu'au `'\0'`.
+--- indice
+Le dernier caractère est à la position longueur - 1.
+--- pourquoi
+Le 99 de `%99s` laisse une place pour le `\0`. Sans cette limite, un mot trop long déborderait du tableau.
+--- defi entrees="motdepasse"
+Écris `int copier(char dest[], int taille, const char src[])`. Elle copie le texte sans jamais écrire plus de `taille` cases, termine toujours par `\0`, et renvoie 1 si tout est entré, 0 si le texte a été coupé. `main` est fourni.
+--- depart
+#include <stdio.h>
+
+int copier(char dest[], int taille, const char src[]) {
+    int i = 0;
+    while (src[i] != '\0') { dest[i] = src[i]; i++; }
+    dest[i] = '\0';
+    return 1;
+}
+
+int main(void) {
+    char lu[100], petit[6];
+    scanf("%99s", lu);
+    int ok = copier(petit, 6, lu);
+    printf("%s %d\n", petit, ok);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+int copier(char dest[], int taille, const char src[]) {
+    int i = 0;
+    while (src[i] != '\0' && i < taille - 1) { dest[i] = src[i]; i++; }
+    dest[i] = '\0';
+    return src[i] == '\0';
+}
+
+int main(void) {
+    char lu[100], petit[6];
+    scanf("%99s", lu);
+    int ok = copier(petit, 6, lu);
+    printf("%s %d\n", petit, ok);
+    return 0;
+}
+--- test Texte court | feu
+feu 1
+--- test Juste à la limite | phare
+phare 1
+--- test Texte trop long | motdepasse
+motde 0
+--- indice
+Il y a deux raisons de s'arrêter : la fin du texte, ou la dernière case réservée au `\0`.
+--- pourquoi
+Tu viens de réparer la faille la plus connue du C. Toute copie doit connaître la taille de l'arrivée.
+--- question
+Combien de cases faut-il pour ranger le mot « port » ?
+- 4
++ 5
+- 8
+> Quatre lettres et le `\0` final.
+--- question
+`int t[10];` Quelle boucle est correcte ?
+- for (int i = 0; i <= 10; i++)
++ for (int i = 0; i < 10; i++)
+- for (int i = 1; i <= 10; i++)
+> La dernière case est `t[9]`. Avec `<=`, on lit une case de trop.
+--- question
+Pourquoi donner la taille d'un tableau à une fonction C ?
++ Elle ne reçoit que l'adresse du début
+- Pour qu'il soit trié
+- C'est facultatif, elle peut la deviner
+> La fonction sait où il commence, pas où il finit. Sans la taille, elle risque d'en sortir.
+=== s-05 | Les pointeurs | c | 40 | c-pointeurs
+--- objectif
+Utiliser l'adresse d'une variable pour la modifier depuis une fonction.
+--- cours
+Chaque case de la mémoire a un numéro, son **adresse**. Un **pointeur** est une variable qui contient une adresse.
+
+- `&n` : l'adresse de `n`
+- `int *p = &n;` : `p` sait où habite `n`
+- `*p` : la valeur qui habite à cette adresse
+
+Pense à un coffre et à un papier où son emplacement est écrit. Copier le papier ne copie pas le coffre. Mais avec le papier, n'importe qui peut ouvrir le coffre et changer ce qu'il contient.
+
+En C, une fonction reçoit une **copie** de ses arguments. Pour qu'elle modifie l'original, il faut lui donner son adresse. Voilà pourquoi `scanf` veut `&n`.
+
+`NULL` est l'adresse qui ne mène nulle part. On teste toujours avant de suivre un pointeur qui peut l'être.
+--- demo
+#include <stdio.h>
+
+void rate(int n) { n = 100; }
+void reussit(int *p) { *p = 100; }
+
+int main(void) {
+    int n = 1;
+    rate(n);
+    printf("%d\n", n);
+    reussit(&n);
+    printf("%d\n", n);
+    return 0;
+}
+--- exemple
+#include <stdio.h>
+
+int main(void) {
+    int t[3] = {10, 20, 30};
+    int *p = t;
+    printf("%d %d %d\n", *p, *(p + 1), p[2]);
+    return 0;
+}
+--- guide entrees="3; 9"
+Complète `echanger` pour qu'elle échange deux valeurs de `main`.
+--- depart
+#include <stdio.h>
+
+void echanger(int *a, int *b) {
+    // utilise *a et *b
+}
+
+int main(void) {
+    int x, y;
+    scanf("%d %d", &x, &y);
+    echanger(&x, &y);
+    printf("%d %d\n", x, y);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+void echanger(int *a, int *b) {
+    int garde = *a;
+    *a = *b;
+    *b = garde;
+}
+
+int main(void) {
+    int x, y;
+    scanf("%d %d", &x, &y);
+    echanger(&x, &y);
+    printf("%d %d\n", x, y);
+    return 0;
+}
+--- test Échange | 3; 9
+9 3
+--- test Avec un négatif | -1; 0
+0 -1
+--- indice
+Si tu écris `*a = *b;` en premier, l'ancienne valeur de `*a` est perdue. Il faut la garder quelque part.
+--- pourquoi
+La fonction n'a pas reçu 3 et 9, mais deux adresses. Elle travaille directement dans les variables de `main`.
+--- solo entrees="17; 5"
+Écris `void diviser(int a, int b, int *quotient, int *reste)`, qui range les deux résultats aux adresses reçues. `main` les affiche.
+--- depart
+#include <stdio.h>
+
+int main(void) {
+    int a, b, q = 0, r = 0;
+    scanf("%d %d", &a, &b);
+    // appelle diviser ici
+
+    printf("%d %d\n", q, r);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+void diviser(int a, int b, int *quotient, int *reste) {
+    *quotient = a / b;
+    *reste = a % b;
+}
+
+int main(void) {
+    int a, b, q = 0, r = 0;
+    scanf("%d %d", &a, &b);
+    diviser(a, b, &q, &r);
+    printf("%d %d\n", q, r);
+    return 0;
+}
+--- test 17 par 5 | 17; 5
+3 2
+--- test 8 par 4 | 8; 4
+2 0
+--- test La fonction existe
+~void\s+diviser\s*\( ## Écris la fonction diviser avec quatre paramètres.
+--- indice
+Une fonction C ne renvoie qu'une valeur. Avec des adresses, elle peut en remplir autant qu'on veut.
+--- indice
+L'appel ressemble à `diviser(a, b, &q, &r);`.
+--- pourquoi
+C'est la façon habituelle, en C, de rendre plusieurs résultats.
+--- defi entrees="4; 7; -2; 9; -5"
+Écris `const int *chercher(const int *t, int taille, int voulu)`, qui renvoie l'adresse de la première case égale à `voulu`, ou `NULL`. `main` lit `n` et `n` nombres, puis la valeur cherchée, et affiche la position ou `absent`.
+--- depart
+#include <stdio.h>
+
+const int *chercher(const int *t, int taille, int voulu) {
+    return t;
+}
+
+int main(void) {
+    int n, t[50], v;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &t[i]);
+    scanf("%d", &v);
+    const int *p = chercher(t, n, v);
+    printf("%d\n", (int)(p - t));
+    return 0;
+}
+--- solution
+#include <stdio.h>
+
+const int *chercher(const int *t, int taille, int voulu) {
+    for (int i = 0; i < taille; i++) {
+        if (t[i] == voulu) return &t[i];
+    }
+    return NULL;
+}
+
+int main(void) {
+    int n, t[50], v;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) scanf("%d", &t[i]);
+    scanf("%d", &v);
+    const int *p = chercher(t, n, v);
+    if (p == NULL) printf("absent\n");
+    else printf("%d\n", (int)(p - t));
+    return 0;
+}
+--- test Trouvé | 3; 7; -2; 9; -2
+1
+--- test Première apparition | 3; 4; 4; 4; 4
+0
+--- test Absent | 2; 1; 2; 8
+absent
+--- indice
+Que doit faire `main` quand la fonction renvoie `NULL` ?
+--- pourquoi
+Soustraire deux adresses d'un même tableau donne le nombre de cases entre elles. Et tester `NULL` avant d'utiliser un pointeur évite le plantage le plus courant du C.
+--- question
+Après `int n = 5; int *p = &n; *p = 8;`, que vaut n ?
+- 5
++ 8
+- L'adresse de p
+> `*p` désigne la case où habite n. La changer, c'est changer n.
+--- question
+Pourquoi `scanf("%d", &n)` a-t-il besoin du `&` ?
++ Pour savoir où écrire la valeur lue
+- Pour convertir le texte
+- Pour aller plus vite
+> Sans l'adresse, la fonction ne recevrait qu'une copie de n.
+--- question
+Que faut-il faire avant d'utiliser `*p` si p peut valoir NULL ?
+- Le remettre à zéro
++ Tester `p != NULL`
+- Rien
+> Suivre NULL ne mène nulle part : le programme s'arrête net.
+=== s-06 | Réserver et rendre la mémoire | c | 40 | c-memoire
+--- objectif
+Demander de la mémoire avec `malloc`, la rendre avec `free`, sans fuite ni débordement.
+--- cours
+Les variables d'une fonction vivent sur la **pile** et disparaissent à la sortie. Quand la taille n'est connue qu'en cours de route, on demande une place dans le **tas** :
+
+`int *t = malloc(n * sizeof(int));`
+
+`malloc` renvoie une adresse, ou `NULL` s'il n'y a plus de place. Cette mémoire t'appartient jusqu'à ce que tu la rendes : `free(t);`.
+
+Trois fautes à connaître :
+
+- la **fuite** : oublier `free`. Le programme grossit jusqu'à étouffer la machine
+- le **double free** : rendre deux fois la même place
+- l'**usage après libération** : se servir d'une place déjà rendue
+
+Le bac à sable compte tes réservations et te signale les deux premières. Python fait tout cela à ta place, avec un ramasse-miettes.
+--- demo
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n = 5;
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    for (int i = 0; i < n; i++) t[i] = i * i;
+    printf("%d\n", t[4]);
+    free(t);
+    return 0;
+}
+--- exemple
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+char *dupliquer(const char *texte) {
+    char *copie = malloc(strlen(texte) + 1);
+    if (copie != NULL) strcpy(copie, texte);
+    return copie;
+}
+
+int main(void) {
+    char *c = dupliquer("archipel");
+    if (c == NULL) return 1;
+    c[0] = 'A';
+    printf("%s\n", c);
+    free(c);
+    return 0;
+}
+--- guide entrees="4"
+Ce programme marche, mais il fuit. Ajoute ce qui manque.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    int total = 0;
+    for (int i = 0; i < n; i++) { t[i] = i + 1; total += t[i]; }
+    printf("%d\n", total);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    int total = 0;
+    for (int i = 0; i < n; i++) { t[i] = i + 1; total += t[i]; }
+    printf("%d\n", total);
+    free(t);
+    return 0;
+}
+--- test Le bon total | 4
+10
+--- test Aucune fuite | 10
+=fuites
+--- indice
+Chaque `malloc` a un `free` jumeau.
+--- pourquoi
+Un petit programme qui s'arrête rend tout au système. Un serveur, lui, tourne des mois : une fuite de 40 octets par visite finit par le tuer.
+--- solo entrees="3; 5; 6; 7"
+Lis `n`, réserve un tableau de `n` entiers, lis-les, puis affiche-les du dernier au premier, séparés par une espace. Rends la mémoire.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    for (int i = 0; i < n; i++) scanf("%d", &t[i]);
+    for (int i = n - 1; i >= 0; i--) printf("%d ", t[i]);
+    printf("\n");
+    free(t);
+    return 0;
+}
+--- test À l'envers | 3; 5; 6; 7
+7 6 5
+--- test Un seul | 1; 42
+42
+--- test Mémoire demandée puis rendue | 2; 1; 2
+~malloc ## Réserve le tableau avec malloc.
+=fuites
+--- indice
+`malloc` compte en octets : le nombre de cases multiplié par `sizeof(int)`.
+--- pourquoi
+Avec `int t[100]`, il aurait fallu deviner la taille maximale. Avec le tas, tu prends exactement ce qu'il faut.
+--- defi entrees="5; 1; 2; 3; 4; 5"
+Fais une liste qui grandit : commence avec 2 cases, et double la capacité avec `realloc` quand elle est pleine. Lis `n` puis `n` nombres, affiche leur somme et la capacité finale. Aucune fuite.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n, taille = 0, capacite = 2;
+    int *t = malloc(capacite * sizeof(int));
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) {
+        int v;
+        scanf("%d", &v);
+        // agrandir si taille == capacite
+        t[taille++] = v;
+    }
+
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n, taille = 0, capacite = 2;
+    int *t = malloc(capacite * sizeof(int));
+    if (t == NULL) return 1;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) {
+        int v;
+        scanf("%d", &v);
+        if (taille == capacite) {
+            capacite *= 2;
+            int *plus = realloc(t, capacite * sizeof(int));
+            if (plus == NULL) { free(t); return 1; }
+            t = plus;
+        }
+        t[taille++] = v;
+    }
+    int somme = 0;
+    for (int i = 0; i < taille; i++) somme += t[i];
+    printf("%d %d\n", somme, capacite);
+    free(t);
+    return 0;
+}
+--- test Cinq nombres | 5; 1; 2; 3; 4; 5
+15 8
+--- test Sans agrandir | 2; 10; 20
+30 2
+--- test Aucune fuite | 9; 1; 1; 1; 1; 1; 1; 1; 1; 1
+=fuites
+--- indice
+`realloc(t, nouvelle_taille)` renvoie peut-être une autre adresse : il faut garder la nouvelle.
+--- pourquoi
+C'est ainsi que fonctionnent les listes de Python. Doubler plutôt qu'ajouter une case évite de tout recopier à chaque fois.
+--- question
+Qu'est-ce qu'une fuite de mémoire ?
+- Un secret qui s'échappe
++ De la mémoire réservée que personne ne rend
+- Une case lue hors du tableau
+> La place reste occupée jusqu'à la fin du programme, sans servir à rien.
+--- question
+Où vit un tableau créé avec `int t[3];` dans une fonction ?
++ Sur la pile, et il disparaît à la fin de la fonction
+- Dans le tas, et il faut le libérer
+- Sur le disque
+> Seul ce qui vient de `malloc` doit passer par `free`.
+--- question
+Après `free(t)`, peut-on lire `t[0]` ?
+- Oui, une dernière fois
++ Non, cette mémoire n'est plus à nous
+- Oui, elle vaut zéro
+> Elle peut déjà servir à autre chose. C'est l'usage après libération.
+=== s-07 | La liste chaînée | c | 45 | c-listes
+--- objectif
+Construire une structure de données qui relie des blocs éparpillés en mémoire.
+--- cours
+Un tableau est une rangée de cases collées. Insérer au début oblige à tout décaler. Une **liste chaînée** fait autrement : chaque maillon contient une valeur et l'adresse du suivant.
+
+Une `struct` regroupe plusieurs valeurs sous un nom :
+
+`typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;`
+
+Si `m` est un pointeur vers un maillon, `m->valeur` lit son contenu. Le dernier maillon a `suivant` à `NULL`.
+
+Pour ajouter au début : créer un maillon, le relier à l'ancienne tête, puis en faire la nouvelle tête. Dans cet ordre, sinon toute la liste est perdue.
+
+Pour tout libérer, il faut noter l'adresse du suivant **avant** de rendre le maillon.
+--- demo
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+int main(void) {
+    Maillon c = {3, NULL}, b = {2, &c}, a = {1, &b};
+    for (Maillon *m = &a; m != NULL; m = m->suivant) {
+        printf("%d\n", m->valeur);
+    }
+    return 0;
+}
+--- exemple
+#include <stdio.h>
+
+typedef struct { char nom[20]; int niveau; } Joueur;
+
+void promouvoir(Joueur *j) { j->niveau++; }
+
+int main(void) {
+    Joueur j = {"Puce", 4};
+    promouvoir(&j);
+    printf("%s niveau %d\n", j.nom, j.niveau);
+    return 0;
+}
+--- guide entrees="3; 1; 2; 3"
+Complète `ajouter`, qui place une valeur en tête et renvoie la nouvelle tête. Le reste est fourni.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+Maillon *ajouter(Maillon *tete, int valeur) {
+    Maillon *m = malloc(sizeof(Maillon));
+    if (m == NULL) exit(1);
+    m->valeur = valeur;
+    m->suivant = NULL;
+    // relie m au reste de la liste
+    free(m);
+    return tete;
+}
+
+void liberer(Maillon *m) {
+    while (m != NULL) { Maillon *s = m->suivant; free(m); m = s; }
+}
+
+int main(void) {
+    int n, v;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { scanf("%d", &v); liste = ajouter(liste, v); }
+    for (Maillon *m = liste; m != NULL; m = m->suivant) printf("%d ", m->valeur);
+    printf("\n");
+    liberer(liste);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+Maillon *ajouter(Maillon *tete, int valeur) {
+    Maillon *m = malloc(sizeof(Maillon));
+    if (m == NULL) exit(1);
+    m->valeur = valeur;
+    m->suivant = tete;
+    return m;
+}
+
+void liberer(Maillon *m) {
+    while (m != NULL) { Maillon *s = m->suivant; free(m); m = s; }
+}
+
+int main(void) {
+    int n, v;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { scanf("%d", &v); liste = ajouter(liste, v); }
+    for (Maillon *m = liste; m != NULL; m = m->suivant) printf("%d ", m->valeur);
+    printf("\n");
+    liberer(liste);
+    return 0;
+}
+--- test Trois maillons | 3; 1; 2; 3
+3 2 1
+--- test Aucune fuite | 5; 1; 2; 3; 4; 5
+=fuites
+--- indice
+Le suivant du nouveau maillon, c'est l'ancienne tête. Et la nouvelle tête, c'est lui.
+--- pourquoi
+Peu importe la longueur de la liste, l'ajout en tête prend toujours le même temps.
+--- solo entrees="4; 5; 8; 5; 1; 5"
+La liste est déjà construite. Écris `int compter(Maillon *tete, int voulu)`, qui compte les maillons égaux à `voulu`. `main` lit `n`, les `n` nombres, puis la valeur cherchée.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+int compter(Maillon *tete, int voulu) {
+    return 0;
+}
+
+int main(void) {
+    int n, v;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { Maillon *m = malloc(sizeof *m); if (!m) return 1; scanf("%d", &m->valeur); m->suivant = liste; liste = m; }
+    scanf("%d", &v);
+    printf("%d\n", compter(liste, v));
+    while (liste) { Maillon *s = liste->suivant; free(liste); liste = s; }
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+int compter(Maillon *tete, int voulu) {
+    int total = 0;
+    while (tete != NULL) {
+        if (tete->valeur == voulu) total++;
+        tete = tete->suivant;
+    }
+    return total;
+}
+
+int main(void) {
+    int n, v;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { Maillon *m = malloc(sizeof *m); if (!m) return 1; scanf("%d", &m->valeur); m->suivant = liste; liste = m; }
+    scanf("%d", &v);
+    printf("%d\n", compter(liste, v));
+    while (liste) { Maillon *s = liste->suivant; free(liste); liste = s; }
+    return 0;
+}
+--- test Deux fois | 4; 5; 8; 5; 1; 5
+2
+--- test Aucun | 2; 1; 2; 9
+0
+--- test Liste vide | 0; 3
+0
+--- indice
+Avance de maillon en maillon avec `tete = tete->suivant`, jusqu'à `NULL`.
+--- pourquoi
+`tete` est une copie de l'adresse. La faire avancer dans la fonction ne change rien pour `main`.
+--- defi entrees="4; 1; 2; 3; 4"
+Écris `Maillon *retourner(Maillon *tete)`, qui renverse la liste sans créer de maillon, et renvoie la nouvelle tête. `main` construit la liste dans l'ordre inverse de la saisie, donc après ton passage elle doit s'afficher dans l'ordre de la saisie.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+Maillon *retourner(Maillon *tete) {
+    return tete;
+}
+
+int main(void) {
+    int n;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { Maillon *m = malloc(sizeof *m); if (!m) return 1; scanf("%d", &m->valeur); m->suivant = liste; liste = m; }
+    liste = retourner(liste);
+    for (Maillon *m = liste; m; m = m->suivant) printf("%d ", m->valeur);
+    printf("\n");
+    while (liste) { Maillon *s = liste->suivant; free(liste); liste = s; }
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Maillon { int valeur; struct Maillon *suivant; } Maillon;
+
+Maillon *retourner(Maillon *tete) {
+    Maillon *fait = NULL;
+    while (tete != NULL) {
+        Maillon *reste = tete->suivant;
+        tete->suivant = fait;
+        fait = tete;
+        tete = reste;
+    }
+    return fait;
+}
+
+int main(void) {
+    int n;
+    Maillon *liste = NULL;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++) { Maillon *m = malloc(sizeof *m); if (!m) return 1; scanf("%d", &m->valeur); m->suivant = liste; liste = m; }
+    liste = retourner(liste);
+    for (Maillon *m = liste; m; m = m->suivant) printf("%d ", m->valeur);
+    printf("\n");
+    while (liste) { Maillon *s = liste->suivant; free(liste); liste = s; }
+    return 0;
+}
+--- test Quatre maillons | 4; 1; 2; 3; 4
+1 2 3 4
+--- test Rien de perdu | 6; 1; 2; 3; 4; 5; 6
+=fuites
+--- indice
+Garde trois adresses : ce qui est déjà retourné, le maillon en cours, et le reste.
+--- indice
+Dessine trois maillons et leurs flèches sur une feuille, puis change une flèche à la fois.
+--- pourquoi
+Aucune valeur n'a bougé en mémoire. Seules les flèches ont changé de sens.
+--- question
+Que se passe-t-il si on fait `free(m)` avant de lire `m->suivant` ?
+- Rien, l'adresse est encore là
++ On lit une mémoire qui ne nous appartient plus
+- Le compilateur refuse
+> Ça marche parfois, et c'est pire : le bug apparaîtra un autre jour. C'est l'usage après libération.
+--- question
+Quel est l'avantage d'une liste chaînée sur un tableau ?
++ Insérer en tête sans rien décaler
+- Lire la millième valeur plus vite
+- Prendre moins de place
+> Pour atteindre le millième maillon, il faut passer par tous les autres.
+--- question
+À quoi reconnaît-on la fin d'une liste chaînée ?
+- Le maillon vaut 0
++ Le pointeur suivant vaut NULL
+- Le maillon est plus petit
+> C'est la condition d'arrêt de toutes les boucles sur la liste.
+=== s-08 | Du C++ : des objets qui rangent derrière eux | cpp | 40 | cpp
+--- objectif
+Écrire une classe en C++ et utiliser `std::vector` et `std::string` pour ne plus gérer la mémoire à la main.
+--- cours
+Le **C++** garde la vitesse du C et ajoute des outils. Il sert aux moteurs de jeu, aux navigateurs, aux robots.
+
+- `std::cout << valeur << std::endl;` affiche, `std::cin >> variable;` lit
+- `std::string` est un texte qui grandit tout seul
+- `std::vector<int>` est une liste qui grandit toute seule
+- `for (int v : liste)` parcourt, comme en Python
+
+Une **classe** regroupe des données et des fonctions. Ce qui est `private` ne peut être touché que par elle : c'est un contrat, vérifié par le compilateur.
+
+Quand un `vector` disparaît, il rend sa mémoire lui-même. Cette idée, lier la libération à la vie de l'objet, évite la plupart des fuites.
+--- demo
+#include <iostream>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<std::string> sac = {"torche", "corde"};
+    sac.push_back("boussole");
+    for (const std::string &objet : sac) {
+        std::cout << objet << std::endl;
+    }
+    std::cout << sac.size() << " objets" << std::endl;
+}
+--- exemple
+#include <iostream>
+
+class Batterie {
+public:
+    void charger(int n) { niveau += n; if (niveau > 100) niveau = 100; }
+    int lire() const { return niveau; }
+private:
+    int niveau = 0;
+};
+
+int main() {
+    Batterie b;
+    b.charger(70);
+    b.charger(70);
+    std::cout << b.lire() << std::endl;
+}
+--- guide entrees="3; 4; 10; 1"
+Lis `n` puis `n` entiers dans un `std::vector<int>`, et affiche leur somme.
+--- depart
+#include <iostream>
+#include <vector>
+
+int main() {
+    int n;
+    std::cin >> n;
+    std::vector<int> valeurs;
+    // lis n nombres et ajoute-les avec push_back
+
+    int somme = 0;
+    for (int v : valeurs) somme += v;
+    std::cout << somme << std::endl;
+}
+--- solution
+#include <iostream>
+#include <vector>
+
+int main() {
+    int n;
+    std::cin >> n;
+    std::vector<int> valeurs;
+    for (int i = 0; i < n; i++) {
+        int v;
+        std::cin >> v;
+        valeurs.push_back(v);
+    }
+    int somme = 0;
+    for (int v : valeurs) somme += v;
+    std::cout << somme << std::endl;
+}
+--- test Trois nombres | 3; 4; 10; 1
+15
+--- test Aucun | 0
+0
+--- indice
+Il faut une boucle de `n` tours, et une variable pour lire chaque nombre.
+--- pourquoi
+Compare avec la leçon précédente : plus de `malloc`, plus de `realloc`, plus de `free`. Le vecteur s'en occupe.
+--- solo entrees="30; 50"
+Écris une classe `Compte` : `deposer(int)`, `bool retirer(int)` qui refuse si le solde est trop petit ou si le montant n'est pas positif, et `solde()`. Le solde est privé. `main` est fourni.
+--- depart
+#include <iostream>
+
+class Compte {
+public:
+    int solde() const { return 0; }
+};
+
+int main() {
+    int depot, retrait;
+    std::cin >> depot >> retrait;
+    Compte c;
+
+    std::cout << c.solde() << std::endl;
+}
+--- solution
+#include <iostream>
+
+class Compte {
+public:
+    void deposer(int n) { if (n > 0) argent += n; }
+    bool retirer(int n) {
+        if (n <= 0 || n > argent) return false;
+        argent -= n;
+        return true;
+    }
+    int solde() const { return argent; }
+private:
+    int argent = 0;
+};
+
+int main() {
+    int depot, retrait;
+    std::cin >> depot >> retrait;
+    Compte c;
+    c.deposer(depot);
+    std::cout << (c.retirer(retrait) ? "ok" : "refus") << std::endl;
+    std::cout << c.solde() << std::endl;
+}
+--- test Retrait possible | 80; 30
+ok
+50
+--- test Retrait trop grand | 30; 50
+refus
+30
+--- test Montant négatif | 30; -10
+refus
+30
+--- test Le solde est privé
+~private\s*: ## Le solde doit être dans une partie private.
+--- indice
+`main` doit déposer, tenter le retrait, afficher `ok` ou `refus`, puis le solde.
+--- indice
+Retirer -10 reviendrait à ajouter 10. Il faut le refuser aussi.
+--- pourquoi
+Comme `argent` est privé, aucun autre code ne peut mettre un solde impossible. La règle est écrite à un seul endroit.
+--- defi entrees="ile; port; ile; ile; port; tour; fin"
+Lis des mots jusqu'à `fin`, puis affiche chaque mot différent avec son nombre d'apparitions, par ordre alphabétique. `std::map<std::string, int>` range ses clés dans l'ordre.
+--- depart
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> compte;
+    std::string mot;
+
+}
+--- solution
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> compte;
+    std::string mot;
+    while (std::cin >> mot && mot != "fin") {
+        compte[mot]++;
+    }
+    for (const auto &[cle, n] : compte) {
+        std::cout << cle << " " << n << std::endl;
+    }
+}
+--- test Trois mots | ile; port; ile; ile; port; tour; fin
+ile 3
+port 2
+tour 1
+--- test Un seul | a; fin
+a 1
+--- indice
+`compte[mot]++` crée la clé à 0 si elle n'existe pas, puis ajoute 1.
+--- pourquoi
+Une `map` est le dictionnaire du C++. Celle-ci est triée, car elle utilise un arbre à l'intérieur.
+--- question
+Pourquoi n'écrit-on pas `free` pour un `std::vector` ?
++ Il rend sa mémoire tout seul quand il disparaît
+- Il n'utilise pas de mémoire
+- Le C++ a un ramasse-miettes comme Python
+> Son destructeur est appelé à la fin du bloc. Rien n'est laissé au hasard.
+--- question
+À quoi sert `private` ?
+- À chiffrer la donnée
++ À empêcher le reste du code d'y toucher directement
+- À la rendre plus rapide
+> C'est une règle vérifiée à la compilation. Cela ne protège pas contre quelqu'un qui lit la mémoire.
+--- question
+Que renvoie `sac.size()` pour un `std::vector` ?
++ Le nombre d'éléments
+- La taille en octets
+- Le plus grand élément
+> Le vecteur connaît sa taille, contrairement au tableau du C.
+=== s-09 | Java, la langue de Minecraft | java | 40 | java
+--- objectif
+Lire et écrire une classe Java, et utiliser une interface pour traiter des objets différents de la même façon.
+--- cours
+**Java** fait tourner la version d'origine de Minecraft, beaucoup d'applications Android et une foule de serveurs. Les mods de Fabric et de NeoForge s'écrivent en Java.
+
+- Tout le code est dans une **classe**. Le programme démarre dans `public static void main(String[] args)`
+- `System.out.println(x);` affiche
+- `Scanner s = new Scanner(System.in);` lit : `s.nextInt()`, `s.nextLine()`
+- `new Bloc("pierre", 3)` crée un objet, en appelant son **constructeur**
+
+Une **interface** est une promesse : « j'ai ces méthodes ». Un jeu peut alors demander à tous ses blocs ce qui se passe quand on les casse, sans connaître chaque bloc.
+
+Un mod fait exactement cela : il ajoute des classes qui tiennent les promesses du jeu.
+--- demo
+public class Main {
+    static class Bloc {
+        final String nom;
+        int solidite;
+        Bloc(String nom, int solidite) { this.nom = nom; this.solidite = solidite; }
+        boolean frapper() { solidite--; return solidite <= 0; }
+    }
+
+    public static void main(String[] args) {
+        Bloc b = new Bloc("pierre", 3);
+        int coups = 1;
+        while (!b.frapper()) coups++;
+        System.out.println(b.nom + " cassé en " + coups + " coups");
+    }
+}
+--- exemple
+import java.util.*;
+
+public class Main {
+    interface Cassable { String butin(); }
+    record Minerai(String nom, int nombre) implements Cassable {
+        public String butin() { return nombre + " " + nom; }
+    }
+    record Verre() implements Cassable {
+        public String butin() { return "rien"; }
+    }
+
+    public static void main(String[] args) {
+        List<Cassable> blocs = List.of(new Minerai("fer", 2), new Verre());
+        for (Cassable c : blocs) System.out.println(c.butin());
+    }
+}
+--- guide entrees="5"
+Lis un nombre de lingots et affiche combien de blocs complets on peut faire (9 lingots par bloc), puis ce qui reste.
+--- depart
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner s = new Scanner(System.in);
+        int lingots = s.nextInt();
+        // deux lignes : les blocs, puis le reste
+
+    }
+}
+--- solution
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner s = new Scanner(System.in);
+        int lingots = s.nextInt();
+        System.out.println(lingots / 9);
+        System.out.println(lingots % 9);
+    }
+}
+--- test Vingt lingots | 20
+2
+2
+--- test Trop peu | 5
+0
+5
+--- indice
+La division entière donne les blocs, `%` donne le reste.
+--- pourquoi
+Comme en C, `int / int` donne un entier. Les deux langages partagent beaucoup de leur écriture.
+--- solo entrees="3"
+Écris une classe `Coffre` avec `boolean ajouter(String objet)` et `int nombre()`. Un coffre contient **2 objets au plus** : au-delà, `ajouter` renvoie `false`. `main` lit combien d'objets on tente de ranger, puis affiche le nombre rangé et le nombre refusé.
+--- depart
+import java.util.*;
+
+public class Main {
+    static class Coffre {
+        private final List<String> objets = new ArrayList<>();
+
+    }
+
+    public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
+
+    }
+}
+--- solution
+import java.util.*;
+
+public class Main {
+    static class Coffre {
+        private final List<String> objets = new ArrayList<>();
+        boolean ajouter(String objet) {
+            if (objets.size() >= 2) return false;
+            objets.add(objet);
+            return true;
+        }
+        int nombre() { return objets.size(); }
+    }
+
+    public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
+        Coffre c = new Coffre();
+        int refus = 0;
+        for (int i = 0; i < n; i++) {
+            if (!c.ajouter("objet " + i)) refus++;
+        }
+        System.out.println(c.nombre() + " " + refus);
+    }
+}
+--- test Trois objets | 3
+2 1
+--- test Un objet | 1
+1 0
+--- test La classe existe
+~class\s+Coffre
+~boolean\s+ajouter ## Écris la méthode ajouter.
+--- indice
+`objets.size()` donne le nombre d'éléments, `objets.add(x)` ajoute.
+--- pourquoi
+Le reste du programme n'a pas besoin de connaître la limite. Le jour où elle passe à 27, une seule ligne change.
+--- defi entrees="4"
+Le jeu connaît l'interface `Bloc` avec `int points()`. Écris deux classes qui la respectent : `Pierre` vaut 1, `Lumen` vaut 5. Lis `n`, crée une liste de `n` blocs où le premier, le troisième, le cinquième... sont des `Lumen` et les autres des `Pierre`, puis affiche le total.
+--- depart
+import java.util.*;
+
+public class Main {
+    interface Bloc { int points(); }
+
+    public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
+        List<Bloc> monde = new ArrayList<>();
+
+        int total = 0;
+        for (Bloc b : monde) total += b.points();
+        System.out.println(total);
+    }
+}
+--- solution
+import java.util.*;
+
+public class Main {
+    interface Bloc { int points(); }
+    static class Pierre implements Bloc { public int points() { return 1; } }
+    static class Lumen implements Bloc { public int points() { return 5; } }
+
+    public static void main(String[] args) {
+        int n = new Scanner(System.in).nextInt();
+        List<Bloc> monde = new ArrayList<>();
+        for (int i = 0; i < n; i++) monde.add(i % 2 == 0 ? new Lumen() : new Pierre());
+        int total = 0;
+        for (Bloc b : monde) total += b.points();
+        System.out.println(total);
+    }
+}
+--- test Quatre blocs | 4
+12
+--- test Un seul | 1
+5
+--- test L'interface est respectée
+~implements\s+Bloc ## Tes classes doivent annoncer « implements Bloc ».
+--- indice
+Le premier bloc a l'indice 0, un nombre pair.
+--- pourquoi
+La boucle finale n'a pas changé d'une lettre, et elle marche avec des blocs qu'elle ne connaît pas. C'est ce qui permet aux mods d'exister.
+--- question
+Qu'est-ce qu'une interface ?
+- Un écran du jeu
++ Une liste de méthodes qu'une classe promet de fournir
+- Une classe sans nom
+> Le code qui l'utilise ne dépend que de la promesse, pas de la classe exacte.
+--- question
+En Java, comment compare-t-on deux textes ?
+- a == b
++ a.equals(b)
+- a = b
+> `==` demande si c'est le même objet en mémoire. `equals` compare le contenu.
+--- question
+Que fait un constructeur ?
+- Il compile la classe
++ Il prépare un objet au moment de sa création
+- Il supprime un objet
+> Il porte le nom de la classe et s'exécute avec `new`.
+=== s-10 | Qui a le processeur ? | python | 35 | processus
+--- objectif
+Expliquer comment un système partage le processeur, et repérer une course entre deux tâches.
+--- cours
+Ton ordinateur a quelques cœurs, mais des centaines de programmes ouverts. Un programme en cours d'exécution s'appelle un **processus**. Chacun a sa mémoire, séparée des autres.
+
+L'**ordonnanceur** donne à chacun une petite tranche de temps, puis passe au suivant, des centaines de fois par seconde. Tu as l'impression que tout avance en même temps.
+
+La méthode la plus simple est le **tourniquet** : une file, chacun son tour, et celui qui n'a pas fini retourne au bout.
+
+Un processus peut contenir plusieurs **fils** (threads), qui partagent la même mémoire. Danger : si deux fils lisent un compteur à 5, ajoutent 1 et écrivent 6, un ajout a disparu. C'est une **course**. On l'évite avec un **verrou**, qui laisse passer un fil à la fois.
+--- demo
+from collections import deque
+
+file = deque([("jeu", 3), ("musique", 1), ("copie", 2)])
+while file:
+    nom, reste = file.popleft()
+    print("tour de", nom)
+    if reste > 1:
+        file.append((nom, reste - 1))
+    else:
+        print("  fini :", nom)
+--- exemple
+compteur = 5
+lu_par_a = compteur
+lu_par_b = compteur
+compteur = lu_par_a + 1
+compteur = lu_par_b + 1
+print("Attendu 7, obtenu", compteur)
+--- guide
+Complète `tourniquet(taches)`. `taches` est une liste de couples (nom, durée). La fonction renvoie la liste des noms dans l'ordre où ils **terminent**, avec une tranche de 1 par tour.
+--- depart
+from collections import deque
+
+def tourniquet(taches):
+    file, finis = deque(taches), []
+    while file:
+        nom, reste = file.popleft()
+        # une unité de travail, puis fini ou retour au bout
+        finis.append(nom)
+    return finis
+--- solution
+from collections import deque
+
+def tourniquet(taches):
+    file, finis = deque(taches), []
+    while file:
+        nom, reste = file.popleft()
+        if reste > 1:
+            file.append((nom, reste - 1))
+        else:
+            finis.append(nom)
+    return finis
+--- test Trois tâches
+r = tourniquet([("jeu", 3), ("musique", 1), ("copie", 2)])
+assert r == ["musique", "copie", "jeu"], f"Tu renvoies {r}."
+--- test Une seule
+assert tourniquet([("a", 4)]) == ["a"], "Une tâche seule finit quand même."
+--- indice
+Si `reste` est plus grand que 1, la tâche n'a pas fini : elle retourne dans la file avec un de moins.
+--- pourquoi
+La tâche la plus courte finit en premier, sans que personne ne soit bloqué longtemps.
+--- solo
+Écris `attentes(taches, tranche)` : chaque tour donne au plus `tranche` unités. Renvoie un dictionnaire nom : moment où la tâche se termine, le temps partant de 0.
+--- depart
+from collections import deque
+
+def attentes(taches, tranche):
+    pass
+--- solution
+from collections import deque
+
+def attentes(taches, tranche):
+    file, temps, fin = deque(taches), 0, {}
+    while file:
+        nom, reste = file.popleft()
+        travail = min(reste, tranche)
+        temps += travail
+        if reste > travail:
+            file.append((nom, reste - travail))
+        else:
+            fin[nom] = temps
+    return fin
+--- test Tranche de 2
+r = attentes([("a", 5), ("b", 2), ("c", 3)], 2)
+assert r == {"b": 4, "c": 9, "a": 10}, f"Tu renvoies {r}."
+--- test Très grande tranche
+assert attentes([("a", 5), ("b", 2)], 100) == {"a": 5, "b": 7}, "Avec une énorme tranche, chacun finit d'un coup."
+--- indice
+Le temps avance de `min(reste, tranche)`.
+--- pourquoi
+Une petite tranche rend la machine réactive, mais changer de tâche coûte du temps. Une grande tranche fait l'inverse. Tout système cherche un équilibre.
+--- defi
+`simuler(ordre)` rejoue deux fils, `"A"` et `"B"`. Chaque apparition d'un nom exécute **sa prochaine étape** : d'abord lire le compteur, puis écrire la valeur lue + 1. Le compteur part de 0. Renvoie sa valeur finale.
+--- depart
+def simuler(ordre):
+    return 2
+--- solution
+def simuler(ordre):
+    compteur, lu = 0, {}
+    for fil in ordre:
+        if fil in lu:
+            compteur = lu.pop(fil) + 1
+        else:
+            lu[fil] = compteur
+    return compteur
+--- test Chacun son tour
+assert simuler("AABB") == 2, "Sans mélange, les deux ajouts comptent."
+--- test Une course
+assert simuler("ABAB") == 1, "A et B ont lu 0 tous les deux : un ajout disparaît."
+--- test Plus long
+assert simuler("AAABBA") == 2, f"Tu renvoies {simuler('AAABBA')}. Déroule étape par étape sur une feuille."
+--- indice
+Garde pour chaque fil la valeur qu'il a lue, tant qu'il ne l'a pas écrite.
+--- pourquoi
+Le même programme donne 1 ou 2 selon l'ordre. Voilà pourquoi ces bugs sont si durs à attraper : ils n'arrivent pas à chaque fois.
+--- question
+Deux processus peuvent-ils lire la mémoire l'un de l'autre ?
+- Oui, toujours
++ Non, le système les sépare
+- Seulement s'ils ont le même nom
+> C'est une protection de base. Les fils d'un même processus, eux, partagent leur mémoire.
+--- question
+À quoi sert un verrou ?
+- À chiffrer une variable
++ À empêcher deux fils de modifier la même donnée en même temps
+- À accélérer le programme
+> Le second fil attend que le premier ait fini. C'est un peu plus lent, mais juste.
+--- question
+Que fait l'ordonnanceur ?
+- Il range les fichiers
++ Il choisit quel programme utilise le processeur
+- Il ferme les programmes lents
+> Il donne de petites tranches de temps à chacun, des centaines de fois par seconde.
+=== s-11 | Des adresses et des chemins | python | 40 | reseau
+--- objectif
+Comprendre une adresse IP et son réseau, et retrouver le chemin d'un message.
+--- cours
+Une adresse **IPv4** est un nombre de 32 bits, écrit en quatre morceaux de 0 à 255 : `192.168.1.20`. Les adresses `192.168...` et `10...` sont **privées** : elles ne servent qu'à l'intérieur d'une maison ou d'un établissement.
+
+`192.168.1.0/24` désigne un **réseau** : les 24 premiers bits sont communs, les 8 derniers distinguent les machines. Deux machines du même réseau se parlent directement. Sinon, le message passe par la **passerelle**, ta box.
+
+Avant de partir, un nom comme `phare.exemple` est traduit en adresse par le **DNS**. Puis **TCP** découpe le message en morceaux numérotés, et renvoie ceux qui se perdent. Un **port** indique à quel programme livrer : 443 pour le web chiffré, 22 pour l'administration à distance.
+--- demo
+def en_nombre(ip):
+    a, b, c, d = (int(x) for x in ip.split("."))
+    return a * 256**3 + b * 256**2 + c * 256 + d
+
+print(en_nombre("0.0.1.5"))
+print(format(en_nombre("192.168.1.20"), "032b"))
+--- exemple
+import ipaddress
+
+maison = ipaddress.ip_network("192.168.1.0/24")
+for ip in ("192.168.1.20", "10.0.0.7"):
+    print(ip, ipaddress.ip_address(ip) in maison)
+print(maison.num_addresses, "adresses")
+--- guide
+Complète `valide(ip)` : vrai si le texte contient exactement quatre nombres entre 0 et 255 séparés par des points.
+--- depart
+def valide(ip):
+    morceaux = ip.split(".")
+    return len(morceaux) == 4
+--- solution
+def valide(ip):
+    morceaux = ip.split(".")
+    return len(morceaux) == 4 and all(m.isdigit() and int(m) <= 255 for m in morceaux)
+--- test Adresses correctes
+assert valide("192.168.1.20") and valide("0.0.0.0"), "Ces adresses sont valides."
+--- test Adresses fausses
+for ip in ("256.1.1.1", "1.2.3", "a.b.c.d", "1.2.3.4.5", "1..2.3"):
+    assert not valide(ip), f"{ip} n'est pas une adresse."
+--- indice
+`"12".isdigit()` dit si un texte ne contient que des chiffres.
+--- pourquoi
+On teste `isdigit` avant `int` : grâce à `and`, la conversion n'est jamais tentée sur du texte.
+--- solo
+Écris `meme_reseau(a, b, bits)` : vrai si les `bits` premiers bits des deux adresses sont identiques. N'utilise pas le module `ipaddress`.
+--- depart
+def meme_reseau(a, b, bits):
+    pass
+--- solution
+def meme_reseau(a, b, bits):
+    def en_bits(ip):
+        return "".join(format(int(x), "08b") for x in ip.split("."))
+    return en_bits(a)[:bits] == en_bits(b)[:bits]
+--- test Même réseau /24
+assert meme_reseau("192.168.1.20", "192.168.1.99", 24) is True
+--- test Réseaux différents
+assert meme_reseau("192.168.1.20", "192.168.2.20", 24) is False
+--- test Une coupure au milieu
+assert meme_reseau("10.0.0.130", "10.0.0.200", 25) is True and meme_reseau("10.0.0.100", "10.0.0.200", 25) is False, "Un /25 coupe le dernier morceau en deux."
+--- indice
+`format(n, "08b")` écrit un nombre sur 8 bits. Colle les quatre morceaux, puis compare le début.
+--- pourquoi
+Ta box fait ce calcul pour chaque message : même réseau, elle livre. Autre réseau, elle transmet.
+--- defi
+`chemin(liens, depart, arrivee)` renvoie le trajet le plus court entre deux machines, sous forme de liste, ou `[]`. `liens` associe chaque machine à ses voisines.
+--- depart
+def chemin(liens, depart, arrivee):
+    return [depart, arrivee]
+--- solution
+from collections import deque
+
+def chemin(liens, depart, arrivee):
+    file, vus = deque([[depart]]), {depart}
+    while file:
+        trajet = file.popleft()
+        if trajet[-1] == arrivee:
+            return trajet
+        for voisin in liens.get(trajet[-1], []):
+            if voisin not in vus:
+                vus.add(voisin)
+                file.append(trajet + [voisin])
+    return []
+--- test Le plus court
+r = {"pc": ["box"], "box": ["pc", "nord", "sud"], "nord": ["box", "est"], "est": ["nord", "phare"], "sud": ["box", "phare"], "phare": ["sud", "est"]}
+assert chemin(r, "pc", "phare") == ["pc", "box", "sud", "phare"], f"Tu renvoies {chemin(r, 'pc', 'phare')}."
+--- test Aucun chemin
+assert chemin({"a": ["b"], "b": ["a"], "c": []}, "a", "c") == [], "Quand rien ne relie les machines, renvoie une liste vide."
+--- test Sur place
+assert chemin({"a": []}, "a", "a") == ["a"], "Le trajet vers soi-même tient en une étape."
+--- indice
+Explore par cercles : d'abord les voisines, puis les voisines des voisines. Une file fait cela.
+--- indice
+Note les machines déjà vues, sinon tu tourneras en rond.
+--- pourquoi
+Ce parcours en largeur trouve toujours le chemin le plus court en nombre d'étapes. Les vrais routeurs ajoutent le coût de chaque lien.
+--- question
+À quoi sert le DNS ?
+- À chiffrer les pages
++ À traduire un nom en adresse IP
+- À accélérer le Wi-Fi
+> Il ne garantit pas que le site est honnête. Il dit seulement où il habite.
+--- question
+Que fait TCP quand un morceau se perd ?
+- Il recommence tout depuis le début
++ Il renvoie le morceau manquant
+- Il l'ignore
+> Chaque morceau est numéroté, et l'arrivée confirme ce qu'elle a reçu.
+--- question
+Quelle adresse est privée ?
++ 192.168.1.20
+- 8.8.8.8
+- 256.1.1.1
+> Les réseaux 10 et 192.168 ne circulent pas sur internet. Et 256 dépasse le maximum d'un octet.

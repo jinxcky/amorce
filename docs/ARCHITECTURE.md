@@ -6,7 +6,9 @@
 | Exécution Python | Pyodide dans un travailleur isolé | Serveur d'exécution : coût, et risque d'exécuter du code inconnu |
 | Éditeur | CodeMirror 6 | Monaco : lourd, mal adapté aux tablettes |
 | Comptes et données | Supabase, PostgreSQL à Paris, règles par ligne | Serveur maison : maintenance et sauvegardes à gérer |
-| Hébergement | GitHub Pages et Actions | Netlify, Vercel : crédits ou limites, sans gain ici |
+| Exécution C, C++, Java | Clang et TeaVM en WebAssembly, chargés à la demande dans le bac à sable | Serveur de compilation : coût et risque |
+| Mentor IA | Cloudflare Workers AI, `serveur/index.ts` | Clé d'un fournisseur payant : budget à surveiller |
+| Hébergement | Cloudflare Workers, `npm run publier` | GitHub Pages reste possible en secours, sans assistant IA ni en-têtes de sécurité |
 
 ## Trajet d'une donnée
 
@@ -25,10 +27,11 @@ La base est la source de vérité. Le stockage du navigateur sert de copie de tr
 
 ## Mettre à jour
 
-Un envoi sur `main` lance les tests, construit et publie. Si un test échoue, la version en ligne reste en place. Pour revenir en arrière : `git revert`, puis envoi.
+`npm run publier` construit, publie sur Cloudflare et vérifie la page servie. Un envoi sur `main` lance les tests et met à jour la copie GitHub Pages. Pour revenir en arrière : `npx wrangler rollback`.
 
 ## Limites connues
 
-- C, C++, Java et TypeScript ne s'exécutent pas encore.
-- Le mentor suit des règles écrites. Ce n'est pas une IA générative.
-- GitHub Pages ne permet pas d'en-têtes de sécurité : la politique est dans la page, et le refus d'affichage dans un cadre est fait en JavaScript.
+- TypeScript ne s'exécute pas encore.
+- Premier lancement d'un langage compilé : 27 Mo pour C et C++, 5 Mo pour Java.
+- Le laboratoire PHP-CGI est un modèle écrit en Python qui reproduit la transmission des options. Ce n'est pas un serveur PHP.
+- Ohm et les autres personnages suivent des règles écrites. Seul l'assistant facultatif est une IA.

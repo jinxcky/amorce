@@ -1,5 +1,6 @@
 // Analyse pédagogique. Indépendante de l'expérience de jeu, calculée uniquement à partir de faits enregistrés.
 import { DEFIS, EPREUVES, LECONS, MISSIONS, PROJETS } from "../contenu";
+import { CODE_DOSSIERS, CORRECTIFS, DOSSIERS } from "../contenu/archives";
 import { COMPETENCES, DOMAINES, domaineDe, type Competence, type Domaine } from "../contenu/competences";
 import { CHAPITRES, ROBOTS } from "../contenu/monde";
 import type { Activite, Reglages } from "./etat";
@@ -17,7 +18,7 @@ export interface Maitrise { c: Competence; niveau: number; criteres: Critere[]; 
 export function maitrise(c: Carnet, k: Competence, r: Reglages = {}, maintenant = Date.now()): Maitrise {
   const l = k.lecon && LECONS.find((x) => x.id === k.lecon), questions = l ? l.questions.map((q) => c["rv:" + q.id]) : [], toutes = [...k.exos, ...k.ailleurs, ...k.inedits];
   const reussi = k.exos.some((x) => fait(c, x)), seul = k.exos.some((x) => sansAide(c, x)), quiz = l ? fait(c, "qz:" + k.lecon) : reussi;
-  const parle = l ? [`ex:${l.id}-solo`, `ex:${l.id}-defi`, `ex:${l.id}-guide`] : toutes, ecrit = parle.filter((x) => String(c[x]?.explication ?? "").trim().length >= 40), explique = ecrit.some((x) => r.explications?.[x] !== false), relu = ecrit.some((x) => r.explications?.[x]);
+  const parle = l ? [`ex:${l.id}-solo`, `ex:${l.id}-defi`, `ex:${l.id}-guide`] : toutes, ecrit = parle.filter((x) => String(c[x]?.explication ?? "").trim().length >= 40 || (x.startsWith("ra:") && fait(c, x))), explique = ecrit.some((x) => r.explications?.[x] !== false), relu = ecrit.some((x) => r.explications?.[x]);
   const ailleurs = k.ailleurs.some((x) => fait(c, x) && !c[x].vues), inedit = k.inedits.some((x) => sansAide(c, x)) || (!!l && sansAide(c, `ex:${l.id}-defi`));
   const dates = toutes.filter((x) => fait(c, x)).map((x) => Date.parse(c[x].fait!)), stable = l ? questions.filter((q) => Number(q?.boite ?? 0) >= 2).length >= Math.min(2, l.questions.length) : dates.length > 1 && Math.max(...dates) - Math.min(...dates) > 3 * JOUR;
   const essaye = toutes.slice(0, k.exos.length).some((x) => c[x]) || (!!l && ["guide", "defi"].some((x) => c[`ex:${l.id}-${x}`])), vu = essaye || !!c["qz:" + k.id] || !!c["pos:" + k.lecon];
@@ -49,11 +50,13 @@ export function titreDe(cle: string): string {
   if (t === "ms") return MISSIONS.find((x) => x.id === id)?.titre ?? id;
   if (t === "lab") return "Simulation : " + id.replaceAll("-", " ");
   if (t === "at") return "Création libre";
+  if (t === "ar" || t === "ra") { const d = DOSSIERS.find((x) => x.id === id), etape = cle.split(":")[2]; return d ? (t === "ra" ? "Rapport : " : "Dossier ") + d.nom + (etape ? ", " + (d.etapes.find((x) => x.id === etape)?.titre ?? (etape === "trier" ? "tri des faits" : "question")) : "") : CODE_DOSSIERS.find((x) => x.id === id)?.titre ?? id; }
+  if (t === "co") return CORRECTIFS.find((x) => x.id === id)?.titre ?? id;
   const e = [...DEFIS, ...EPREUVES, ...PROJETS].find((x) => x.id === id); if (e) return e.titre;
   const m = /^(\w-\d\d)(?:-(guide|solo|defi))?/.exec(id), l = LECONS.find((x) => x.id === m?.[1]);
   return l ? l.titre + (m![2] ? { guide: ", exercice guidé", solo: ", en autonomie", defi: ", mini-défi" }[m![2]] : "") : id;
 }
-export const genreDe = (cle: string) => { const [t, id = ""] = cle.split(":"); return t === "pj" || t === "at" ? "Projets" : t === "lab" ? "Simulations" : t === "ms" ? "Missions du Phare" : t === "rb" ? "Parcours de Puce" : t === "ep" ? "Boss" : id.startsWith("ctf") ? "Défis" : "Leçons"; };
+export const genreDe = (cle: string) => { const [t, id = ""] = cle.split(":"); return t === "pj" || t === "at" ? "Projets" : t === "lab" ? "Simulations" : t === "ms" ? "Missions du Phare" : t === "ar" || t === "ra" ? "Dossiers d'incident" : t === "co" ? "Correctifs" : t === "rb" ? "Parcours de Puce" : t === "ep" ? "Boss" : id.startsWith("ctf") ? "Défis" : "Leçons"; };
 
 export interface Bilan {
   essais: number; reussis: number; exercices: number; sansIndice: number; corriges: number; aCorriger: number; mediane: number; tempsMedian: number; erreurs: [string, number][]; durs: { cle: string; n: number; ok: boolean }[]; guides: number; seuls: number; parGenre: [string, number][]; questions: number; justes: number;
@@ -73,7 +76,7 @@ export function analyserExercices(a: Activite[]): Bilan {
   const q = a.filter((x) => x.type === "question"), part = ([x, y]: number[]) => (y ? x / y : -1);
   return { essais: es.length, reussis: resolus, exercices: par.size, sansIndice, corriges, aCorriger, mediane: mediane(nb), tempsMedian: mediane(temps.filter(Boolean)), erreurs: Object.entries(err).sort((x, y) => y[1] - x[1]).slice(0, 6), durs: durs.sort((x, y) => y.n - x.n).slice(0, 6), guides: part(premier.guide), seuls: part(premier.solo), parGenre: Object.entries(genre).sort((x, y) => y[1] - x[1]), questions: q.length, justes: q.filter((x) => x.donnees.ok).length };
 }
-export const inacheves = (c: Carnet) => Object.entries(c).filter(([k, v]) => /^(ex|pj|rb|ms|ep):/.test(k) && !k.endsWith(":attaque") && !v.fait && (Number(v.essais ?? 0) > 0 || v.code)).sort((a, b) => b[1].m - a[1].m).map(([k, v]) => ({ cle: k, le: v.m, essais: Number(v.essais ?? 0) }));
+export const inacheves = (c: Carnet) => Object.entries(c).filter(([k, v]) => /^(ex|pj|rb|ms|ep|co):/.test(k) && !/:(attaque|lu)$/.test(k) && !v.fait && (Number(v.essais ?? 0) > 0 || v.code)).sort((a, b) => b[1].m - a[1].m).map(([k, v]) => ({ cle: k, le: v.m, essais: Number(v.essais ?? 0) }));
 
 /** Erreurs traduites : le nom technique ne dit rien à un parent. */
 export const NOM_ERREUR: Record<string, string> = { SyntaxError: "Faute d'écriture du code", IndentationError: "Décalage des lignes", NameError: "Nom inconnu ou mal orthographié", TypeError: "Mélange de types, texte et nombre", ValueError: "Valeur impossible à convertir", IndexError: "Position hors de la liste", KeyError: "Clé absente du dictionnaire", ZeroDivisionError: "Division par zéro", TempsDépassé: "Boucle sans fin", AttributeError: "Fonction qui n'existe pas sur cet objet", RecursionError: "Fonction qui s'appelle sans fin", ReferenceError: "Nom inconnu en JavaScript", SQL: "Requête mal écrite", Résultat: "Programme correct, résultat différent de la consigne" };

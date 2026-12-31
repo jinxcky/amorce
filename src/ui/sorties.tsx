@@ -39,6 +39,8 @@ export function Sortie({ r, entrees, saisir }: { r: Execution | null; entrees?: 
     {r.colonnes ? !r.erreur && (r.vide ? <p className="note">Requête exécutée. Elle ne renvoie pas de tableau.</p> : <Tableau colonnes={r.colonnes} lignes={r.lignes!} />)
       : (r.sortie || (!r.erreur && !r.dessin?.length) || r.attend) && <pre className="console" aria-live="polite">{r.sortie || (r.attend ? "" : "Le programme est allé au bout, sans rien afficher.")}</pre>}
     {r.attend && saisir && <form className="saisie" onSubmit={(e) => { e.preventDefault(); saisir(t); setT(""); }}><input ref={champ} value={t} onChange={(e) => setT(e.target.value)} aria-label="Ta réponse au programme" placeholder="Ta réponse" autoComplete="off" /><button className="bouton">Entrer</button></form>}
+    {!!r.alertes?.length && <div className="note"><strong>Le compilateur a un doute</strong><ul>{r.alertes.slice(0, 5).map((a, i) => <li key={i}>Ligne {a.ligne} : <span lang="en">{a.message}</span></li>)}</ul></div>}
+    {r.fuites && !r.erreur && !r.attend && <p className="note"><strong>Fuite de mémoire.</strong> {r.fuites[0]} réservation{r.fuites[0] > 1 ? "s" : ""} sans <code>free</code>, soit {r.fuites[1]} octets perdus.</p>}
     {r.erreur && <Erreur s={r.erreur} />}
   </div>;
 }

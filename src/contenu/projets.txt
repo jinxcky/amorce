@@ -591,3 +591,601 @@ EXEMPLES.extend([(1, 1, "slime"), (1, 2, "slime"), (2, 1, "slime")])
 r = deviner(1, 1)
 del EXEMPLES[-3:]
 assert r == "slime", "Avec de nouveaux exemples dans la liste, il doit reconnaître la nouvelle créature."
+=== petit-shell | Le petit interpréteur | c | niveau=3 competences="c, textes, tableaux" suite="Ajoute une commande « repeter 3 bonjour », puis un historique des dernières lignes."
+--- consigne entrees="dire bonjour; compter archipel; additionner 4 5; quitter"
+Fabrique ton propre terminal, en C. Il lit une ligne à la fois et obéit.
+
+Cahier des charges :
+- `dire texte` affiche le texte, espaces compris.
+- `compter mot` affiche son nombre de lettres.
+- `additionner a b` affiche la somme de deux entiers.
+- `quitter` arrête le programme. La fin de la saisie aussi.
+- Toute autre commande affiche `commande inconnue : ` suivi de son nom.
+- Une ligne vide ne fait rien.
+--- depart
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char ligne[200];
+    while (fgets(ligne, sizeof ligne, stdin) != NULL) {
+        ligne[strcspn(ligne, "\n")] = '\0';
+
+    }
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char ligne[200];
+    while (fgets(ligne, sizeof ligne, stdin) != NULL) {
+        ligne[strcspn(ligne, "\n")] = '\0';
+        if (ligne[0] == '\0') continue;
+        char nom[200];
+        int a, b;
+        size_t n = strcspn(ligne, " ");
+        memcpy(nom, ligne, n);
+        nom[n] = '\0';
+        const char *reste = ligne[n] == ' ' ? ligne + n + 1 : "";
+        if (strcmp(nom, "dire") == 0) printf("%s\n", reste);
+        else if (strcmp(nom, "compter") == 0) printf("%d\n", (int)strlen(reste));
+        else if (strcmp(nom, "additionner") == 0 && sscanf(reste, "%d %d", &a, &b) == 2) printf("%d\n", a + b);
+        else if (strcmp(nom, "quitter") == 0) break;
+        else printf("commande inconnue : %s\n", nom);
+    }
+    return 0;
+}
+--- test Dire | dire bonjour à tous
+bonjour à tous
+--- test Compter | compter archipel
+8
+--- test Additionner | additionner 4 -9
+-5
+--- test Quitter | dire a; quitter; dire b
+a
+--- test Commande inconnue | danser vite
+commande inconnue : danser
+--- test Ligne vide | ; dire ok
+ok
+=== resolveur | L'annuaire de l'archipel | python | niveau=3 competences="réseau, dictionnaires, algorithmes" suite="Ajoute les alias : un nom qui renvoie vers un autre nom, sans tourner en rond."
+--- consigne
+Construis un DNS en miniature, avec sa mémoire.
+
+Écris une classe `Annuaire(zones)`. `zones` associe un nom à un couple `(adresse, duree)`.
+
+Cahier des charges :
+- `chercher(nom, instant)` renvoie l'adresse, ou `None`.
+- Le nom est comparé sans tenir compte des majuscules.
+- Une réponse est gardée en mémoire pendant `duree` secondes : tant qu'elle est valable, on ne consulte pas `zones`.
+- `consultations` compte les fois où `zones` a été consulté. Un nom absent compte aussi, et n'est pas gardé.
+--- depart
+class Annuaire:
+    def __init__(self, zones):
+        self.zones = zones
+        self.consultations = 0
+--- solution
+class Annuaire:
+    def __init__(self, zones):
+        self.zones = zones
+        self.consultations = 0
+        self.memoire = {}
+
+    def chercher(self, nom, instant):
+        nom = nom.lower()
+        if nom in self.memoire and instant < self.memoire[nom][1]:
+            return self.memoire[nom][0]
+        self.consultations += 1
+        if nom not in self.zones:
+            return None
+        adresse, duree = self.zones[nom]
+        self.memoire[nom] = (adresse, instant + duree)
+        return adresse
+--- test Une adresse
+a = Annuaire({"phare.exemple": ("10.0.0.4", 60)})
+assert a.chercher("Phare.Exemple", 0) == "10.0.0.4" and a.chercher("rien.exemple", 0) is None
+--- test La mémoire évite une consultation
+a = Annuaire({"phare.exemple": ("10.0.0.4", 60)})
+a.chercher("phare.exemple", 0); a.chercher("PHARE.exemple", 59)
+assert a.consultations == 1, f"{a.consultations} consultations. La réponse est encore valable à 59 secondes."
+--- test La réponse périme
+z = {"phare.exemple": ("10.0.0.4", 60)}
+a = Annuaire(z); a.chercher("phare.exemple", 0); z["phare.exemple"] = ("10.0.0.9", 60)
+assert a.chercher("phare.exemple", 30) == "10.0.0.4" and a.chercher("phare.exemple", 60) == "10.0.0.9"
+--- test Un nom absent n'est pas gardé
+a = Annuaire({}); a.chercher("x", 0); a.chercher("x", 1)
+assert a.consultations == 2
+=== mod-lumen | Le moteur de mods | java | niveau=3 competences="java, interfaces, objets" suite="Ouvre la documentation de Fabric avec un parent : tu y reconnaîtras les événements et l'enregistrement des blocs."
+--- consigne entrees="casser pierre; casser lumen; poser lumen; casser lumen; bilan"
+Les vrais mods Minecraft ajoutent des blocs et réagissent à des événements. Fabrique un moteur qui fonctionne pareil.
+
+Cahier des charges :
+- Une interface `Bloc` avec au moins le butin et son nombre de points.
+- Trois blocs : `pierre` (1 point, donne `gravier`), `lumen` (5 points, donne `éclat`), `verre` (0 point, ne donne rien : affiche `rien`).
+- `casser nom` affiche le butin et ajoute les points.
+- `poser nom` affiche `posé : nom` et retire 1 point, sans descendre sous 0.
+- Un bloc inconnu affiche `bloc inconnu : nom`.
+- `bilan` affiche `points : n`.
+- Les blocs sont enregistrés dans une `Map`, pas dans une suite de `if`.
+--- depart
+import java.util.*;
+
+public class Main {
+    interface Bloc { String butin(); int points(); }
+
+    public static void main(String[] args) {
+        Scanner s = new Scanner(System.in);
+        while (s.hasNextLine()) {
+            String[] mots = s.nextLine().split(" ");
+
+        }
+    }
+}
+--- solution
+import java.util.*;
+
+public class Main {
+    interface Bloc { String butin(); int points(); }
+    record Simple(String butin, int points) implements Bloc { }
+
+    public static void main(String[] args) {
+        Map<String, Bloc> blocs = new HashMap<>();
+        blocs.put("pierre", new Simple("gravier", 1));
+        blocs.put("lumen", new Simple("éclat", 5));
+        blocs.put("verre", new Simple("rien", 0));
+        int points = 0;
+        Scanner s = new Scanner(System.in);
+        while (s.hasNextLine()) {
+            String[] mots = s.nextLine().split(" ");
+            if (mots[0].equals("bilan")) { System.out.println("points : " + points); continue; }
+            if (mots.length < 2) continue;
+            Bloc b = blocs.get(mots[1]);
+            if (b == null) System.out.println("bloc inconnu : " + mots[1]);
+            else if (mots[0].equals("casser")) { System.out.println(b.butin()); points += b.points(); }
+            else if (mots[0].equals("poser")) { System.out.println("posé : " + mots[1]); points = Math.max(0, points - 1); }
+        }
+    }
+}
+--- test Casser et compter | casser pierre; casser lumen; bilan
+gravier
+éclat
+points : 6
+--- test Poser | poser lumen; bilan
+posé : lumen
+points : 0
+--- test Bloc inconnu | casser nuage; casser verre
+bloc inconnu : nuage
+rien
+--- test Une interface et une Map
+~implements\s+Bloc ## Tes blocs doivent respecter l'interface Bloc.
+~Map\s*< ## Range tes blocs dans une Map.
+=== coffre-secrets | Le coffre qui s'ouvre avec une phrase | python | niveau=4 competences="chiffrement, empreintes, objets" suite="Lis la documentation de la bibliothèque cryptography : quelle partie de ton coffre remplacerait-elle ?"
+--- consigne
+Un gestionnaire de mots de passe **pour apprendre**. Il montre la mécanique des vrais, mais n'y range jamais tes vrais mots de passe.
+
+Écris une classe `Coffre(phrase, sel)` :
+
+Cahier des charges :
+- `ranger(nom, secret)` et `sortir(nom)`, qui renvoie le secret.
+- `exporter()` renvoie un texte où ni les noms ni les secrets n'apparaissent en clair.
+- `Coffre.ouvrir(phrase, texte)` recrée le coffre. Une mauvaise phrase, ou un texte modifié, lève une `ValueError`.
+- La clé vient de `hashlib.pbkdf2_hmac`, et l'intégrité d'un HMAC.
+- Deux exports du même coffre donnent deux textes différents, grâce à un nonce tiré avec `secrets`.
+--- depart
+import hashlib, hmac, json, secrets
+
+class Coffre:
+    def __init__(self, phrase, sel):
+        self.donnees = {}
+--- solution
+import hashlib, hmac, json, secrets
+
+def cles(phrase, sel):
+    k = hashlib.pbkdf2_hmac("sha256", phrase.encode(), bytes.fromhex(sel), 200, 64)
+    return k[:32], k[32:]
+
+def melanger(cle, nonce, donnees):
+    flux, i = b"", 0
+    while len(flux) < len(donnees):
+        flux += hmac.new(cle, nonce + i.to_bytes(4, "big"), "sha256").digest()
+        i += 1
+    return bytes(a ^ b for a, b in zip(donnees, flux))
+
+class Coffre:
+    def __init__(self, phrase, sel):
+        self.phrase, self.sel, self.donnees = phrase, sel.encode().hex(), {}
+
+    def ranger(self, nom, secret):
+        self.donnees[nom] = secret
+
+    def sortir(self, nom):
+        return self.donnees[nom]
+
+    def exporter(self):
+        chiffre, controle = cles(self.phrase, self.sel)
+        nonce = secrets.token_bytes(16)
+        corps = melanger(chiffre, nonce, json.dumps(self.donnees).encode())
+        debut = f"{self.sel}.{nonce.hex()}.{corps.hex()}"
+        return debut + "." + hmac.new(controle, debut.encode(), "sha256").hexdigest()
+
+    @classmethod
+    def ouvrir(cls, phrase, texte):
+        try:
+            sel, nonce, corps, sceau = texte.split(".")
+            chiffre, controle = cles(phrase, sel)
+            attendu = hmac.new(controle, f"{sel}.{nonce}.{corps}".encode(), "sha256").hexdigest()
+            if not hmac.compare_digest(sceau.encode(), attendu.encode()):
+                raise ValueError("phrase fausse ou coffre modifié")
+            c = cls(phrase, bytes.fromhex(sel).decode())
+            c.donnees = json.loads(melanger(chiffre, bytes.fromhex(nonce), bytes.fromhex(corps)))
+            return c
+        except (TypeError, KeyError) as e:
+            raise ValueError("coffre illisible") from e
+--- test Ranger, exporter, rouvrir
+c = Coffre("une phrase longue", "sel-1"); c.ranger("jeu", "tortue-42"); c.ranger("île", "é")
+d = Coffre.ouvrir("une phrase longue", c.exporter())
+assert d.sortir("jeu") == "tortue-42" and d.sortir("île") == "é"
+--- test Rien en clair
+c = Coffre("une phrase longue", "sel-1"); c.ranger("jeu", "tortue-42"); t = c.exporter()
+assert "tortue" not in t and "jeu" not in t and "phrase" not in t
+--- test Mauvaise phrase
+c = Coffre("a", "sel-1"); c.ranger("jeu", "x")
+try: Coffre.ouvrir("b", c.exporter())
+except ValueError: pass
+else: raise AssertionError("Une mauvaise phrase doit lever une ValueError.")
+--- test Texte modifié
+c = Coffre("a", "sel-1"); c.ranger("jeu", "x"); t = c.exporter(); m = len(t) // 2
+for faux in (t[:m] + ("0" if t[m] != "0" else "1") + t[m + 1:], t[:-1], "n'importe quoi"):
+    try: Coffre.ouvrir("a", faux)
+    except ValueError: pass
+    else: raise AssertionError("Un coffre modifié doit être refusé.")
+--- test Deux exports différents
+c = Coffre("a", "sel-1"); c.ranger("jeu", "x")
+assert c.exporter() != c.exporter(), "Il faut un nonce neuf à chaque export."
+=== tour-de-garde | La tour de garde | python | niveau=4 competences="journaux, dictionnaires, détection" suite="Donne-lui les journaux du laboratoire d'intrusions et règle les seuils : combien de fausses alertes restent ?"
+--- consigne
+Un tableau de bord de surveillance, en texte.
+
+Écris `bilan(journal)`. `journal` est un texte. Chaque ligne ressemble à `09:14:07 10.0.0.9 connexion refus nour`.
+
+Cahier des charges, une ligne par information, dans cet ordre :
+- `lignes : n, illisibles : m`, où `n` compte les lignes lisibles et `m` les autres, sans les lignes vides.
+- `refus : r sur c`, où `c` compte les actions `connexion`.
+- `heure la plus chargée : 09`, l'heure qui a le plus de lignes. En cas d'égalité, la plus petite. Rien si aucune ligne n'est lisible.
+- Puis, pour chaque adresse qui a au moins 3 refus de connexion, `ALERTE ip : k refus`, du plus grand nombre au plus petit, puis par ordre alphabétique.
+
+La fonction renvoie le texte entier.
+--- depart
+def bilan(journal):
+    return ""
+--- solution
+import re
+from collections import Counter
+
+def bilan(journal):
+    lues, mauvaises = [], 0
+    for ligne in journal.split("\n"):
+        if not ligne.strip():
+            continue
+        m = re.fullmatch(r"(\d\d):\d\d:\d\d (\S+) (\S+) (ok|refus) (\S+)", ligne.strip())
+        if m:
+            lues.append(m.groups())
+        else:
+            mauvaises += 1
+    connexions = [l for l in lues if l[2] == "connexion"]
+    refus = Counter(l[1] for l in connexions if l[3] == "refus")
+    r = [f"lignes : {len(lues)}, illisibles : {mauvaises}", f"refus : {sum(refus.values())} sur {len(connexions)}"]
+    if lues:
+        heures = Counter(l[0] for l in lues)
+        r.append("heure la plus chargée : " + min(heures, key=lambda h: (-heures[h], h)))
+    for ip, k in sorted(refus.items(), key=lambda x: (-x[1], x[0])):
+        if k >= 3:
+            r.append(f"ALERTE {ip} : {k} refus")
+    return "\n".join(r)
+--- test Une matinée agitée
+j = "\n".join(["09:00:00 10.0.0.5 connexion ok nour"] + [f"10:00:0{i} 10.0.0.9 connexion refus nour" for i in range(4)] + ["10:01:00 10.0.0.5 lecture refus awa", "###"])
+r = bilan(j)
+assert r == "lignes : 6, illisibles : 1\nrefus : 4 sur 5\nheure la plus chargée : 10\nALERTE 10.0.0.9 : 4 refus", f"Tu renvoies :\n{r}"
+--- test Deux alertes, dans l'ordre
+j = "\n".join([f"08:00:0{i} b connexion refus x" for i in range(3)] + [f"08:00:0{i} a connexion refus x" for i in range(3)] + [f"07:00:0{i} c connexion refus x" for i in range(5)])
+assert bilan(j).split("\n")[2:] == ["heure la plus chargée : 08", "ALERTE c : 5 refus", "ALERTE a : 3 refus", "ALERTE b : 3 refus"], f"Tu renvoies :\n{bilan(j)}"
+--- test Un journal vide
+assert bilan("\n") == "lignes : 0, illisibles : 0\nrefus : 0 sur 0"
+=== inspecteur | L'inspecteur de fichiers | python | niveau=5 competences="fichiers, analyse statique, signatures" suite="Ajoute d'autres signatures, puis essaie-le sur tes propres images. Il lit, il n'exécute jamais."
+--- consigne
+Un outil qui examine un fichier **sans jamais l'ouvrir ni l'exécuter**, et rend un avis.
+
+Écris `inspecter(nom, octets)`, qui renvoie un dictionnaire :
+
+Cahier des charges :
+- `"empreinte"` : SHA-256 en hexadécimal.
+- `"type"` : `"png"`, `"pdf"`, `"zip"`, `"exe"` ou `"inconnu"`, d'après les premiers octets.
+- `"textes"` : les suites d'au moins 6 caractères ASCII imprimables (du code 32 au code 126), dans l'ordre.
+- `"alertes"` : liste dans cet ordre, si la situation se présente : `"extension trompeuse"` (type connu, différent de l'extension, sans tenir compte des majuscules), `"double extension"` (au moins deux points dans le nom et type `exe`), `"adresse web"` (un texte contient `http://` ou `https://`).
+--- depart
+import hashlib, re
+
+def inspecter(nom, octets):
+    return {}
+--- solution
+import hashlib, re
+
+SIGNATURES = {b"\x89PNG": "png", b"%PDF": "pdf", b"PK\x03\x04": "zip", b"MZ": "exe"}
+
+def inspecter(nom, octets):
+    genre = next((t for s, t in SIGNATURES.items() if octets.startswith(s)), "inconnu")
+    textes = [t.decode() for t in re.findall(rb"[ -~]{6,}", octets)]
+    alertes = []
+    if genre != "inconnu" and nom.lower().rsplit(".", 1)[-1] != genre:
+        alertes.append("extension trompeuse")
+    if genre == "exe" and nom.count(".") >= 2:
+        alertes.append("double extension")
+    if any(re.search(r"https?://", t) for t in textes):
+        alertes.append("adresse web")
+    return {"empreinte": hashlib.sha256(octets).hexdigest(), "type": genre, "textes": textes, "alertes": alertes}
+--- test Une image normale
+import hashlib as h
+r = inspecter("ile.PNG", b"\x89PNG\r\n\x00\x01")
+assert r == {"empreinte": h.sha256(b"\x89PNG\r\n\x00\x01").hexdigest(), "type": "png", "textes": [], "alertes": []}, f"Tu renvoies {r}."
+--- test Un programme déguisé
+r = inspecter("photo.png", b"MZ\x00\x01bonjour\x00abc\x00https://faux.exemple/a\x00")
+assert r["type"] == "exe" and r["textes"] == ["bonjour", "https://faux.exemple/a"] and r["alertes"] == ["extension trompeuse", "adresse web"], f"Tu renvoies {r}."
+--- test La double extension
+assert inspecter("facture.pdf.exe", b"MZ\x00")["alertes"] == ["double extension"]
+--- test Un contenu inconnu
+assert inspecter("notes", b"\x00\x01")["alertes"] == []
+=== labo-maison | Le créateur de défis | python | niveau=5 competences="énigmes, empreintes, conception" suite="Invente un vrai défi pour quelqu'un de ta famille, avec son corrigé."
+--- consigne
+Les épreuves de sécurité, les CTF, cachent un **drapeau** à trouver. Construis l'outil qui les fabrique et les corrige, sans révéler les réponses à qui lit le fichier.
+
+Écris une classe `Defis()` :
+
+Cahier des charges :
+- `ajouter(nom, points, drapeau, indice)`.
+- `essayer(equipe, nom, reponse)` renvoie `"juste"`, `"faux"` ou `"deja fait"`. Les espaces autour de la réponse sont ignorés.
+- `indice(equipe, nom)` renvoie l'indice et enlève la moitié des points (division entière) pour cette équipe sur ce défi, une seule fois, si le défi n'est pas encore réussi.
+- `scores()` renvoie la liste des `(equipe, total)`, du plus grand au plus petit, puis par ordre alphabétique. Une équipe apparaît dès son premier essai.
+- Le drapeau n'est **jamais** gardé en clair dans l'objet : garde une empreinte salée.
+--- depart
+import hashlib, secrets
+
+class Defis:
+    def __init__(self):
+        self.defis = {}
+--- solution
+import hashlib, hmac, secrets
+
+class Defis:
+    def __init__(self):
+        self.defis, self.totaux, self.reussis, self.aides = {}, {}, set(), set()
+
+    def _empreinte(self, sel, texte):
+        return hashlib.sha256((sel + texte.strip()).encode()).hexdigest()
+
+    def ajouter(self, nom, points, drapeau, indice):
+        sel = secrets.token_hex(8)
+        self.defis[nom] = (points, sel, self._empreinte(sel, drapeau), indice)
+
+    def essayer(self, equipe, nom, reponse):
+        self.totaux.setdefault(equipe, 0)
+        if (equipe, nom) in self.reussis:
+            return "deja fait"
+        points, sel, attendu, _ = self.defis[nom]
+        if not hmac.compare_digest(self._empreinte(sel, reponse), attendu):
+            return "faux"
+        self.reussis.add((equipe, nom))
+        self.totaux[equipe] += points // 2 if (equipe, nom) in self.aides else points
+        return "juste"
+
+    def indice(self, equipe, nom):
+        self.aides.add((equipe, nom))
+        return self.defis[nom][3]
+
+    def scores(self):
+        return sorted(self.totaux.items(), key=lambda x: (-x[1], x[0]))
+--- test Une partie
+d = Defis(); d.ajouter("port", 100, "drapeau{mer}", "Regarde l'eau"); d.ajouter("tour", 51, "drapeau{haut}", "Lève la tête")
+assert d.essayer("a", "port", "mer") == "faux" and d.essayer("a", "port", " drapeau{mer} ") == "juste" and d.essayer("a", "port", "drapeau{mer}") == "deja fait"
+assert d.indice("b", "tour") == "Lève la tête" and d.indice("b", "tour") and d.essayer("b", "tour", "drapeau{haut}") == "juste"
+assert d.scores() == [("a", 100), ("b", 25)], f"Scores : {d.scores()}. L'indice coûte la moitié, une seule fois."
+--- test Un indice après coup ne coûte rien
+d = Defis(); d.ajouter("port", 100, "x", "i"); d.essayer("a", "port", "x"); d.indice("a", "port")
+assert d.scores() == [("a", 100)]
+--- test Le drapeau reste secret
+d = Defis(); d.ajouter("port", 100, "drapeau{mer}", "i")
+assert "mer}" not in repr(vars(d)), "Le drapeau est lisible dans l'objet."
+--- test Égalité
+d = Defis(); d.ajouter("p", 1, "x", "i"); d.essayer("z", "p", "non"); d.essayer("c", "p", "non")
+assert d.scores() == [("c", 0), ("z", 0)]
+=== registre-du-phare | Le registre du Phare | python | niveau=6 competences="architecture, sécurité, tests" suite="C'est ton projet de fin de parcours. Donne-lui une vraie interface web sur ton ordinateur, écris ses tests, puis présente-le à quelqu'un."
+--- consigne
+Une application complète, avec des couches séparées, des droits et un journal qu'on ne peut pas falsifier discrètement.
+
+Écris une classe `Registre(droits, horloge)`. `droits` associe un compte à un ensemble parmi `"lire"`, `"ecrire"`. `horloge` est une fonction qui renvoie un entier.
+
+Cahier des charges :
+- `ecrire(compte, page, texte)` et `lire(compte, page)`. Sans le droit, `PermissionError`. Une page inconnue lève une `KeyError`.
+- `annuler(compte, page)` revient à la version précédente. Il faut le droit d'écrire. Sans version précédente, `ValueError`.
+- `journal` est une liste de dictionnaires avec `"quand"`, `"qui"`, `"quoi"`, `"page"`, `"ok"`, `"lien"`. Toute demande y laisse une entrée, même refusée ou ratée. `"quoi"` vaut `"ecrire"`, `"lire"` ou `"annuler"`.
+- `"lien"` est une empreinte qui dépend de l'entrée et du lien de la précédente. `verifier()` renvoie vrai si la chaîne est intacte, et faux si une entrée a été modifiée, ou retirée au milieu.
+--- depart
+import hashlib, json
+
+class Registre:
+    def __init__(self, droits, horloge):
+        self.droits, self.horloge = droits, horloge
+        self.journal = []
+--- solution
+import hashlib, json
+
+class Registre:
+    def __init__(self, droits, horloge):
+        self.droits, self.horloge = droits, horloge
+        self.journal, self.pages = [], {}
+
+    def _lien(self, entree, avant):
+        corps = {k: v for k, v in entree.items() if k != "lien"}
+        return hashlib.sha256((avant + json.dumps(corps, sort_keys=True)).encode()).hexdigest()
+
+    def _noter(self, qui, quoi, page, ok):
+        e = {"quand": self.horloge(), "qui": qui, "quoi": quoi, "page": page, "ok": ok}
+        e["lien"] = self._lien(e, self.journal[-1]["lien"] if self.journal else "")
+        self.journal.append(e)
+
+    def _faire(self, qui, quoi, droit, page, action):
+        try:
+            if droit not in self.droits.get(qui, ()):
+                raise PermissionError(quoi)
+            r = action()
+        except Exception:
+            self._noter(qui, quoi, page, False)
+            raise
+        self._noter(qui, quoi, page, True)
+        return r
+
+    def ecrire(self, compte, page, texte):
+        self._faire(compte, "ecrire", "ecrire", page, lambda: self.pages.setdefault(page, []).append(texte))
+
+    def lire(self, compte, page):
+        return self._faire(compte, "lire", "lire", page, lambda: self.pages[page][-1])
+
+    def annuler(self, compte, page):
+        def action():
+            if len(self.pages.get(page, [])) < 2:
+                raise ValueError("aucune version précédente")
+            self.pages[page].pop()
+        self._faire(compte, "annuler", "ecrire", page, action)
+
+    def verifier(self):
+        avant = ""
+        for e in self.journal:
+            if e["lien"] != self._lien(e, avant):
+                return False
+            avant = e["lien"]
+        return True
+--- test Écrire, lire, annuler
+r = Registre({"nour": {"lire", "ecrire"}}, lambda: 7)
+r.ecrire("nour", "une", "v1"); r.ecrire("nour", "une", "v2")
+assert r.lire("nour", "une") == "v2"; r.annuler("nour", "une"); assert r.lire("nour", "une") == "v1"
+--- test Les droits
+r = Registre({"nour": {"lire", "ecrire"}, "awa": {"lire"}}, lambda: 7); r.ecrire("nour", "une", "v1")
+assert r.lire("awa", "une") == "v1"
+for f in (lambda: r.ecrire("awa", "une", "x"), lambda: r.annuler("awa", "une"), lambda: r.lire("inconnu", "une")):
+    try: f()
+    except PermissionError: pass
+    else: raise AssertionError("Cette action devait être refusée.")
+assert r.lire("nour", "une") == "v1"
+--- test Les erreurs
+r = Registre({"nour": {"lire", "ecrire"}}, lambda: 7)
+try: r.lire("nour", "rien")
+except KeyError: pass
+else: raise AssertionError("Page inconnue : KeyError.")
+r.ecrire("nour", "une", "v1")
+try: r.annuler("nour", "une")
+except ValueError: pass
+else: raise AssertionError("Rien à annuler : ValueError.")
+assert r.lire("nour", "une") == "v1"
+--- test Le journal voit tout
+r = Registre({"nour": {"lire", "ecrire"}}, lambda: 7); r.ecrire("nour", "une", "v1")
+try: r.ecrire("awa", "une", "x")
+except PermissionError: pass
+assert [(e["quand"], e["qui"], e["quoi"], e["page"], e["ok"]) for e in r.journal] == [(7, "nour", "ecrire", "une", True), (7, "awa", "ecrire", "une", False)]
+--- test Une falsification se voit
+def neuf():
+    r = Registre({"nour": {"lire", "ecrire"}}, lambda: 7)
+    for i in range(4): r.ecrire("nour", "une", str(i))
+    return r
+r = neuf(); assert r.verifier() is True
+r.journal[1]["qui"] = "awa"; assert r.verifier() is False, "Une entrée modifiée doit être repérée."
+r = neuf(); del r.journal[1]; assert r.verifier() is False, "Une entrée retirée doit être repérée."
+=== mini-langage | Ton propre langage | python | niveau=6 competences="interprétation, terminaison, tests" suite="Ajoute des fonctions à ton langage. Puis écris un programme dedans, et fais-le lire à quelqu'un."
+--- consigne
+Pour finir, change de côté : écris la machine qui comprend les programmes.
+
+Écris `interpreter(source, limite)`, qui exécute un petit langage et renvoie la liste de ce qu'il affiche.
+
+Cahier des charges, une instruction par ligne :
+- `x = expression`, où l'expression contient des entiers, des variables, `+`, `-` et `*` séparés par des espaces. Le `*` passe avant `+` et `-`.
+- `montrer expression` ajoute le résultat à la sortie.
+- `tant que expression` répète, tant que l'expression ne vaut pas 0, les lignes jusqu'au `fin` correspondant. Les boucles peuvent s'emboîter.
+- Les lignes vides, les espaces au début et ce qui suit `#` sont ignorés.
+- Après `limite` instructions exécutées, lève une `TimeoutError`. Chaque ligne exécutée et chaque test de boucle comptent.
+- Une variable inconnue ou une ligne incompréhensible lève une `SyntaxError`.
+- Tu n'as le droit ni à `eval` ni à `exec` : ils ouvriraient ton langage à tout Python.
+--- depart
+def interpreter(source, limite):
+    return []
+--- solution
+def interpreter(source, limite):
+    lignes = [l.split("#")[0].split() for l in source.split("\n")]
+    lignes = [l for l in lignes if l]
+    paires, pile = {}, []
+    for i, l in enumerate(lignes):
+        if l[:2] == ["tant", "que"]:
+            pile.append(i)
+        elif l == ["fin"]:
+            if not pile:
+                raise SyntaxError("fin sans boucle")
+            d = pile.pop()
+            paires[d], paires[i] = i, d
+    if pile:
+        raise SyntaxError("boucle sans fin")
+    v, sortie, i, faits = {}, [], 0, 0
+
+    def atome(m):
+        if m.lstrip("-").isdigit():
+            return int(m)
+        if m not in v:
+            raise SyntaxError("inconnu : " + m)
+        return v[m]
+
+    def calcul(mots):
+        if len(mots) % 2 == 0:
+            raise SyntaxError("expression incomplète")
+        total, signe, produit = 0, 1, atome(mots[0])
+        for op, m in zip(mots[1::2], mots[2::2]):
+            if op == "*":
+                produit *= atome(m)
+            elif op in ("+", "-"):
+                total += signe * produit
+                signe, produit = 1 if op == "+" else -1, atome(m)
+            else:
+                raise SyntaxError("opération inconnue : " + op)
+        return total + signe * produit
+
+    while i < len(lignes):
+        l = lignes[i]
+        if l == ["fin"]:
+            i = paires[i]
+            continue
+        faits += 1
+        if faits > limite:
+            raise TimeoutError("trop d'instructions")
+        if l[:2] == ["tant", "que"]:
+            i = i + 1 if calcul(l[2:]) else paires[i] + 1
+            continue
+        if l[0] == "montrer":
+            sortie.append(calcul(l[1:]))
+        elif len(l) > 2 and l[1] == "=" and l[0].isidentifier():
+            v[l[0]] = calcul(l[2:])
+        else:
+            raise SyntaxError("ligne incomprise")
+        i += 1
+    return sortie
+--- test Calculs et priorités
+assert interpreter("x = 2 + 3 * 4\nmontrer x\nmontrer x - 1 - 1  # commentaire\n\n  montrer -2 * 3", 50) == [14, 12, -6]
+--- test Une boucle
+assert interpreter("n = 3\ntant que n\n  montrer n\n  n = n - 1\nfin\nmontrer 99", 50) == [3, 2, 1, 99]
+--- test Des boucles emboîtées
+p = "a = 2\nt = 0\ntant que a\n b = 3\n tant que b\n  t = t + 1\n  b = b - 1\n fin\n a = a - 1\nfin\nmontrer t"
+assert interpreter(p, 100) == [6]
+--- test Le programme de Nul est arrêté
+try: interpreter("tant que 1\nfin", 1000)
+except TimeoutError: pass
+else: raise AssertionError("Une boucle sans fin doit être coupée.")
+--- test Les erreurs
+for p in ("montrer inconnu", "bonjour", "fin", "tant que 1", "x = 1 +", "x = 1 / 2"):
+    try: interpreter(p, 10)
+    except SyntaxError: pass
+    else: raise AssertionError(f"Ce programme devait être refusé : {p!r}")

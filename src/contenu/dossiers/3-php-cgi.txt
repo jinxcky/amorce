@@ -1,0 +1,115 @@
+=== php-cgi | PHP-CGI | 2012-05-03 | Une faille PHP, et son retour douze ans plus tard | organisation="Le projet PHP et les sites qui l'utilisent" categories="Failles web, Exploitation de vulnérabilités, Compromission de serveurs, Vulnérabilités de logiciels et de frameworks, Erreurs de configuration" difficulte=3 minutes=120 cve="CVE-2012-1823, CVE-2024-4577" charte=1 relu=2026-12-31
+--- resume
+Le même endroit du programme, deux failles, douze ans d'écart. Et entre les deux, un tiret qui n'en était pas un.
+--- faits contexte
+[p] PHP est le langage de nombreux sites web. Le serveur web reçoit une demande et confie la page à PHP.
+[c1] Plusieurs montages existent. En mode CGI, le serveur lance un programme, `php-cgi`, pour traiter la demande. Le projet PHP précise que `mod_php` et `php-fpm` n'étaient pas concernés par la faille de 2012.
+--- faits systemes
+[c1] 2012 : les sites où PHP fonctionne en mode CGI, quel que soit le système.
+[c2,3] 2024 : PHP en mode CGI avec Apache, sous Windows, avec certaines langues du système. L'équipe DEVCORE l'a vérifié pour le chinois traditionnel, le chinois simplifié et le japonais.
+[c3] L'installation par défaut de XAMPP pour Windows exposait `php-cgi`.
+--- faits mecanisme
+[p] Un programme lancé en ligne de commande reçoit des **options**, qui commencent souvent par un tiret. Ce qui suit le `?` d'une adresse est une donnée du visiteur. Les deux n'auraient jamais dû se mélanger.
+[c1] 2012 : quand la demande ne contenait pas de signe `=`, son texte pouvait arriver à `php-cgi` comme une option. Un visiteur pouvait donc faire afficher le code source de la page, ou pire.
+[c2,3] 2024 : le filtre de 2012 cherchait un tiret. Mais Windows, en convertissant le texte vers une ancienne page de codes, remplace certains caractères par le plus ressemblant. Un caractère invisible, le trait d'union conditionnel, devenait un vrai tiret **après** le contrôle.
+[p] Ce type d'erreur s'appelle une injection d'argument. Le catalogue CWE la range près de CWE-78 et CWE-88.
+--- faits chronologie
+[c1] 3 mai 2012 : la faille devient publique. PHP publie en urgence 5.3.12 et 5.4.2.
+[c1] 6 mai 2012 : PHP annonce que ce correctif ne couvre pas toutes les variantes.
+[c1] 8 mai 2012 : versions 5.3.13 et 5.4.3, qui complètent le correctif.
+[c3] 7 mai 2024 : DEVCORE signale la nouvelle faille au projet PHP, qui la confirme le jour même.
+[c3,4] 6 juin 2024 : versions 8.3.8, 8.2.20 et 8.1.29.
+[c5] 12 juin 2024 : la CISA l'inscrit parmi les vulnérabilités réellement exploitées.
+[c4] 26 septembre 2024 : un contournement du correctif est réparé à son tour, sous le numéro CVE-2024-8926.
+--- faits consequences
+[c2] La faille de 2024 pouvait révéler le code source ou permettre d'exécuter du code sur le serveur. Sa note de gravité est de 9,8 sur 10.
+[c5] Le catalogue de la CISA signale son emploi dans des campagnes de rançongiciel.
+--- faits erreurs
+[p] Une donnée du visiteur était transmise à un endroit où elle pouvait devenir un ordre.
+[p] En 2024, le contrôle avait lieu avant une transformation du texte. On vérifiait une chose, et on en utilisait une autre.
+[c3] Des installations gardaient un montage CGI ancien, que DEVCORE décrit comme dépassé.
+--- faits protections
+[c1,3] Utiliser un autre montage que CGI, par exemple `php-fpm`.
+[c3] Ne pas exposer le programme `php-cgi` sur le site.
+[p] Suivre les annonces de sécurité de PHP et savoir quelle version tourne où.
+--- faits correctifs
+[c1] 2012 : passer à 5.3.13 ou 5.4.3. Les versions 5.3.12 et 5.4.2 étaient incomplètes.
+[c2,3] 2024 : passer à 8.3.8, 8.2.20 ou 8.1.29, ou plus récent.
+[c3] DEVCORE proposait aussi des règles de réécriture, en les décrivant comme une solution temporaire.
+--- faits lecons
+[p] Un premier correctif peut être incomplet. On teste les variantes, pas seulement l'exemple connu.
+[p] On contrôle la valeur **finale**, celle qui sera vraiment utilisée.
+[p] La meilleure correction supprime le mélange entre données et options, au lieu de filtrer les mauvais caractères.
+--- faits inconnu
+[i] Le nombre total de sites compromis n'est pas connu.
+[c3] DEVCORE n'a pas pu écarter toutes les autres langues de Windows : l'équipe conseillait donc à tout le monde de mettre à jour.
+--- faits versions
+[c1] CVE-2012-1823 : avant 5.3.12, et 5.4 avant 5.4.2. Correction complète en 5.3.13 et 5.4.3.
+[c2] CVE-2024-4577 : 8.1 avant 8.1.29, 8.2 avant 8.2.20, 8.3 avant 8.3.8, sous Windows. Les branches 8.0, 7 et 5, déjà abandonnées, n'ont pas reçu de correctif.
+--- faits aujourdhui
+[c6] Au 31 décembre 2026, le projet PHP suit les branches 8.3 à 8.6. Les branches 8.1 et 8.2 ne reçoivent plus de correctifs.
+[p] Installer 8.1.29 aujourd'hui corrige la faille de 2024, et laisse toutes celles découvertes après la fin de cette branche. La bonne cible est une branche encore suivie, dans sa dernière version.
+--- sources
+1 | Projet PHP | Annonces de mai 2012 | 2012-05-03 au 2012-05-08 | https://www.php.net/archive/2012.php
+2 | NVD, NIST | Fiche CVE-2024-4577 | 2024-06-09 | https://nvd.nist.gov/vuln/detail/CVE-2024-4577
+3 | DEVCORE | Security Alert: CVE-2024-4577 | 2024-06-06 | https://devco.re/blog/2024/06/06/security-alert-cve-2024-4577-php-cgi-argument-injection-vulnerability-en/
+4 | Projet PHP | Journal des changements de PHP 8 | 2024-06-06 et 2024-09-26 | https://www.php.net/ChangeLog-8.php
+5 | CISA | Known Exploited Vulnerabilities Catalog | 2024-06-12 | https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+6 | Projet PHP | Versions suivies | consulté le 2026-12-31 | https://www.php.net/supported-versions.php
+7 | NVD, NIST | Fiche CVE-2012-1823 | 2012-05-11 | https://nvd.nist.gov/vuln/detail/CVE-2012-1823
+--- trier
+c :: Le premier correctif de 2012 était incomplet. :: Le projet PHP l'a écrit lui-même, le 6 mai 2012.
+c :: La faille de 2024 concerne Windows. :: La fiche officielle et DEVCORE le précisent.
+i :: Le nombre exact de sites piratés. :: Personne ne peut le compter.
+e :: D'autres langues de Windows pourraient être touchées. :: DEVCORE n'a pas pu l'exclure. C'est une prudence, pas une preuve.
+p :: Le visiteur a glissé un ordre dans l'enveloppe des données. :: Une image pour retenir le mécanisme.
+--- schema
+Le visiteur demande | L'adresse contient un `?`, puis un texte que le visiteur choisit.
+Le serveur transmet | En mode CGI, il lance `php-cgi` et lui passe des informations.
+Le mélange | Le texte du visiteur arrive là où `php-cgi` attend ses options.
+Le tiret décide | S'il commence par un tiret, il devient un ordre.
+Le retour | Douze ans après, un caractère se change en tiret après le contrôle.
+--- question
+Pourquoi `php-fpm` n'était-il pas concerné par la faille de 2012 ?
+- Il est plus rapide
++ Il ne reçoit pas la demande sous forme d'options de ligne de commande
+- Il n'utilise pas PHP
+> Les données passent par un canal à part, avec un format précis. Elles ne peuvent pas devenir une option.
+--- question
+Un filtre refuse les tirets, puis le texte est converti. Où est l'erreur ?
+- Il faut refuser plus de caractères
++ On contrôle avant la transformation, pas la valeur finale
+- La conversion est trop lente
+> La règle : transformer d'abord, contrôler ensuite, juste avant d'utiliser.
+--- etape passerelle | cle=requetes phase=3 equipe=rouge | Suivre une requête jusqu'à PHP
+Ce montage est un **modèle écrit pour apprendre**, dans ton navigateur. Ce n'est pas un vrai serveur PHP. Envoie chaque requête et observe ce que le programme reçoit. Laquelle transforme une donnée en ordre ?
+--- etape choix | cle=journal phase=3 equipe=bleue | Lire le journal du serveur
+Quatre lignes du journal méritent une vérification. Lesquelles ? Dans une adresse, `%2d` est l'écriture codée du tiret, et `%AD` celle du trait d'union conditionnel.
+--- cases
+- GET /article.php?page=2 :: Un paramètre nommé, tout à fait normal.
++ GET /article.php?-s :: Aucun nom de paramètre, et un tiret en tête.
+- GET /article.php?top-40 :: Le tiret est au milieu d'un mot. C'est une page du site.
++ GET /article.php?%2ds :: La même chose, avec un tiret codé.
+- GET /article.php?titre=mi-temps :: Un tiret, mais dans la valeur d'un paramètre nommé.
++ GET /article.php?%ADs :: Le caractère invisible de 2024.
++ GET /article.php?+-s :: Une espace avant le tiret. C'est ce genre de variante que le premier correctif laissait passer.
+--- etape choix | cle=avis phase=3 | Lire l'avis de sécurité
+La fiche CVE-2024-4577 dit : 8.1 avant 8.1.29, 8.2 avant 8.2.20, 8.3 avant 8.3.8, avec Apache et PHP-CGI, sous Windows. Quels serveurs de cet inventaire sont **affectés par cette faille** ?
+--- cases
++ boutique : Windows, Apache, PHP-CGI 8.2.19 :: 8.2.19 vient juste avant 8.2.20.
+- blog : Linux, Apache, PHP-FPM 8.2.19 :: Ni Windows, ni CGI.
+- forum : Windows, Apache, PHP-CGI 8.3.8 :: C'est justement la version corrigée.
++ photos : Windows, Apache, PHP-CGI 8.3.7 :: Une version trop tôt.
++ archives : Windows, Apache, PHP-CGI 7.4 :: Hors de la liste, car la branche était déjà abandonnée. DEVCORE précise que toutes les versions sous Windows sont touchées, et celle-ci n'aura jamais de correctif.
+--- etape code | cle=filtre phase=4 exo=php-2012 equipe=bleue | Écrire le correctif de 2012
+--- etape code | cle=retour phase=4 exo=php-2024 equipe=bleue | Écrire le correctif de 2024
+--- etape choix | cle=mise-a-jour phase=4 equipe=bleue | Mettre à jour l'environnement
+Nous sommes fin 2026. Quelles décisions prendrais-tu pour le serveur `boutique`, en 8.2.19 avec CGI ?
+--- cases
++ Passer à la dernière version d'une branche encore suivie :: C'est la seule cible qui recevra les prochains correctifs.
+- Passer à 8.2.20 et s'arrêter là :: Cette faille serait corrigée. Mais la branche 8.2 n'est plus suivie.
++ Quitter le mode CGI pour PHP-FPM :: La cause du problème disparaît, au lieu d'être filtrée.
++ Essayer d'abord sur une copie du site :: On vérifie que les pages marchent avant de toucher au vrai.
+- Garder la règle de réécriture comme solution définitive :: Ses auteurs la décrivent comme temporaire.
+--- etape passerelle | cle=rejouer phase=5 mode=corrige equipe=bleue | Rejouer les requêtes après correction
+Les mêmes requêtes, avec **ton** correctif. Les pages normales doivent marcher, et aucune donnée ne doit devenir une option.

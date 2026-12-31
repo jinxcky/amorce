@@ -1,0 +1,514 @@
+=== g-01 | Dessiner avant de bâtir | python | 45 | architecture
+--- objectif
+Séparer un logiciel en couches qui ne connaissent que ce dont elles ont besoin.
+--- cours
+Un petit programme tient dans une tête. Un grand, non. L'**architecture** consiste à le découper pour qu'on puisse changer un morceau sans relire tout le reste.
+
+Un découpage solide sépare :
+
+- le **métier** : les règles, sans écran ni fichier
+- le **stockage** : où les données sont gardées
+- l'**interface** : ce que voit l'utilisateur
+
+Le métier ne sait pas si les données vont dans un fichier ou une base. Il demande un objet capable de `lire` et d'`ecrire`. On le lui **fournit** de l'extérieur. Dans les tests, on fournit un faux stockage, en mémoire.
+
+Un bon signe : tu peux tester les règles sans ouvrir un seul fichier.
+--- demo
+class EnMemoire:
+    def __init__(self):
+        self.donnees = {}
+    def lire(self, cle):
+        return self.donnees.get(cle)
+    def ecrire(self, cle, valeur):
+        self.donnees[cle] = valeur
+
+s = EnMemoire()
+s.ecrire("lumen", 12)
+print(s.lire("lumen"), s.lire("fer"))
+--- exemple
+class Compteur:
+    def __init__(self, stockage):
+        self.stockage = stockage
+    def visiter(self):
+        n = (self.stockage.get("visites") or 0) + 1
+        self.stockage["visites"] = n
+        return n
+
+print([Compteur(d).visiter() for d in [{"visites": 4}, {}]])
+--- guide
+`Inventaire` ouvre un fichier elle-même, donc on ne peut pas la tester. Modifie-la pour qu'elle reçoive un `stockage` avec `lire(cle)` et `ecrire(cle, valeur)`. `lire` renvoie `None` si la clé n'existe pas.
+--- depart
+class Inventaire:
+    def ajouter(self, objet, n):
+        with open("inventaire.txt", "a") as f:
+            f.write(f"{objet} {n}\n")
+
+    def nombre(self, objet):
+        return 0
+--- solution
+class Inventaire:
+    def __init__(self, stockage):
+        self.stockage = stockage
+
+    def ajouter(self, objet, n):
+        self.stockage.ecrire(objet, self.nombre(objet) + n)
+
+    def nombre(self, objet):
+        return self.stockage.lire(objet) or 0
+--- test Avec un faux stockage
+class Faux:
+    def __init__(self): self.d = {}
+    def lire(self, c): return self.d.get(c)
+    def ecrire(self, c, v): self.d[c] = v
+f = Faux(); i = Inventaire(f)
+i.ajouter("fer", 3); i.ajouter("fer", 2)
+assert i.nombre("fer") == 5 and i.nombre("or") == 0, "Les quantités doivent s'additionner."
+assert f.d == {"fer": 5}, "Les données doivent passer par le stockage reçu."
+--- indice
+Garde le stockage dans `self` depuis `__init__`, puis ne parle plus qu'à lui.
+--- pourquoi
+Passer à une base de données demandera d'écrire un nouveau stockage. `Inventaire` ne changera pas.
+--- solo
+Écris `Boutique(stockage, horloge)`. `acheter(objet, prix)` échoue avec `ValueError` si le solde (clé `"solde"`, 0 par défaut) est trop petit. Sinon elle retire le prix et renvoie `(objet, horloge())`. L'heure vient de la fonction reçue, jamais du module `time`.
+--- depart
+class Boutique:
+    pass
+--- solution
+class Boutique:
+    def __init__(self, stockage, horloge):
+        self.stockage, self.horloge = stockage, horloge
+
+    def acheter(self, objet, prix):
+        solde = self.stockage.lire("solde") or 0
+        if prix < 0 or solde < prix:
+            raise ValueError("achat impossible")
+        self.stockage.ecrire("solde", solde - prix)
+        return objet, self.horloge()
+--- test Un achat
+class Faux:
+    def __init__(self, d): self.d = d
+    def lire(self, c): return self.d.get(c)
+    def ecrire(self, c, v): self.d[c] = v
+f = Faux({"solde": 10})
+assert Boutique(f, lambda: 42).acheter("lampe", 4) == ("lampe", 42) and f.d["solde"] == 6
+--- test Solde trop petit
+class Faux:
+    def __init__(self, d): self.d = d
+    def lire(self, c): return self.d.get(c)
+    def ecrire(self, c, v): self.d[c] = v
+f = Faux({})
+try: Boutique(f, lambda: 0).acheter("lampe", 4)
+except ValueError: assert f.d.get("solde") in (None, 0), "Un achat refusé ne doit rien modifier."
+else: raise AssertionError("Cet achat devait être refusé.")
+--- indice
+Vérifie d'abord, modifie ensuite.
+--- pourquoi
+Recevoir l'horloge paraît étrange, jusqu'au jour où tu dois tester ce qui se passe un 29 février.
+--- defi
+Écris `ordre(dependances)`. Chaque module est associé à la liste de ceux dont il a besoin. Renvoie un ordre de construction où chacun vient après ses besoins, en prenant l'ordre alphabétique quand plusieurs sont possibles. S'il y a un cercle, lève une `ValueError`.
+--- depart
+def ordre(dependances):
+    return sorted(dependances)
+--- solution
+def ordre(dependances):
+    reste, fait = {m: set(b) for m, b in dependances.items()}, []
+    while reste:
+        prets = sorted(m for m, b in reste.items() if b <= set(fait))
+        if not prets:
+            raise ValueError("dépendances en cercle")
+        fait.append(prets[0])
+        del reste[prets[0]]
+    return fait
+--- test Une application
+r = ordre({"interface": ["metier"], "metier": ["stockage"], "stockage": [], "aide": []})
+assert r == ["aide", "stockage", "metier", "interface"], f"Tu renvoies {r}."
+--- test Un cercle
+try: ordre({"a": ["b"], "b": ["a"]})
+except ValueError: pass
+else: raise AssertionError("Deux modules qui s'attendent ne peuvent pas être construits.")
+--- indice
+À chaque tour, cherche les modules dont tous les besoins sont déjà faits.
+--- pourquoi
+Les outils de construction font ce calcul. Un cercle entre deux modules montre aussi un mauvais découpage.
+--- question
+Pourquoi donner le stockage à la classe plutôt que de le créer dedans ?
+- C'est plus court
++ On peut le remplacer sans toucher aux règles
+- Python l'exige
+> En test, un faux stockage. En ligne, une vraie base. Les règles restent les mêmes.
+--- question
+Deux modules s'importent l'un l'autre. Que faire ?
++ Sortir ce qu'ils partagent dans un troisième
+- Rien, c'est normal
+- Les fusionner toujours
+> Le cercle signale une responsabilité mal placée.
+--- question
+Quelle partie contient les règles du jeu ?
++ Le métier
+- L'interface
+- Le stockage
+> Les règles ne dépendent ni de l'écran ni du fichier. On peut donc les tester seules.
+=== g-02 | Des tests qui cherchent la faute | python | 40 | tests
+--- objectif
+Écrire des tests qui échouent quand le code est faux, et trouver des cas auxquels on ne pense pas.
+--- cours
+Un test qui passe toujours ne sert à rien. Un bon test **échoue** quand le code est mauvais. Pour le savoir, on abîme le code exprès et on regarde si le test réagit.
+
+Où chercher les fautes :
+
+- aux **limites** : 0, 1, le dernier, vide
+- sur les **valeurs bizarres** : négatif, accents, très grand
+- sur l'**ordre** : que se passe-t-il si on fait B avant A ?
+
+On peut aussi tester une **propriété** : au lieu de prévoir chaque résultat, on affirme une règle toujours vraie. « Trier deux fois donne la même chose que trier une fois. » Puis l'ordinateur essaie des centaines de cas au hasard.
+
+Enfin, chaque bug corrigé laisse un test derrière lui, pour ne jamais revenir.
+--- demo
+def remise(prix):
+    return prix * 0.9 if prix > 100 else prix
+
+for p in (99, 100, 101):
+    print(p, remise(p))
+--- exemple
+import random
+
+for essai in range(200):
+    l = [random.randint(-9, 9) for _ in range(random.randint(0, 8))]
+    assert sorted(sorted(l)) == sorted(l)
+print("200 listes, aucune surprise")
+--- guide
+La fonction `majeur(age)` doit renvoyer vrai à partir de 18 ans. Écris `verifier(f)`, qui teste une version `f` avec des `assert`. Elle doit accepter la bonne et refuser les mauvaises.
+--- depart
+def verifier(f):
+    assert f(30) is True
+--- solution
+def verifier(f):
+    assert f(30) is True
+    assert f(18) is True
+    assert f(17) is False
+--- test La bonne version passe
+verifier(lambda a: a >= 18)
+--- test L'erreur de limite est vue
+try: verifier(lambda a: a > 18)
+except AssertionError: pass
+else: raise Exception("Ta vérification accepte une version fausse à 18 ans pile.")
+--- test Celle qui dit toujours oui
+try: verifier(lambda a: True)
+except AssertionError: pass
+else: raise Exception("Ta vérification accepte une version qui répond toujours vrai.")
+--- indice
+Teste juste avant et juste à la limite.
+--- pourquoi
+Les fautes `>` au lieu de `>=` sont les plus fréquentes, et un test à 30 ans ne les voit pas.
+--- solo
+Écris `propriete(trier)`, qui renvoie vrai si la fonction reçue trie correctement **toutes** les listes que tu essaies. Fabrique au moins 100 listes au hasard. Une fonction qui perd des éléments ou qui les laisse en désordre doit être démasquée.
+--- depart
+import random
+
+def propriete(trier):
+    return trier([2, 1]) == [1, 2]
+--- solution
+import random
+
+def propriete(trier):
+    for _ in range(300):
+        l = [random.randint(-20, 20) for _ in range(random.randint(0, 12))]
+        r = trier(list(l))
+        if sorted(l) != list(r):
+            return False
+    return True
+--- test Une bonne fonction
+assert propriete(sorted) is True
+--- test Elle perd les doublons
+assert propriete(lambda l: sorted(set(l))) is False, "Cette fonction supprime les doublons."
+--- test Elle ne fait rien
+assert propriete(lambda l: l) is False
+--- test Elle oublie les négatifs
+assert propriete(lambda l: sorted(l, key=abs)) is False
+--- indice
+Tes listes doivent contenir des doublons et des négatifs. Choisis de petits nombres et des longueurs variées.
+--- pourquoi
+Tu as écrit la règle, et le hasard a trouvé les cas. Les équipes de sécurité font pareil pour découvrir des failles : c'est le **fuzzing**.
+--- defi
+Un programme plante sur certaines listes. Écris `reduire(plante, liste)` : `plante(l)` dit si la liste fait planter. Renvoie une liste plus petite qui plante encore, et dont **chaque** élément est nécessaire.
+--- depart
+def reduire(plante, liste):
+    return liste
+--- solution
+def reduire(plante, liste):
+    i = 0
+    while i < len(liste):
+        essai = liste[:i] + liste[i + 1:]
+        if plante(essai):
+            liste, i = essai, 0
+        else:
+            i += 1
+    return liste
+--- test Un seul coupable
+assert reduire(lambda l: 7 in l, [3, 9, 7, 1, 4]) == [7], f"Tu renvoies {reduire(lambda l: 7 in l, [3, 9, 7, 1, 4])}."
+--- test Deux complices
+assert reduire(lambda l: 2 in l and 5 in l, [1, 2, 3, 4, 5, 6]) == [2, 5]
+--- test Une question de quantité
+assert len(reduire(lambda l: len(l) >= 3, [1, 2, 3, 4, 5, 6, 7])) == 3
+--- indice
+Retire un élément. Si ça plante encore, il ne servait à rien.
+--- pourquoi
+Un bug sur 5 valeurs se comprend. Sur 5 000, non. Réduire le cas est souvent la moitié du travail.
+--- question
+Tous les tests passent. Que peut-on conclure ?
+- Le programme n'a aucun bug
++ Il se comporte bien dans les cas essayés
+- Il est rapide
+> Un test montre la présence d'une faute, jamais son absence partout.
+--- question
+Tu corriges un bug. Que fais-tu en plus ?
++ J'ajoute un test qui échouait avant la correction
+- J'efface les anciens tests
+- Rien
+> Ainsi, si le bug revient un jour, tu le sauras dans la minute.
+--- question
+Quels nombres tester en premier pour une règle « à partir de 18 » ?
+- 5 et 90
++ 17 et 18
+- 18 et 40
+> Les fautes se cachent à la limite, juste avant et juste dessus.
+=== g-03 | Travailler avec des inconnus | terminal | 35 | collaboration
+--- objectif
+Préparer une contribution propre à un projet libre, avec un adulte à tes côtés.
+--- cours
+Le code **libre** peut être lu, utilisé et amélioré par tous, selon sa **licence**. Python, Linux et la plupart des outils de ce site en font partie. Sans licence, un code public reste protégé : on peut le lire, pas le reprendre.
+
+Contribuer ne veut pas dire réécrire le projet. On commence petit : corriger une faute dans la documentation, décrire un bug avec précision, ajouter un test.
+
+La marche à suivre :
+
+1. Lire `README` et `CONTRIBUTING`
+2. Vérifier que personne ne travaille déjà dessus
+3. Faire **un seul** changement par proposition
+4. Écrire un message clair : quoi, et pourquoi
+5. Accepter la relecture. On critique le code, pas toi
+
+Le compte sur une plateforme publique se crée avec un parent, sous un pseudonyme, sans adresse ni photo.
+--- fichier /home/eleve/projet/README.md
+Un petit jeu de rail. Voir CONTRIBUTING.md avant de proposer un changement.
+--- fichier /home/eleve/projet/CONTRIBUTING.md
+Un changement par proposition. Message à l'impératif : Corrige, Ajoute, Retire.
+--- demo
+cd projet
+cat README.md
+cat CONTRIBUTING.md
+git init
+git add README.md
+git commit -m "Ajoute le mode d'emploi"
+git log
+--- exemple
+git status
+git add CONTRIBUTING.md
+git commit -m "Ajoute les règles de contribution"
+git log
+--- guide
+Va dans `jeu`, crée le dépôt, puis enregistre **seulement** `README.md` avec un message qui commence par `Corrige` ou `Ajoute`.
+--- fichier /home/eleve/jeu/README.md
+Lancer le jeu : python jeu.py
+--- fichier /home/eleve/jeu/brouillon.txt
+idées en vrac
+--- solution
+cd jeu
+git init
+git add README.md
+git commit -m "Ajoute le mode d'emploi"
+--- test Un enregistrement
+commits 1
+--- test Le brouillon reste chez toi
+nonsuivi brouillon.txt
+--- test Un message clair
+commande commit -m .?(Corrige|Ajoute)
+--- indice
+`git add README.md` choisit un seul fichier. `git add .` les prendrait tous.
+--- pourquoi
+Un changement qui contient seulement ce qu'il annonce se relit en une minute. C'est la meilleure façon d'être accepté.
+--- solo
+Dans `module`, un fichier `secrets.env` traîne à côté du code. Crée un `.gitignore` qui contient `secrets.env`, puis enregistre `.gitignore` et `module.py`, sans le secret.
+--- fichier /home/eleve/module/module.py
+print("prêt")
+--- fichier /home/eleve/module/secrets.env
+CLE=exemple
+--- solution
+cd module
+echo "secrets.env" > .gitignore
+git init
+git add .gitignore
+git add module.py
+git commit -m "Ajoute le module"
+--- test Le secret est ignoré
+contient /home/eleve/module/.gitignore secrets.env
+--- test Le code est enregistré
+suivi module.py
+--- test Le secret ne part pas
+nonsuivi secrets.env
+--- indice
+Crée d'abord `.gitignore` avec `echo ... >`, ensuite seulement utilise Git.
+--- pourquoi
+Le filet se pose avant la chute. Une fois un secret dans l'historique, le retirer demande beaucoup plus de travail.
+--- defi
+Le dossier `outil` contient deux changements sans rapport : une correction dans `calcul.py` et un nouveau `guide.md`. Fais **deux** enregistrements séparés, un par fichier.
+--- fichier /home/eleve/outil/calcul.py
+def moitie(n):
+    return n / 2
+--- fichier /home/eleve/outil/guide.md
+# Mode d'emploi
+--- solution
+cd outil
+git init
+git add calcul.py
+git commit -m "Corrige le calcul de la moitié"
+git add guide.md
+git commit -m "Ajoute le mode d'emploi"
+--- test Deux enregistrements
+commits 2
+--- test Les deux fichiers sont suivis
+suivi calcul.py
+suivi guide.md
+--- indice
+Ajoute, enregistre, puis recommence avec l'autre fichier.
+--- pourquoi
+Si la correction pose un problème, on pourra l'annuler sans perdre le mode d'emploi.
+--- question
+Un code est public mais sans licence. Peux-tu le copier dans ton projet ?
+- Oui, il est public
++ Non, sans licence l'auteur garde tous ses droits
+- Oui, si tu changes les noms
+> Tu peux demander à l'auteur, ou choisir un projet dont la licence le permet.
+--- question
+On te demande de modifier ta proposition. Que signifie cette demande ?
+- Ton travail est mauvais
++ Quelqu'un l'a lue sérieusement et veut l'intégrer
+- Le projet ne veut pas de toi
+> Même les meilleurs reçoivent des remarques à chaque fois. C'est la vie normale d'un projet.
+--- question
+Pourquoi un seul changement par proposition ?
++ On peut le relire vite et l'annuler seul
+- Git n'en accepte qu'un
+- Pour avoir plus d'enregistrements
+> Un gros mélange se relit mal, et une seule erreur bloque tout.
+=== g-04 | Comprendre Nul | python | 45 | terminaison
+--- objectif
+Prouver qu'une boucle s'arrête, et comprendre pourquoi aucun programme ne peut le faire pour toutes.
+--- cours
+Depuis le début, Nul avance : « élément inutile. suppression. élément suivant ». Tu as assez appris pour lire son programme. Ce n'est pas un monstre. C'est une boucle à qui personne n'a dit quand s'arrêter.
+
+Pour prouver qu'une boucle finit, on cherche un **variant** : un nombre entier qui diminue à chaque tour et ne peut pas passer sous zéro. S'il existe, la boucle s'arrête forcément.
+
+Peut-on écrire un programme qui dit, pour n'importe quel autre, s'il finira ? En 1936, Alan Turing a prouvé que **non**. C'est le problème de l'arrêt.
+
+On peut quand même se protéger : compter les tours, fixer une limite de temps, repérer un état déjà vu. C'est ce que fait le bac à sable quand il arrête ton programme.
+--- demo
+def tours(n):
+    compte = 0
+    while n > 0:
+        n = n // 2
+        compte += 1
+    return compte
+
+for n in (1, 8, 1000):
+    print(n, "finit en", tours(n), "tours")
+--- exemple
+def syracuse(n):
+    suite = [n]
+    while n != 1:
+        n = n // 2 if n % 2 == 0 else 3 * n + 1
+        suite.append(n)
+    return suite
+
+print(syracuse(6))
+print("Personne n'a encore prouvé que cette boucle finit toujours")
+--- guide
+Voici le programme de Nul, en petit. Il supprime les éléments jugés inutiles, mais ne s'arrête jamais. Donne-lui une fin : quand un passage complet n'a rien supprimé, il renvoie la liste.
+--- depart
+def nul(elements, inutile):
+    while True:
+        for e in list(elements):
+            if inutile(e):
+                elements.remove(e)
+--- solution
+def nul(elements, inutile):
+    while True:
+        avant = len(elements)
+        for e in list(elements):
+            if inutile(e):
+                elements.remove(e)
+        if len(elements) == avant:
+            return elements
+--- test Il s'arrête
+assert nul([1, 0, 2, 0], lambda e: e == 0) == [1, 2]
+--- test Rien à supprimer
+assert nul([1, 2], lambda e: False) == [1, 2]
+--- test Tout est inutile
+assert nul([0, 0], lambda e: True) == []
+--- indice
+Note la longueur avant le passage, et compare après.
+--- pourquoi
+Le variant est la longueur de la liste. Elle diminue, ou bien on sort. Nul avait besoin d'une seule ligne.
+--- solo
+Un programme est décrit par une fonction `suivant(etat)`, qui renvoie l'état d'après, ou `None` quand il finit. Écris `boucle(suivant, depart)`, qui renvoie vrai si le programme retombe sur un état **déjà vu**, et faux s'il finit.
+--- depart
+def boucle(suivant, depart):
+    return False
+--- solution
+def boucle(suivant, depart):
+    vus, etat = set(), depart
+    while etat is not None:
+        if etat in vus:
+            return True
+        vus.add(etat)
+        etat = suivant(etat)
+    return False
+--- test Il finit
+assert boucle(lambda n: n - 1 if n else None, 5) is False
+--- test Il tourne en rond
+assert boucle(lambda n: (n + 3) % 7, 0) is True, "Après 7 étapes, il revient à 0."
+--- test Il entre dans un cercle plus loin
+assert boucle(lambda n: n + 1 if n < 9 else 5, 0) is True
+--- indice
+Garde un ensemble des états rencontrés.
+--- pourquoi
+Cela marche quand le nombre d'états est limité. S'il peut grandir sans fin, comme un compteur, tu attendrais toujours. Turing est passé par là.
+--- defi
+Répare Nul pour de bon. `gardien(elements, inutile, limite)` parcourt les éléments, mais **demande avant d'effacer** : il renvoie `(gardes, proposes, fini)`. `proposes` contient ce qu'il aurait supprimé, dans l'ordre. Il examine au plus `limite` éléments ; `fini` est faux s'il en restait, et les éléments non examinés sont gardés. La liste d'origine ne change pas.
+--- depart
+def gardien(elements, inutile, limite):
+    pass
+--- solution
+def gardien(elements, inutile, limite):
+    gardes, proposes = [], []
+    for e in elements[:limite]:
+        (proposes if inutile(e) else gardes).append(e)
+    return gardes + elements[limite:], proposes, len(elements) <= limite
+--- test Il propose sans effacer
+l = [1, 0, 2]
+assert gardien(l, lambda e: e == 0, 10) == ([1, 2], [0], True), f"Tu renvoies {gardien(l, lambda e: e == 0, 10)}."
+assert l == [1, 0, 2], "La liste d'origine ne doit pas changer."
+--- test Il sait s'arrêter
+assert gardien([0, 1, 0, 0], lambda e: e == 0, 2) == ([1, 0, 0], [0], False), "Ce qui n'a pas été examiné est gardé."
+--- indice
+`elements[:limite]` donne la part à examiner, `elements[limite:]` le reste.
+--- pourquoi
+Une limite, une trace, une demande avant d'agir. Nul n'est pas détruit : il est devenu le gardien de l'archipel.
+--- question
+Qu'est-ce qu'un variant de boucle ?
+- Une boucle qui change de sens
++ Un nombre entier qui diminue à chaque tour sans passer sous zéro
+- Le nombre de lignes de la boucle
+> S'il existe, la boucle finit. C'est une preuve, pas une impression.
+--- question
+Existe-t-il un programme qui dit, pour tout programme, s'il s'arrêtera ?
+- Oui, mais il est lent
++ Non, c'est prouvé
+- Pas encore, on cherche
+> Turing l'a démontré en 1936, avant même les premiers ordinateurs modernes.
+--- question
+Que manquait-il à Nul ?
+- De la mémoire
++ Une condition d'arrêt
+- Un mot de passe
+> Il faisait exactement ce qui était écrit. Personne n'avait écrit la fin.

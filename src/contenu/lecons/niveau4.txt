@@ -1,0 +1,869 @@
+=== v-01 | L'empreinte qui dénonce | python | 35 | integrite
+--- objectif
+Prouver qu'un fichier n'a pas changé, avec une empreinte puis avec une signature à clé.
+--- cours
+Une fonction de **hachage** transforme n'importe quel contenu en une empreinte de taille fixe. Change une lettre, et toute l'empreinte change. On ne peut pas revenir en arrière.
+
+Usage simple : noter l'empreinte d'un fichier, la recalculer plus tard, comparer. Si elle diffère, le fichier a été modifié.
+
+Mais si un intrus peut changer le fichier, il peut aussi changer l'empreinte notée à côté. On ajoute alors une **clé secrète** au calcul : c'est un **HMAC**. Sans la clé, impossible de fabriquer une empreinte juste.
+
+Pour comparer deux empreintes, on utilise `hmac.compare_digest` : elle prend toujours le même temps, donc sa durée ne révèle rien.
+--- demo
+import hashlib
+
+for texte in ("archipel", "archipeL"):
+    print(texte, hashlib.sha256(texte.encode()).hexdigest()[:24])
+--- exemple
+import hmac
+
+cle = b"cle-de-demonstration"
+message = "ouvrir le pont".encode()
+signature = hmac.new(cle, message, "sha256").hexdigest()
+print(signature[:24])
+print(hmac.compare_digest(signature, hmac.new(cle, message, "sha256").hexdigest()))
+--- guide
+Complète `intact(contenu, empreinte)`, qui dit si le texte correspond à l'empreinte SHA-256 notée.
+--- depart
+import hashlib
+
+def intact(contenu, empreinte):
+    return True
+--- solution
+import hashlib
+
+def intact(contenu, empreinte):
+    return hashlib.sha256(contenu.encode()).hexdigest() == empreinte
+--- test Fichier intact
+import hashlib as h
+assert intact("plan", h.sha256(b"plan").hexdigest()) is True
+--- test Fichier modifié
+import hashlib as h
+assert intact("plan!", h.sha256(b"plan").hexdigest()) is False, "Une lettre a changé : il faut répondre False."
+--- indice
+Recalcule l'empreinte du contenu reçu, puis compare les deux textes.
+--- pourquoi
+C'est ainsi qu'on vérifie un téléchargement. L'empreinte doit venir d'un endroit sûr, sinon elle ne prouve rien.
+--- solo
+Un gardien surveille un dossier. Écris `differences(avant, apres)` : les deux dictionnaires associent un nom de fichier à son contenu. Renvoie un dictionnaire avec les clés `"ajoutes"`, `"supprimes"` et `"modifies"`, chacune avec une liste triée.
+--- depart
+def differences(avant, apres):
+    pass
+--- solution
+def differences(avant, apres):
+    return {
+        "ajoutes": sorted(set(apres) - set(avant)),
+        "supprimes": sorted(set(avant) - set(apres)),
+        "modifies": sorted(n for n in avant if n in apres and avant[n] != apres[n]),
+    }
+--- test Les trois cas
+r = differences({"a": "1", "b": "2", "c": "3"}, {"a": "1", "b": "9", "d": "4"})
+assert r == {"ajoutes": ["d"], "supprimes": ["c"], "modifies": ["b"]}, f"Tu renvoies {r}."
+--- test Rien ne change
+assert differences({"a": "1"}, {"a": "1"}) == {"ajoutes": [], "supprimes": [], "modifies": []}
+--- indice
+Les clés de deux dictionnaires se comparent bien avec des ensembles : `set(a) - set(b)`.
+--- pourquoi
+Les vrais outils de surveillance stockent des empreintes plutôt que les contenus : c'est plus petit, et cela ne révèle pas les fichiers.
+--- defi
+Écris `signer(cle, message)`, qui renvoie `message|signature` avec un HMAC SHA-256 en hexadécimal, et `lire(cle, recu)`, qui renvoie le message si la signature est juste, sinon `None`. Le message peut contenir des `|`.
+--- depart
+import hmac
+
+def signer(cle, message):
+    return message
+
+def lire(cle, recu):
+    return recu
+--- solution
+import hmac
+
+def signer(cle, message):
+    s = hmac.new(cle.encode(), message.encode(), "sha256").hexdigest()
+    return message + "|" + s
+
+def lire(cle, recu):
+    if "|" not in recu:
+        return None
+    message, s = recu.rsplit("|", 1)
+    attendu = hmac.new(cle.encode(), message.encode(), "sha256").hexdigest()
+    return message if hmac.compare_digest(s.encode(), attendu.encode()) else None
+--- test Aller et retour
+assert lire("k", signer("k", "ouvrir|pont")) == "ouvrir|pont", "Le message doit revenir intact, même avec un |."
+--- test Message falsifié
+s = signer("k", "role=lecteur")
+assert lire("k", s.replace("lecteur", "gardien")) is None, "Le message a changé : il faut le refuser."
+--- test Mauvaise clé
+assert lire("autre", signer("k", "a")) is None
+--- test Texte sans signature
+assert lire("k", "role=gardien") is None, "Un message sans signature doit être refusé, sans plantage."
+--- indice
+`rsplit("|", 1)` coupe au dernier `|` seulement.
+--- pourquoi
+Les sites signent ainsi leurs cookies. Le visiteur peut lire le contenu, mais pas le modifier.
+--- question
+Pourquoi une simple empreinte ne suffit-elle pas contre un intrus qui modifie tout ?
+- Elle est trop courte
++ Il peut recalculer l'empreinte de son faux fichier
+- Elle se périme
+> Le calcul est public. Avec une clé secrète, il ne peut plus.
+--- question
+Peut-on retrouver un fichier à partir de son empreinte SHA-256 ?
+- Oui, avec la bonne clé
++ Non, l'opération ne se renverse pas
+- Oui, si le fichier est petit
+> On peut seulement essayer des contenus et comparer. Pour un contenu très prévisible, ça marche, et c'est pour cela qu'on sale les mots de passe.
+--- question
+Qu'apporte la clé d'un HMAC ?
+- Elle chiffre le message
++ Seul celui qui la possède peut fabriquer une signature juste
+- Elle raccourcit l'empreinte
+> Le message reste lisible. Ce qui est protégé, c'est son authenticité.
+=== v-02 | Chiffrer sans se tromper | python | 40 | chiffrement-usage
+--- objectif
+Comprendre un chiffrement par flux, et la faute qui le rend inutile.
+--- cours
+**Chiffrer**, c'est rendre un message illisible sans la clé. L'opération **XOR** (`^` en Python) est au cœur de beaucoup de chiffrements : `a ^ k ^ k` redonne `a`.
+
+On fabrique une suite d'octets imprévisible à partir de la clé, le **flux**, puis on fait XOR avec le message. Pour déchiffrer, on refait la même chose.
+
+La faute mortelle : utiliser **deux fois le même flux**. Quelqu'un qui possède les deux messages chiffrés peut les combiner, et la clé s'annule toute seule.
+
+On ajoute donc un **nonce**, un nombre utilisé une seule fois, envoyé en clair avec le message.
+
+Règle absolue : on n'écrit **jamais** son propre chiffrement pour de vraies données. On utilise une bibliothèque reconnue, comme `cryptography` en Python. Ici, on démonte le moteur pour comprendre.
+--- demo
+cle = 0b10110010
+lettre = ord("A")
+secret = lettre ^ cle
+print(lettre, "devient", secret)
+print("retour :", chr(secret ^ cle))
+--- exemple
+import hashlib
+
+def flux(cle, nonce, n):
+    sortie, i = b"", 0
+    while len(sortie) < n:
+        sortie += hashlib.sha256(f"{cle}/{nonce}/{i}".encode()).digest()
+        i += 1
+    return sortie[:n]
+
+print(flux("k", 1, 4).hex(), flux("k", 2, 4).hex())
+--- guide
+Complète `melanger(donnees, flux)` : elle fait XOR entre chaque octet des données et l'octet du flux à la même place. Renvoie des `bytes`.
+--- depart
+def melanger(donnees, flux):
+    return donnees
+--- solution
+def melanger(donnees, flux):
+    return bytes(a ^ b for a, b in zip(donnees, flux))
+--- test Le message change
+assert melanger(b"abc", b"\x01\x02\x03") == b"```", f"Tu renvoies {melanger(b'abc', bytes([1, 2, 3]))}."
+--- test Aller et retour
+f = b"\x9a\x10\x77\x02"
+assert melanger(melanger(b"port", f), f) == b"port"
+--- indice
+`zip(donnees, flux)` donne les octets deux par deux, et `bytes(...)` les rassemble.
+--- pourquoi
+La même fonction chiffre et déchiffre. Toute la sécurité vient du flux, pas du mélange.
+--- solo
+La fonction `flux` est fournie. Écris `chiffrer(cle, nonce, texte)`, qui renvoie des octets, et `dechiffrer(cle, nonce, octets)`, qui renvoie le texte.
+--- depart
+import hashlib
+
+def flux(cle, nonce, n):
+    sortie, i = b"", 0
+    while len(sortie) < n:
+        sortie += hashlib.sha256(f"{cle}/{nonce}/{i}".encode()).digest()
+        i += 1
+    return sortie[:n]
+
+def chiffrer(cle, nonce, texte):
+    pass
+
+def dechiffrer(cle, nonce, octets):
+    pass
+--- solution
+import hashlib
+
+def flux(cle, nonce, n):
+    sortie, i = b"", 0
+    while len(sortie) < n:
+        sortie += hashlib.sha256(f"{cle}/{nonce}/{i}".encode()).digest()
+        i += 1
+    return sortie[:n]
+
+def chiffrer(cle, nonce, texte):
+    d = texte.encode()
+    return bytes(a ^ b for a, b in zip(d, flux(cle, nonce, len(d))))
+
+def dechiffrer(cle, nonce, octets):
+    return bytes(a ^ b for a, b in zip(octets, flux(cle, nonce, len(octets)))).decode()
+--- test Aller et retour, avec accents
+assert dechiffrer("k", 1, chiffrer("k", 1, "Île cachée, mât brisé")) == "Île cachée, mât brisé", "Attention : é occupe deux octets."
+--- test Illisible sans la clé
+assert chiffrer("k", 1, "bonjour") != "bonjour".encode() and chiffrer("k", 1, "bonjour") != chiffrer("z", 1, "bonjour")
+--- test Le nonce change tout
+assert chiffrer("k", 1, "bonjour") != chiffrer("k", 2, "bonjour"), "Deux nonces différents doivent donner deux messages différents."
+--- indice
+Encode le texte d'abord. La longueur du flux est celle des octets, pas celle du texte.
+--- pourquoi
+Grâce au nonce, envoyer deux fois « bonjour » ne se voit pas.
+--- defi
+Un appareil a réutilisé le même flux pour deux messages. Tu connais les deux textes chiffrés `c1` et `c2`, et le premier message en clair `m1`. Écris `retrouver(c1, c2, m1)`, qui renvoie le second message, **sans la clé**. Les trois ont la même longueur.
+--- depart
+def retrouver(c1, c2, m1):
+    pass
+--- solution
+def retrouver(c1, c2, m1):
+    return bytes(a ^ b ^ c for a, b, c in zip(c1, c2, m1.encode())).decode()
+--- test La faute coûte cher
+f = bytes([7, 200, 31, 90, 12, 77])
+x = lambda t: bytes(a ^ b for a, b in zip(t.encode(), f))
+assert retrouver(x("soleil"), x("orage!"), "soleil") == "orage!", f"Tu renvoies {retrouver(x('soleil'), x('orage!'), 'soleil')!r}."
+--- indice
+c1 vaut m1 ^ flux. Que vaut c1 ^ m1 ?
+--- pourquoi
+Le flux a disparu du calcul. Tu n'as pas cassé la clé : tu as profité d'une mauvaise utilisation. C'est le cas de presque toutes les failles de chiffrement.
+--- question
+Pourquoi ne pas inventer son propre chiffrement ?
+- C'est interdit
++ On ne voit pas ses propres erreurs, et elles ne se voient pas à l'usage
+- C'est trop lent
+> Un mauvais chiffrement a l'air de marcher. Les bons sont attaqués par des centaines de spécialistes avant d'être adoptés.
+--- question
+Le nonce doit-il rester secret ?
+- Oui, comme la clé
++ Non, mais il ne doit jamais servir deux fois avec la même clé
+- Il doit être le même pour tous
+> Son rôle est de rendre chaque flux unique.
+--- question
+Que donne `a ^ k ^ k` ?
++ a
+- k
+- 0
+> Le deuxième XOR annule le premier. C'est ce qui permet de déchiffrer.
+=== v-03 | Se mettre d'accord en public | python | 40 | cles-publiques
+--- objectif
+Comprendre comment deux machines partagent un secret sur un réseau écouté par tous.
+--- cours
+Pour chiffrer, il faut une clé commune. Comment l'envoyer, si quelqu'un écoute ?
+
+L'échange de **Diffie-Hellman** répond par des calculs faciles dans un sens et très longs dans l'autre. Tout le monde connaît deux nombres, `p` et `g`.
+
+- Ada choisit un secret `a` et publie `g**a % p`
+- Bilal choisit un secret `b` et publie `g**b % p`
+- Chacun élève le nombre reçu à la puissance de son secret : ils obtiennent **le même résultat**
+
+Celui qui écoute voit tout, sauf `a` et `b`. Avec de petits nombres, il peut essayer tous les cas. Avec des nombres de 600 chiffres, il n'aurait pas assez de temps.
+
+Reste un problème : qui te dit que tu parles bien à Bilal ? C'est le rôle des **certificats**, que ton navigateur vérifie derrière le `https`.
+--- demo
+p, g = 23, 5
+a, b = 6, 15
+public_a, public_b = pow(g, a, p), pow(g, b, p)
+print("En public :", public_a, public_b)
+print("Secret d'Ada :", pow(public_b, a, p))
+print("Secret de Bilal :", pow(public_a, b, p))
+--- exemple
+print(pow(7, 1000003, 1009))
+print("Python calcule cela sans jamais fabriquer le nombre géant")
+--- guide
+Complète `echange(p, g, a, b)` : renvoie un tuple `(public_a, public_b, secret)`.
+--- depart
+def echange(p, g, a, b):
+    public_a = pow(g, a, p)
+    public_b = 0
+    secret = 0
+    return public_a, public_b, secret
+--- solution
+def echange(p, g, a, b):
+    public_a = pow(g, a, p)
+    public_b = pow(g, b, p)
+    secret = pow(public_b, a, p)
+    return public_a, public_b, secret
+--- test L'exemple
+assert echange(23, 5, 6, 15) == (8, 19, 2), f"Tu renvoies {echange(23, 5, 6, 15)}."
+--- test Autres nombres
+assert echange(1009, 11, 321, 77)[2] == pow(pow(11, 321, 1009), 77, 1009), "Les deux côtés doivent trouver le même secret."
+--- indice
+`pow(base, exposant, modulo)` fait tout le calcul.
+--- pourquoi
+(g puissance b) puissance a et (g puissance a) puissance b, c'est le même nombre. Toute l'astuce est là.
+--- solo
+Tu écoutes la conversation. Écris `casser(p, g, public_a)`, qui retrouve un secret `a` en essayant tout, et renvoie le plus petit qui convient.
+--- depart
+def casser(p, g, public_a):
+    pass
+--- solution
+def casser(p, g, public_a):
+    valeur = 1
+    for a in range(p):
+        if valeur == public_a:
+            return a
+        valeur = valeur * g % p
+    return None
+--- test Petits nombres
+assert casser(23, 5, 8) == 6, f"Tu renvoies {casser(23, 5, 8)}."
+--- test Un peu plus grands
+assert casser(10007, 5, pow(5, 4321, 10007)) == 4321
+--- indice
+Essaie 0, 1, 2... et compare `pow(g, a, p)` au nombre public.
+--- pourquoi
+Avec p = 23, c'est instantané. À chaque chiffre ajouté à p, le travail est multiplié par dix. La sécurité, c'est la taille.
+--- defi
+Mallory se place **au milieu** et remplace les nombres publics par le sien. Écris `au_milieu(p, g, a, b, m)`, qui renvoie `(secret_ada, secret_bilal, secrets_mallory)` : `secrets_mallory` est le tuple des deux secrets que Mallory partage avec Ada, puis avec Bilal.
+--- depart
+def au_milieu(p, g, a, b, m):
+    pass
+--- solution
+def au_milieu(p, g, a, b, m):
+    public_a, public_b, public_m = pow(g, a, p), pow(g, b, p), pow(g, m, p)
+    return pow(public_m, a, p), pow(public_m, b, p), (pow(public_a, m, p), pow(public_b, m, p))
+--- test Mallory lit tout
+s_a, s_b, s_m = au_milieu(1009, 11, 321, 77, 500)
+assert s_m == (s_a, s_b), "Mallory doit partager un secret avec chacun."
+--- test Ils ne se parlent pas vraiment
+s_a, s_b, _ = au_milieu(1009, 11, 321, 77, 500)
+assert s_a == pow(11, 321 * 500, 1009) and s_a != s_b, "Ada et Bilal croient partager un secret, mais ils ont deux clés différentes."
+--- indice
+Ada reçoit le nombre public de Mallory en croyant que c'est celui de Bilal.
+--- pourquoi
+Le calcul est parfait, et pourtant tout est lu. Voilà pourquoi `https` commence par vérifier un certificat, et pourquoi il ne faut pas ignorer l'alerte du navigateur.
+--- question
+Que voit quelqu'un qui écoute un échange Diffie-Hellman ?
++ p, g et les deux nombres publics
+- Le secret commun
+- Rien du tout
+> Tout passe en clair, sauf les secrets a et b, qui ne quittent jamais les machines.
+--- question
+Le cadenas du navigateur garantit que...
+- Le site est honnête
++ La liaison est chiffrée avec le site dont l'adresse est affichée
+- Le site n'a pas de virus
+> Un faux site peut aussi avoir un cadenas. Lis toujours l'adresse.
+--- question
+Pourquoi utiliser de très grands nombres ?
+- Pour que le message soit plus long
++ Pour qu'il soit impossible d'essayer tous les secrets
+- Parce que Python le demande
+> Avec p = 23, tu as trouvé le secret tout de suite. La taille fait la sécurité.
+=== v-04 | Faire parler les journaux | python | 40 | journaux
+--- objectif
+Transformer un journal en alertes utiles, sans noyer ceux qui les lisent.
+--- cours
+Un serveur note tout ce qui lui arrive dans un **journal**. Une attaque y laisse des traces, mais au milieu de milliers de lignes ordinaires.
+
+La méthode tient en trois temps :
+
+1. **Découper** chaque ligne en champs : heure, adresse, action, résultat
+2. **Compter** par adresse, par compte, par minute
+3. **Alerter** quand un seuil est dépassé
+
+Le seuil est un choix. Trop bas, il crie sans arrêt et plus personne n'écoute : ce sont des **faux positifs**. Trop haut, il laisse passer l'attaque : un **faux négatif**.
+
+Une bonne alerte dit ce qui s'est passé, d'où cela vient, et ce qu'on peut vérifier.
+--- demo
+ligne = "09:14:07 10.0.0.9 connexion refus nour"
+heure, ip, action, resultat, compte = ligne.split()
+print(ip, resultat, compte)
+h, m, s = (int(x) for x in heure.split(":"))
+print(h * 3600 + m * 60 + s, "secondes depuis minuit")
+--- exemple
+from collections import Counter
+
+lignes = ["10.0.0.9 refus", "10.0.0.5 ok", "10.0.0.9 refus", "10.0.0.9 refus"]
+refus = Counter(l.split()[0] for l in lignes if l.endswith("refus"))
+print(refus.most_common(1))
+--- guide
+Complète `lire(ligne)` : renvoie un dictionnaire avec `"t"` (secondes depuis minuit), `"ip"`, `"ok"` (vrai ou faux) et `"compte"`. Une ligne abîmée renvoie `None`.
+--- depart
+def lire(ligne):
+    morceaux = ligne.split()
+    heure, ip, action, resultat, compte = morceaux
+    return {"ip": ip, "compte": compte}
+--- solution
+def lire(ligne):
+    morceaux = ligne.split()
+    if len(morceaux) != 5:
+        return None
+    heure, ip, action, resultat, compte = morceaux
+    try:
+        h, m, s = (int(x) for x in heure.split(":"))
+    except ValueError:
+        return None
+    return {"t": h * 3600 + m * 60 + s, "ip": ip, "ok": resultat == "ok", "compte": compte}
+--- test Une ligne normale
+r = lire("09:14:07 10.0.0.9 connexion refus nour")
+assert r == {"t": 33247, "ip": "10.0.0.9", "ok": False, "compte": "nour"}, f"Tu renvoies {r}."
+--- test Des lignes abîmées
+assert lire("") is None and lire("09:14 10.0.0.9 connexion ok nour") is None and lire("--:--:-- a b c d") is None, "Une ligne illisible ne doit pas arrêter l'analyse."
+--- indice
+Vérifie d'abord le nombre de morceaux, puis protège la conversion de l'heure.
+--- pourquoi
+Un attaquant peut remplir un journal de lignes bizarres exprès, pour faire tomber l'outil qui le lit.
+--- solo
+Écris `insistants(evenements, seuil, duree)`. Chaque événement est un dictionnaire comme ci-dessus, dans l'ordre du temps. Renvoie la liste triée des adresses qui ont au moins `seuil` échecs dans une fenêtre de `duree` secondes.
+--- depart
+def insistants(evenements, seuil, duree):
+    pass
+--- solution
+def insistants(evenements, seuil, duree):
+    echecs, trouves = {}, set()
+    for e in evenements:
+        if e["ok"]:
+            continue
+        l = echecs.setdefault(e["ip"], [])
+        l.append(e["t"])
+        while l[0] <= e["t"] - duree:
+            l.pop(0)
+        if len(l) >= seuil:
+            trouves.add(e["ip"])
+    return sorted(trouves)
+--- test Une rafale
+ev = [{"t": 10 * i, "ip": "b", "ok": False, "compte": "x"} for i in range(5)] + [{"t": 50, "ip": "a", "ok": False, "compte": "x"}]
+assert insistants(ev, 5, 60) == ["b"], f"Tu renvoies {insistants(ev, 5, 60)}."
+--- test Des échecs trop espacés
+ev = [{"t": 100 * i, "ip": "b", "ok": False, "compte": "x"} for i in range(9)]
+assert insistants(ev, 5, 60) == [], "Neuf erreurs en quinze minutes, c'est peut-être juste quelqu'un d'étourdi."
+--- test Les réussites ne comptent pas
+ev = [{"t": i, "ip": "b", "ok": True, "compte": "x"} for i in range(9)]
+assert insistants(ev, 5, 60) == []
+--- indice
+Garde pour chaque adresse les instants de ses échecs, et retire ceux qui sont trop vieux.
+--- pourquoi
+La fenêtre glissante distingue une rafale d'une suite d'oublis. C'est la base de presque tous les outils de détection.
+--- defi
+Certains attaquants essaient **un seul mot de passe sur beaucoup de comptes**, pour rester sous le seuil par compte. Écris `arrosage(evenements, seuil)` : la liste triée des adresses qui ont échoué sur au moins `seuil` comptes **différents** et qui ont ensuite réussi au moins une fois.
+--- depart
+def arrosage(evenements, seuil):
+    pass
+--- solution
+def arrosage(evenements, seuil):
+    comptes, suspects = {}, set()
+    for e in evenements:
+        if not e["ok"]:
+            comptes.setdefault(e["ip"], set()).add(e["compte"])
+        elif len(comptes.get(e["ip"], ())) >= seuil:
+            suspects.add(e["ip"])
+    return sorted(suspects)
+--- test Un compte est tombé
+f = lambda ip, c, ok=False: {"t": 0, "ip": ip, "ok": ok, "compte": c}
+ev = [f("z", "a"), f("z", "b"), f("z", "c"), f("z", "d", True)]
+assert arrosage(ev, 3) == ["z"], f"Tu renvoies {arrosage(ev, 3)}."
+--- test Quelqu'un qui oublie son mot de passe
+f = lambda ip, c, ok=False: {"t": 0, "ip": ip, "ok": ok, "compte": c}
+assert arrosage([f("y", "a"), f("y", "a"), f("y", "a"), f("y", "a", True)], 3) == [], "Trois échecs sur un seul compte ne sont pas un arrosage."
+--- test Aucune réussite après les échecs
+f = lambda ip, c, ok=False: {"t": 0, "ip": ip, "ok": ok, "compte": c}
+assert arrosage([f("x", "k", True), f("x", "a"), f("x", "b"), f("x", "c")], 3) == [], "La réussite doit venir après."
+--- indice
+Un ensemble de comptes par adresse compte chaque compte une seule fois.
+--- pourquoi
+Cette alerte est précieuse : elle ne dit pas « on nous attaque », mais « un compte est probablement pris ». On sait quoi faire tout de suite.
+--- question
+Une alerte se déclenche 200 fois par jour pour rien. Quel est le vrai danger ?
+- Le disque se remplit
++ On finit par ignorer la bonne alerte
+- L'attaquant la voit
+> Une alerte doit être rare et utile, sinon elle ne protège plus.
+--- question
+Que ne faut-il jamais écrire dans un journal ?
++ Les mots de passe tapés
+- L'heure
+- Le résultat de l'action
+> Même un mot de passe faux ressemble souvent au vrai. Le journal deviendrait une cible.
+--- question
+Qu'est-ce qu'un faux négatif ?
+- Une alerte pour rien
++ Une attaque qui passe sans alerte
+- Un journal vide
+> Baisser le seuil en rattrape, mais ajoute des alertes inutiles. Il faut trouver l'équilibre.
+=== v-05 | Penser comme un architecte | python | 35 | menaces
+--- objectif
+Dresser la liste des menaces d'une application et choisir quoi traiter en premier.
+--- cours
+Avant de poser des serrures, on dessine le plan. **Modéliser les menaces**, c'est répondre à quatre questions :
+
+1. Que construit-on ?
+2. Qu'est-ce qui peut mal tourner ?
+3. Que fait-on contre cela ?
+4. A-t-on bien fait ?
+
+Pour la deuxième, une liste aide à ne rien oublier : usurper une identité, modifier une donnée, nier une action, lire ce qu'on ne devrait pas, bloquer le service, gagner des droits.
+
+On ne peut pas tout traiter d'un coup. On estime la **probabilité** et l'**impact** de 1 à 5, puis on les multiplie. Ce score n'est pas une vérité : il sert à discuter et à ordonner.
+
+Une **frontière de confiance** sépare ce que tu contrôles du reste. Tout ce qui la traverse doit être vérifié.
+--- demo
+menaces = [("mot de passe deviné", 4, 4), ("serveur volé", 1, 5), ("page modifiée", 2, 3)]
+for nom, p, i in sorted(menaces, key=lambda m: m[1] * m[2], reverse=True):
+    print(p * i, nom)
+--- exemple
+echanges = [("navigateur", "serveur"), ("serveur", "base")]
+sur = {"serveur", "base"}
+for a, b in echanges:
+    if a not in sur:
+        print("À vérifier :", a, "vers", b)
+--- guide
+Complète `priorites(menaces)`. Chaque menace est `(nom, probabilité, impact)`. Renvoie les noms, du score le plus haut au plus bas. En cas d'égalité, le plus fort **impact** d'abord.
+--- depart
+def priorites(menaces):
+    return [m[0] for m in menaces]
+--- solution
+def priorites(menaces):
+    ordre = sorted(menaces, key=lambda m: (m[1] * m[2], m[2]), reverse=True)
+    return [m[0] for m in ordre]
+--- test Par score
+r = priorites([("a", 1, 2), ("b", 5, 4), ("c", 3, 3)])
+assert r == ["b", "c", "a"], f"Tu renvoies {r}."
+--- test Égalité
+assert priorites([("petit", 4, 1), ("gros", 1, 4)]) == ["gros", "petit"], "À score égal, l'impact le plus fort passe devant."
+--- indice
+La clé de tri peut être un tuple : le premier élément compte d'abord, le second départage.
+--- pourquoi
+Une menace rare mais grave mérite souvent plus d'attention qu'un petit ennui fréquent.
+--- solo
+`echanges` est une liste de `(source, destination, protections)`, où `protections` est un ensemble. `fiables` est l'ensemble des éléments que tu contrôles. Écris `a_corriger(echanges, fiables)` : les couples `(source, destination)` qui viennent d'une source **non fiable** vers un élément fiable, sans la protection `"validation"`.
+--- depart
+def a_corriger(echanges, fiables):
+    pass
+--- solution
+def a_corriger(echanges, fiables):
+    return [(s, d) for s, d, p in echanges if s not in fiables and d in fiables and "validation" not in p]
+--- test Un oubli
+e = [("navigateur", "serveur", {"https"}), ("mobile", "serveur", {"https", "validation"}), ("serveur", "base", set())]
+assert a_corriger(e, {"serveur", "base"}) == [("navigateur", "serveur")], f"Tu renvoies {a_corriger(e, {'serveur', 'base'})}."
+--- test Tout va bien
+assert a_corriger([("navigateur", "serveur", {"validation"})], {"serveur"}) == []
+--- indice
+Trois conditions à réunir avec `and`.
+--- pourquoi
+`https` protège le trajet, pas le contenu. Une donnée malveillante bien chiffrée reste malveillante.
+--- defi
+Tu as un **budget** en jours. Chaque mesure est `(nom, jours, points)`, où `points` est le risque retiré. Écris `choisir(mesures, budget)`, qui renvoie le plus grand total de points possible sans dépasser le budget. Chaque mesure se prend une seule fois.
+--- depart
+def choisir(mesures, budget):
+    total = 0
+    for nom, jours, points in sorted(mesures, key=lambda m: -m[2]):
+        if jours <= budget:
+            total += points
+            budget -= jours
+    return total
+--- solution
+def choisir(mesures, budget):
+    mieux = [0] * (budget + 1)
+    for nom, jours, points in mesures:
+        for b in range(budget, jours - 1, -1):
+            mieux[b] = max(mieux[b], mieux[b - jours] + points)
+    return mieux[budget]
+--- test Le plus gros n'est pas le meilleur
+m = [("refonte", 5, 10), ("double facteur", 3, 7), ("sauvegardes", 2, 6)]
+assert choisir(m, 5) == 13, f"Tu trouves {choisir(m, 5)}. Deux petites mesures retirent plus de risque que la refonte."
+--- test Rien ne rentre
+assert choisir([("a", 9, 50)], 3) == 0
+--- test Beaucoup de choix
+assert choisir([(str(i), i % 7 + 1, i % 11 + 1) for i in range(60)], 40) == 150, "Essaie d'éviter de tester toutes les combinaisons."
+--- indice
+Note dans un tableau le meilleur total pour chaque budget de 0 à `budget`, et améliore-le mesure après mesure.
+--- indice
+Parcours les budgets du plus grand au plus petit, pour ne pas prendre deux fois la même mesure.
+--- pourquoi
+C'est le problème du sac à dos. Prendre toujours le plus gros semble malin et se trompe souvent.
+--- question
+Qu'est-ce qu'une frontière de confiance ?
+- Le pare-feu
++ L'endroit où une donnée passe d'une zone que tu ne contrôles pas à une zone que tu contrôles
+- Le mot de passe administrateur
+> C'est là qu'on vérifie. Une application peut en avoir plusieurs.
+--- question
+À quoi sert un score probabilité fois impact ?
+- À prouver qu'on est en sécurité
++ À décider dans quel ordre agir
+- À calculer le prix d'une attaque
+> Les notes sont des estimations. Écris aussi pourquoi tu les as données.
+--- question
+Où faut-il vérifier une donnée venue du navigateur ?
+- Dans le navigateur seulement
++ Sur le serveur, à l'entrée
+- Nulle part, si la page est en https
+> Le visiteur contrôle son navigateur. Le serveur est le premier endroit que tu contrôles.
+=== v-06 | Durcir un serveur | terminal | 35 | durcissement
+--- objectif
+Réduire ce qu'un serveur expose : services inutiles, réglages par défaut, secrets lisibles.
+--- cours
+Un système neuf est réglé pour marcher partout, pas pour résister. **Durcir**, c'est enlever tout ce qui ne sert pas.
+
+La liste de départ :
+
+- Fermer les services inutiles. Un programme arrêté ne peut pas être attaqué
+- Interdire la connexion directe du compte administrateur
+- Remplacer tous les mots de passe par défaut
+- Mettre à jour, régulièrement
+- Appliquer le moindre privilège aux fichiers
+- Garder une copie des réglages avant de les changer
+
+On ne durcit qu'une machine qui nous appartient, ou avec un accord écrit. Et on change une chose à la fois, sinon on ne sait plus ce qui a cassé.
+--- fichier /home/eleve/etc/ssh.conf droits=644
+PermitRootLogin yes
+PasswordAuthentication yes
+--- demo
+cat etc/ssh.conf
+grep -n PermitRootLogin etc/ssh.conf
+cp etc/ssh.conf etc/ssh.conf.avant
+ls etc
+--- exemple
+grep -n yes etc/ssh.conf
+chmod 600 etc/ssh.conf
+ls -l etc
+--- guide
+Avant de modifier `ssh.conf`, fais-en une copie nommée `ssh.conf.avant`. Puis remplace son contenu par une seule ligne : `PermitRootLogin no`.
+--- fichier /home/eleve/ssh.conf droits=644
+PermitRootLogin yes
+--- solution
+cp ssh.conf ssh.conf.avant
+echo "PermitRootLogin no" > ssh.conf
+--- test La copie existe
+contient ssh.conf.avant PermitRootLogin yes
+--- test Le réglage est changé
+contient ssh.conf PermitRootLogin no
+--- indice
+`cp` d'abord, `echo ... >` ensuite. Dans l'autre ordre, la copie ne vaut plus rien.
+--- pourquoi
+Avec `no`, un attaquant doit deviner un nom de compte en plus du mot de passe, et chaque action porte le nom d'une vraie personne.
+--- solo
+`services.txt` liste les services actifs. Ce serveur ne fait que du **web**. Garde `web` et `ssh`, et range les autres noms, triés, dans `a-fermer.txt`.
+--- fichier /home/eleve/services.txt
+web
+imprimante
+ssh
+partage
+jeux
+--- solution
+grep -v web services.txt | grep -v ssh | sort > a-fermer.txt
+--- test La liste est créée
+existe a-fermer.txt
+--- test Les bons services, dans l'ordre
+contient a-fermer.txt imprimante
+contient a-fermer.txt jeux
+contient a-fermer.txt partage
+commande sort
+--- test Tu as filtré
+commande grep.*-v
+--- indice
+`grep -v mot` garde les lignes qui **ne** contiennent **pas** le mot.
+--- pourquoi
+Trois portes de moins à surveiller. Chaque service actif est un programme de plus à tenir à jour.
+--- defi
+Trois fautes se cachent dans `app` : un mot de passe par défaut (`admin123`), un secret lisible par tous, et un fichier de sauvegarde oublié dans le dossier public. Remplace le mot de passe dans `app/config.ini` par `motdepasse=A-CHANGER-AU-DEMARRAGE`, mets ce fichier en `600`, et supprime la sauvegarde.
+--- fichier /home/eleve/app/config.ini droits=644
+motdepasse=admin123
+--- fichier /home/eleve/app/public/index.html droits=644
+<h1>Bienvenue</h1>
+--- fichier /home/eleve/app/public/base.sql.bak droits=644
+-- copie de la base
+--- solution
+ls -l app
+ls app/public
+echo "motdepasse=A-CHANGER-AU-DEMARRAGE" > app/config.ini
+chmod 600 app/config.ini
+rm app/public/base.sql.bak
+--- test Plus de mot de passe par défaut
+contient app/config.ini A-CHANGER
+--- test Le secret est protégé
+droits app/config.ini 600
+--- test La sauvegarde a disparu du site
+absent app/public/base.sql.bak
+--- indice
+`find app -type f` montre tous les fichiers. Lequel n'a rien à faire dans un dossier public ?
+--- pourquoi
+Les robots cherchent sans cesse ces fichiers oubliés sur les sites du monde entier. Une sauvegarde publique donne toute la base d'un coup.
+--- question
+Pourquoi fermer un service qui ne sert pas, même sans faille connue ?
++ Une faille peut être découverte demain
+- Il ralentit l'écran
+- C'est la loi
+> Moins il y a de programmes exposés, moins il y a de surprises.
+--- question
+Dans quel ordre travailler ?
+- Tout changer, puis tester
++ Copier, changer une chose, tester, recommencer
+- Tester après une semaine
+> Si quelque chose casse, tu sais exactement quoi annuler.
+--- question
+Quel fichier n'a rien à faire dans le dossier public d'un site ?
+- index.html
++ base.sql.bak
+- logo.svg
+> Tout ce qui est dans ce dossier peut être téléchargé par n'importe qui.
+=== v-07 | Le deuxième facteur | python | 40 | double-facteur
+--- objectif
+Fabriquer et vérifier un code à six chiffres qui change toutes les trente secondes.
+--- cours
+Un mot de passe est quelque chose que tu **sais**. On peut le voler à distance. Un deuxième facteur est quelque chose que tu **as** : un téléphone, une clé.
+
+Les applications de codes à six chiffres suivent une recette publique, **TOTP** :
+
+1. Au départ, le site et le téléphone partagent un secret, souvent avec un QR code
+2. Chacun compte le nombre de tranches de 30 secondes depuis 1970
+3. Chacun calcule un HMAC de ce nombre avec le secret, et en tire six chiffres
+
+Les deux calculent la même chose sans se parler. Pour vérifier, le site accepte la tranche actuelle et ses voisines, car les horloges se décalent un peu. Un code déjà utilisé doit être refusé.
+
+Personne de sérieux ne te demandera ce code par message ou au téléphone.
+--- demo
+import time
+
+for t in (0, 29, 30, 59, 60):
+    print(t, "secondes : tranche", t // 30)
+--- exemple
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+print(code(b"12345678901234567890", 1))
+--- guide
+La fonction `code` est fournie. Complète `code_a(secret, instant)`, qui donne le code valable à un instant en secondes.
+--- depart
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+def code_a(secret, instant):
+    return "000000"
+--- solution
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+def code_a(secret, instant):
+    return code(secret, int(instant) // 30)
+--- test Exemple officiel de la norme
+assert code_a(b"12345678901234567890", 59) == "287082", f"Tu renvoies {code_a(b'12345678901234567890', 59)}."
+--- test Le code dure trente secondes
+assert code_a(b"x", 30) == code_a(b"x", 59.9) != code_a(b"x", 60)
+--- indice
+Quel est le numéro de la tranche de 30 secondes qui contient cet instant ?
+--- pourquoi
+Tu viens de vérifier ton programme contre la valeur publiée dans la norme. Ton code ferait marcher une vraie application.
+--- solo
+Écris `verifier(secret, propose, instant)` : vrai si le code correspond à la tranche actuelle, à la précédente ou à la suivante. Utilise `hmac.compare_digest`.
+--- depart
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+def verifier(secret, propose, instant):
+    pass
+--- solution
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+def verifier(secret, propose, instant):
+    t = int(instant) // 30
+    return any(hmac.compare_digest(code(secret, t + d).encode(), propose.encode()) for d in (-1, 0, 1))
+--- test Code du moment
+assert verifier(b"x", code(b"x", 100), 3000) is True
+--- test Horloge un peu décalée
+assert verifier(b"x", code(b"x", 99), 3000) and verifier(b"x", code(b"x", 101), 3000)
+--- test Trop vieux ou inventé
+assert not verifier(b"x", code(b"x", 90), 3000) and not verifier(b"x", "abc", 3000) and not verifier(b"x", "é", 3000)
+--- indice
+Essaie les décalages -1, 0 et 1.
+--- pourquoi
+Accepter trois tranches laisse 90 secondes. Accepter une heure rendrait le code facile à réutiliser.
+--- defi
+Écris une classe `Gardien(secret)` avec `entrer(propose, instant)`. Elle refuse un code déjà utilisé, et bloque tout pendant 60 secondes après 3 échecs de suite. Une réussite remet le compteur à zéro. Elle renvoie `"ok"`, `"refus"` ou `"bloque"`. Seule la tranche actuelle est acceptée.
+--- depart
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+class Gardien:
+    pass
+--- solution
+import hmac
+
+def code(secret, tranche):
+    h = hmac.new(secret, tranche.to_bytes(8, "big"), "sha1").digest()
+    debut = h[-1] & 15
+    nombre = int.from_bytes(h[debut:debut + 4], "big") & 0x7FFFFFFF
+    return f"{nombre % 1_000_000:06d}"
+
+class Gardien:
+    def __init__(self, secret):
+        self.secret, self.derniere, self.echecs, self.jusqua = secret, -1, 0, 0
+
+    def entrer(self, propose, instant):
+        if instant < self.jusqua:
+            return "bloque"
+        t = int(instant) // 30
+        if t > self.derniere and hmac.compare_digest(code(self.secret, t).encode(), propose.encode()):
+            self.derniere, self.echecs = t, 0
+            return "ok"
+        self.echecs += 1
+        if self.echecs >= 3:
+            self.echecs, self.jusqua = 0, instant + 60
+        return "refus"
+--- test Un code ne sert qu'une fois
+g = Gardien(b"x")
+assert g.entrer(code(b"x", 10), 300) == "ok" and g.entrer(code(b"x", 10), 305) == "refus", "Quelqu'un a peut-être lu le code par-dessus ton épaule."
+--- test Trois échecs bloquent
+g = Gardien(b"x")
+r = [g.entrer("abc", 300 + i) for i in range(3)] + [g.entrer(code(b"x", 10), 310)]
+assert r == ["refus", "refus", "refus", "bloque"], f"Tu renvoies {r}."
+--- test Le blocage finit
+g = Gardien(b"x")
+for i in range(3): g.entrer("abc", 300)
+assert g.entrer(code(b"x", 12), 361) == "ok", "Après 60 secondes, un bon code doit passer."
+--- test La réussite remet à zéro
+g = Gardien(b"x")
+g.entrer("abc", 300); g.entrer("abc", 300); g.entrer(code(b"x", 10), 301)
+assert [g.entrer("abc", 330), g.entrer("abc", 331), g.entrer(code(b"x", 11), 332)] == ["refus", "refus", "ok"]
+--- indice
+Garde la dernière tranche acceptée, le nombre d'échecs de suite, et l'heure de fin du blocage.
+--- pourquoi
+Un million de codes possibles, c'est peu pour un robot. Sans blocage, il finirait par tomber juste.
+--- question
+Un message te dit : « Je suis du support, donne-moi ton code à six chiffres ». Que faire ?
+- Le donner, il change toutes les 30 secondes
++ Refuser, et prévenir un adulte de confiance
+- Donner un faux code
+> Trente secondes suffisent à entrer. Le vrai support n'en a jamais besoin.
+--- question
+Comment le téléphone connaît-il le bon code sans réseau ?
+- Il l'a téléchargé à l'avance
++ Il a le même secret et la même heure que le site
+- Il le devine
+> C'est un calcul, fait des deux côtés.
+--- question
+Pourquoi refuser un code déjà utilisé, même encore valable ?
++ Quelqu'un a pu le lire ou l'intercepter
+- Pour économiser les codes
+- Parce qu'il devient faux
+> Un code sert une fois. Le voleur qui arrive juste après reste dehors.

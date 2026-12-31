@@ -2,6 +2,7 @@
 // donc rien ne peut être gagné deux fois.
 import { DEFIS, EPREUVES, LECONS, MISSIONS, PROJETS } from "../contenu";
 import { CHAPITRES, EQUIPEMENTS, GRADES, ROBOTS } from "../contenu/monde";
+import { CORRECTIFS, DOSSIERS } from "../contenu/archives";
 import type { Lecon, Question } from "./format";
 import type { Carnet } from "./fusion";
 import type { Reglages } from "./etat";
@@ -51,6 +52,7 @@ export function xp(c: Carnet) {
   for (const e of EPREUVES) if (fait(c, "ep:" + e.id)) t += 100;
   for (const m of MISSIONS) { if (fait(c, "ms:" + m.id + ":attaque")) t += 20 * m.diff; if (fait(c, "ms:" + m.id)) t += c["ms:" + m.id].vues ? 15 : 40 * m.diff; }
   for (const k in c) if (k.startsWith("lab:") && c[k].fait) t += 30;
+  for (const k in c) if (c[k].fait) t += k === "ar:charte" ? 0 : k.startsWith("ar:") ? 12 : k.startsWith("ra:") ? 60 : k.startsWith("co:") ? (k.endsWith(":lu") ? 5 : c[k].vues ? 10 : 50) : 0;
   return t;
 }
 export function grade(points: number) {
@@ -83,6 +85,8 @@ export function trophees(c: Carnet): Trophee[] {
     { id: "linux", nom: "Rat de terminal", preuve: "Tous les défis Linux", a: cat("linux") },
     { id: "forensique", nom: "Rien ne se perd", preuve: "Tous les défis de forensique", a: cat("forensique") },
     { id: "gardien", nom: "Gardien du Phare", preuve: "Toutes les failles du Phare réparées", a: missionsFaites(c) === MISSIONS.length },
+    { id: "archiviste", nom: "Archiviste", preuve: "Un rapport complet pour chaque dossier d'incident", a: DOSSIERS.every((d) => fait(c, "ra:" + d.id)) },
+    { id: "reparateur", nom: "Réparateur", preuve: "Tous les avis de l'atelier corrigés", a: CORRECTIFS.every((x) => fait(c, "co:" + x.id)) },
     { id: "batisseur", nom: "Bâtisseur confirmé", preuve: "Six projets terminés", a: PROJETS.filter((p) => fait(c, "pj:" + p.id)).length >= 6 },
     { id: "memoire", nom: "Mémoire longue", preuve: "Vingt questions revues avec succès après plusieurs jours", a: Object.keys(c).filter((k) => k.startsWith("rv:") && Number(c[k].boite ?? 0) >= 2).length >= 20 },
   ];

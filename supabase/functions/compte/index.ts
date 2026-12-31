@@ -6,7 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const ORIGINES = ["https://jinxcky.github.io", "http://localhost:5173", "http://localhost:4173"];
+const ORIGINES = ["https://amorce.portfolio-cdn.workers.dev", "https://jinxcky.github.io", "http://localhost:5173", "http://localhost:4173"];
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL_, SERVICE, options);

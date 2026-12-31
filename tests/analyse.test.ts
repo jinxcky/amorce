@@ -1,3 +1,4 @@
+import { CODE_DOSSIERS, CORRECTIFS, DOSSIERS } from "../src/contenu/archives";
 import { describe, expect, it } from "vitest";
 import { analyserExercices, bilanCompetences, carnetAu, courbes, inacheves, maitrise, recommander, seances, titreDe } from "../src/coeur/analyse";
 import { COMPETENCES } from "../src/contenu/competences";
@@ -35,7 +36,7 @@ describe("maîtrise", () => {
     expect(maitrise(c, k, {}, T).fragile).toContain("ratée"); c["rv:" + q[0].id] = { m: 1, boite: 1, erreurs: 0, prochain: T - 30 * J }; expect(maitrise(c, k, {}, T).fragile).toContain("longtemps");
   });
   it("ne cite que des activités qui existent", () => {
-    const ids = new Set([...LECONS.flatMap((l) => ["guide", "solo", "defi"].map((x) => `ex:${l.id}-${x}`)), ...DEFIS.map((d) => "ex:" + d.id), ...EPREUVES.map((d) => "ep:" + d.id), ...PROJETS.map((d) => "pj:" + d.id), ...ROBOTS.map((d) => "rb:" + d.id), ...MISSIONS.map((d) => "ms:" + d.id), ..."montage memoire processeur processus tri arbre paquets dns pare-feu hameconnage bloqueur chiffrement mots-de-passe intrusions".split(" ").map((x) => "lab:" + x)]);
+    const ids = new Set([...LECONS.flatMap((l) => ["guide", "solo", "defi"].map((x) => `ex:${l.id}-${x}`)), ...DEFIS.map((d) => "ex:" + d.id), ...EPREUVES.map((d) => "ep:" + d.id), ...PROJETS.map((d) => "pj:" + d.id), ...ROBOTS.map((d) => "rb:" + d.id), ...MISSIONS.map((d) => "ms:" + d.id), ...DOSSIERS.flatMap((d) => ["ra:" + d.id, ...d.etapes.map((e) => `ar:${d.id}:${e.id}`)]), ...CODE_DOSSIERS.map((x) => "ar:" + x.id), ...CORRECTIFS.map((x) => "co:" + x.id), ..."montage memoire processeur processus tri arbre paquets dns pare-feu hameconnage bloqueur chiffrement mots-de-passe intrusions".split(" ").map((x) => "lab:" + x)]);
     for (const c of COMPETENCES) for (const x of [...c.exos, ...c.ailleurs, ...c.inedits]) expect(ids.has(x), x).toBe(true); expect(COMPETENCES.filter((c) => c.lecon).length).toBe(LECONS.length);
   });
 });

@@ -1,0 +1,392 @@
+=== php-2012 | Le premier filtre | python | labo=php
+--- consigne
+`preparer(texte)` reçoit ce qui suit le `?` dans l'adresse, déjà décodé. Elle renvoie la liste des options données à `php-cgi`.
+
+Dans ce modèle, un texte sans `=` est découpé en mots, et chaque mot devient une option. C'est l'erreur d'origine.
+
+- Si le premier caractère utile est un tiret, renvoie une liste vide. Des espaces peuvent se trouver avant.
+- Les adresses normales du site doivent garder le même résultat : `top-40` donne `["top-40"]`.
+--- depart
+def preparer(texte):
+    if "=" in texte:
+        return []
+    return texte.split()
+--- solution
+def preparer(texte):
+    if "=" in texte:
+        return []
+    if texte.lstrip().startswith("-"):
+        return []
+    return texte.split()
+--- test L'option est bloquée
+assert preparer("-s") == [], "Le texte du visiteur devient encore une option."
+--- test La variante avec une espace
+assert preparer("  -s") == [], "Le premier correctif de 2012 oubliait ce cas. Il a fallu une seconde version."
+--- test Non-régression : la page top-40
+assert preparer("top-40") == ["top-40"], "Cette page marchait avant. Elle doit marcher encore."
+--- test Non-régression : un paramètre nommé
+assert preparer("page=2") == [] and preparer("bonjour monde") == ["bonjour", "monde"]
+--- indice
+`lstrip()` enlève les espaces du début. Regarde ensuite avec quoi le texte commence.
+--- pourquoi
+Tu as corrigé l'exemple connu et sa variante, sans casser le site. C'est ce que vérifie un test de non-régression.
+=== php-2024 | Le tiret qui n'en était pas un | python | labo=php
+--- consigne
+Douze ans plus tard. `convertir` imite Windows : elle remplace certains caractères par le plus ressemblant. Ce modèle appelle `convertir` **après** ton contrôle, et un caractère invisible devient un tiret.
+
+Répare `preparer` pour que le contrôle porte sur la valeur vraiment utilisée. Ne modifie pas `convertir`.
+--- depart
+def convertir(texte):
+    return texte.replace("\u00ad", "-").replace("\u2212", "-")
+
+def preparer(texte):
+    if "=" in texte:
+        return []
+    if texte.lstrip().startswith("-"):
+        return []
+    return convertir(texte).split()
+--- solution
+def convertir(texte):
+    return texte.replace("\u00ad", "-").replace("\u2212", "-")
+
+def preparer(texte):
+    texte = convertir(texte)
+    if "=" in texte:
+        return []
+    if texte.lstrip().startswith("-"):
+        return []
+    return texte.split()
+--- test Le caractère invisible est bloqué
+assert preparer("\u00ads") == [], "Après la conversion, ce texte devient -s. Le contrôle est passé trop tôt."
+--- test Un autre caractère ressemblant
+assert preparer(" \u2212s") == [], "Interdire un seul caractère ne suffit pas : contrôle le résultat de la conversion."
+--- test La faille de 2012 reste fermée
+assert preparer("-s") == [] and preparer("  -s") == []
+--- test Non-régression
+assert preparer("top-40") == ["top-40"] and preparer("page=2") == [] and preparer("mi\u00adtemps") == ["mi-temps"]
+--- test La conversion est toujours là
+assert convertir("\u00ad") == "-", "Tu ne peux pas changer Windows. Seulement ton programme."
+--- indice
+Déplace une ligne. Il n'y a rien à inventer.
+--- pourquoi
+Transformer, puis contrôler, puis utiliser. Le vrai correctif de PHP suit la même idée, et il a lui-même demandé un complément quelques mois plus tard.
+=== c-validation | Les lampes à prix négatif | python | cwe=CWE-20 produit="lampadaire" parc="1.9.4, 2.3.0, 2.3.1, 2.10.0" affectees="avant 2.3.1" corrigee=2.3.1 vecteur="AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N" avis="AMORCE-2031-01"
+--- consigne
+**Avis AMORCE-2031-01, logiciel fictif lampadaire.** Avant la version 2.3.1, une quantité négative fait baisser le total d'une commande. Un visiteur peut commander gratuitement.
+
+Corrige `total(panier)`. `panier` est une liste de `(prix, quantite)`. Une quantité doit être un entier de 1 à 99. Sinon, lève une `ValueError`.
+--- depart
+def total(panier):
+    somme = 0
+    for prix, quantite in panier:
+        somme += prix * quantite
+    return somme
+--- solution
+def total(panier):
+    somme = 0
+    for prix, quantite in panier:
+        if type(quantite) is not int or not 1 <= quantite <= 99:
+            raise ValueError("quantité impossible")
+        somme += prix * quantite
+    return somme
+--- test Sécurité : quantité négative
+try: total([(10, 2), (10, -1)])
+except ValueError: pass
+else: raise AssertionError("Une quantité négative passe encore.")
+--- test Sécurité : zéro, trop, ou du texte
+for q in (0, 100, "2", 1.5, True):
+    try: total([(10, q)])
+    except ValueError: pass
+    else: raise AssertionError(f"La quantité {q!r} devrait être refusée.")
+--- test Non-régression : une commande normale
+assert total([(10, 2), (5, 1)]) == 25 and total([]) == 0 and total([(1, 99)]) == 99
+--- indice
+Décris ce qui est **permis**, plutôt que tout ce qui est interdit.
+--- pourquoi
+La validation dit ce qui est accepté : un entier, entre deux bornes. Tout le reste est refusé, même ce à quoi tu n'as pas pensé.
+=== c-dependances | La bibliothèque oubliée | python | cwe=CWE-1395 produit="zip-marin" parc="1.2.0, 1.9.0, 1.10.0, 1.11.3" affectees="avant 1.10.0" corrigee=1.10.0 vecteur="AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N" avis="AMORCE-2031-02"
+--- consigne
+**Avis AMORCE-2031-02.** Avant la version 1.10.0, `zip-marin` peut livrer un fichier privé. Ton logiciel est sain. Une bibliothèque qu'il utilise ne l'est pas.
+
+Un **SBOM** est la liste de tous les composants d'un logiciel, y compris ceux dont dépendent ses composants. Écris `touches(sbom, avis)`.
+
+- `sbom` associe un nom à `{"version": "1.2.0", "besoin": [autres noms]}`
+- `avis` associe un nom à la première version corrigée
+- Renvoie un dictionnaire : pour chaque composant à corriger, la liste triée de ceux qui l'utilisent **directement**
+--- depart
+def touches(sbom, avis):
+    return {}
+--- solution
+def touches(sbom, avis):
+    v = lambda t: tuple(int(x) for x in t.split("."))
+    r = {}
+    for nom, c in sbom.items():
+        if nom in avis and v(c["version"]) < v(avis[nom]):
+            r[nom] = sorted(n for n, d in sbom.items() if nom in d["besoin"])
+    return r
+--- test Une bibliothèque cachée
+s = {"site": {"version": "1.0", "besoin": ["images", "mail"]}, "images": {"version": "4.1.0", "besoin": ["zip"]}, "mail": {"version": "2.0.0", "besoin": ["zip"]}, "zip": {"version": "1.9.0", "besoin": []}}
+assert touches(s, {"zip": "1.10.0"}) == {"zip": ["images", "mail"]}, f"Tu renvoies {touches(s, {'zip': '1.10.0'})}."
+--- test Non-régression : déjà corrigée
+s = {"zip": {"version": "1.10.0", "besoin": []}}
+assert touches(s, {"zip": "1.10.0"}) == {}
+--- test Un composant absent
+assert touches({"a": {"version": "1.0", "besoin": []}}, {"zip": "9.0"}) == {}
+--- indice
+Compare les versions comme des nombres : 1.9 est plus ancienne que 1.10.
+--- pourquoi
+Savoir **qui** utilise la bibliothèque dit ce qu'il faudra tester après la mise à jour.
+=== c-configuration | Livré trop ouvert | python | cwe=CWE-1188 produit="serveur-marin" parc="4.12.0, 5.0.0, 5.1.2" affectees="avant 5.0.0" corrigee=5.0.0 vecteur="AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N" avis="AMORCE-2031-03"
+--- consigne
+**Avis AMORCE-2031-03.** Avant la version 5.0.0, le serveur démarre avec des réglages dangereux si on ne précise rien.
+
+Écris `reglages(choix)`, qui complète les choix de l'utilisateur avec des valeurs **sûres** : `debug` faux, `liste_dossiers` faux, `https` vrai, `ecoute` égal à `"127.0.0.1"`. Un réglage inconnu lève une `ValueError`, pour qu'une faute de frappe ne passe pas inaperçue.
+--- depart
+def reglages(choix):
+    r = {"debug": True, "liste_dossiers": True, "https": False, "ecoute": "0.0.0.0"}
+    r.update(choix)
+    return r
+--- solution
+def reglages(choix):
+    r = {"debug": False, "liste_dossiers": False, "https": True, "ecoute": "127.0.0.1"}
+    for cle in choix:
+        if cle not in r:
+            raise ValueError("réglage inconnu : " + str(cle))
+    return {**r, **choix}
+--- test Sécurité : sans rien préciser
+assert reglages({}) == {"debug": False, "liste_dossiers": False, "https": True, "ecoute": "127.0.0.1"}
+--- test Sécurité : une faute de frappe
+try: reglages({"htps": True})
+except ValueError: pass
+else: raise AssertionError("« htps » est accepté en silence. L'administrateur croira avoir activé la protection.")
+--- test Non-régression : un choix volontaire
+c = {"ecoute": "0.0.0.0"}
+assert reglages(c)["ecoute"] == "0.0.0.0" and reglages(c)["https"] is True and c == {"ecoute": "0.0.0.0"}
+--- indice
+Commence par changer les quatre valeurs de départ.
+--- pourquoi
+La plupart des gens gardent les réglages d'origine. Ils doivent donc être sûrs, même s'ils sont moins pratiques.
+=== c-permissions | Le stagiaire tout-puissant | python | cwe=CWE-269 produit="atelier-partage" parc="1.7.9, 1.8.0, 1.10.1" affectees="avant 1.8.0" corrigee=1.8.0 vecteur="AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H" avis="AMORCE-2031-04"
+--- consigne
+**Avis AMORCE-2031-04.** Un compte simple peut se donner le rôle d'administrateur.
+
+Corrige `changer_role(comptes, auteur, cible, role)`. `comptes` associe un nom à un rôle parmi `"lecteur"`, `"redacteur"`, `"admin"`.
+
+- Seul un `admin` peut changer un rôle, sinon `PermissionError`
+- Un compte ou un rôle inconnu lève une `ValueError`
+- Il doit toujours rester au moins un `admin`, sinon `ValueError`
+- En cas de refus, rien ne change
+--- depart
+def changer_role(comptes, auteur, cible, role):
+    comptes[cible] = role
+--- solution
+def changer_role(comptes, auteur, cible, role):
+    if comptes.get(auteur) != "admin":
+        raise PermissionError("réservé aux admins")
+    if cible not in comptes or role not in ("lecteur", "redacteur", "admin"):
+        raise ValueError("compte ou rôle inconnu")
+    if role != "admin" and [c for c, r in comptes.items() if r == "admin"] == [cible]:
+        raise ValueError("il faut garder un admin")
+    comptes[cible] = role
+--- test Sécurité : se promouvoir soi-même
+c = {"nour": "admin", "tom": "lecteur"}
+for a in ("tom", "fantome"):
+    try: changer_role(c, a, "tom", "admin")
+    except PermissionError: assert c == {"nour": "admin", "tom": "lecteur"}
+    else: raise AssertionError("Un compte simple vient de devenir admin.")
+--- test Sécurité : valeurs inconnues
+for cible, role in (("x", "lecteur"), ("tom", "roi")):
+    c = {"nour": "admin", "tom": "lecteur"}
+    try: changer_role(c, "nour", cible, role)
+    except ValueError: assert c == {"nour": "admin", "tom": "lecteur"}
+    else: raise AssertionError("Compte ou rôle inconnu : il faut refuser.")
+--- test Le dernier admin
+c = {"nour": "admin", "tom": "lecteur"}
+try: changer_role(c, "nour", "nour", "lecteur")
+except ValueError: assert c["nour"] == "admin"
+else: raise AssertionError("Plus personne ne peut administrer le site.")
+--- test Non-régression
+c = {"nour": "admin", "tom": "lecteur"}
+changer_role(c, "nour", "tom", "admin"); changer_role(c, "nour", "nour", "redacteur")
+assert c == {"nour": "redacteur", "tom": "admin"}
+--- indice
+Fais toutes les vérifications avant la seule ligne qui modifie quelque chose.
+--- pourquoi
+La question n'est pas « qui es-tu ? » mais « as-tu le droit de faire ceci ? ». Elle se pose à chaque action, côté serveur.
+=== c-api | L'interface trop bavarde | python | cwe=CWE-200 produit="api-equipage" parc="3.1.9, 3.2.0, 3.10.0" affectees="avant 3.2.0" corrigee=3.2.0 vecteur="AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N" avis="AMORCE-2031-05"
+--- consigne
+**Avis AMORCE-2031-05.** L'API renvoie la fiche complète, y compris l'empreinte du mot de passe et l'adresse.
+
+Corrige `fiche(base, demandeur, cible)`, qui renvoie `(code, donnees)`.
+
+- Demandeur inconnu : `(401, {})`. Cible inconnue : `(404, {})`
+- Sur sa propre fiche : `nom`, `ville` et `courriel`
+- Sur celle d'un autre : `nom` et `ville` seulement
+- L'empreinte ne sort **jamais**, même si de nouveaux champs apparaissent dans la base
+--- depart
+def fiche(base, demandeur, cible):
+    if cible not in base:
+        return 404, {}
+    return 200, base[cible]
+--- solution
+def fiche(base, demandeur, cible):
+    if demandeur not in base:
+        return 401, {}
+    if cible not in base:
+        return 404, {}
+    champs = ["nom", "ville"] + (["courriel"] if demandeur == cible else [])
+    return 200, {c: base[cible][c] for c in champs}
+--- test Sécurité : la fiche d'un autre
+b = {"a": {"nom": "Awa", "ville": "Port", "courriel": "a@x.exemple", "empreinte": "zz"}, "t": {"nom": "Tom", "ville": "Phare", "courriel": "t@x.exemple", "empreinte": "yy"}}
+assert fiche(b, "t", "a") == (200, {"nom": "Awa", "ville": "Port"}), f"Tu renvoies {fiche(b, 't', 'a')}."
+--- test Sécurité : un nouveau champ secret
+b = {"a": {"nom": "Awa", "ville": "Port", "courriel": "a@x.exemple", "empreinte": "zz", "telephone": "00"}}
+assert "telephone" not in fiche(b, "a", "a")[1], "Un champ ajouté plus tard sort tout seul. Choisis ce que tu montres, pas ce que tu caches."
+--- test Sécurité : sans compte
+b = {"a": {"nom": "Awa", "ville": "Port", "courriel": "a", "empreinte": "z"}}
+assert fiche(b, "personne", "a") == (401, {}) and fiche(b, None, "zz") == (401, {})
+--- test Non-régression
+b = {"a": {"nom": "Awa", "ville": "Port", "courriel": "a@x.exemple", "empreinte": "zz"}}
+assert fiche(b, "a", "a") == (200, {"nom": "Awa", "ville": "Port", "courriel": "a@x.exemple"}) and fiche(b, "a", "q") == (404, {})
+--- indice
+Fais la liste des champs à montrer, puis construis un nouveau dictionnaire.
+--- pourquoi
+Une liste de ce qui sort résiste au temps. Une liste de ce qu'on cache est fausse dès qu'on ajoute un champ.
+=== c-web | Le livre d'or piégé | python | cwe=CWE-79 produit="livre-dor" parc="0.9.0, 1.0.0, 1.4.2, 1.4.3" affectees="de 1.0.0 à 1.4.2" depuis=1.0.0 corrigee=1.4.3 vecteur="AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N" avis="AMORCE-2031-06"
+--- consigne
+**Avis AMORCE-2031-06.** Le texte des visiteurs est collé tel quel dans la page. La version 1.4.2 retirait seulement `<script>`, ce qui ne suffit pas.
+
+Corrige `ligne(auteur, message)` : tout ce qui vient du visiteur doit s'afficher comme du texte. Le module `html` peut t'aider.
+--- depart
+def ligne(auteur, message):
+    message = message.replace("<script>", "")
+    return f'<p title="{auteur}">{message}</p>'
+--- solution
+import html
+
+def ligne(auteur, message):
+    return f'<p title="{html.escape(auteur)}">{html.escape(message)}</p>'
+--- test Sécurité : du code dans le message
+for m in ("<script>x</script>", "<scr<script>ipt>", "<img src=x>", "<SCRIPT>"):
+    assert "<" not in ligne("a", m)[len('<p title="a">'):-len("</p>")], f"{m!r} arrive encore dans la page."
+--- test Sécurité : un guillemet dans le nom
+assert '"' not in ligne('Tom" onclick="x', "a")[len('<p title="'):].split(">")[0][:-1], "Un guillemet permet de sortir de l'attribut title."
+--- test Non-régression : un message normal
+assert ligne("Awa", "Bonjour, 3 & 4 !") == '<p title="Awa">Bonjour, 3 &amp; 4 !</p>'
+--- indice
+`html.escape(texte)` change aussi les guillemets.
+--- pourquoi
+Retirer des mots dangereux est une course perdue. Échapper transforme tout en texte, une fois pour toutes.
+=== c-sessions | La session éternelle | python | cwe=CWE-613 produit="cabine" parc="4.0.11, 4.1.0, 4.10.0" affectees="avant 4.1.0" corrigee=4.1.0 vecteur="AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N" avis="AMORCE-2031-07"
+--- consigne
+**Avis AMORCE-2031-07.** Les numéros de session se devinent, n'expirent jamais et survivent à la déconnexion.
+
+Corrige la classe `Sessions(horloge)`. `horloge` est une fonction qui donne l'heure en secondes.
+
+- `ouvrir(compte)` renvoie un numéro imprévisible d'au moins 32 caractères
+- `qui(numero)` renvoie le compte, ou `None`
+- Une session expire après 1800 secondes **sans utilisation**
+- `fermer(numero)` la supprime. Fermer un numéro inconnu ne fait rien
+--- depart
+class Sessions:
+    def __init__(self, horloge):
+        self.horloge, self.ouvertes, self.suivant = horloge, {}, 1
+
+    def ouvrir(self, compte):
+        numero = str(self.suivant)
+        self.suivant += 1
+        self.ouvertes[numero] = compte
+        return numero
+
+    def qui(self, numero):
+        return self.ouvertes.get(numero)
+
+    def fermer(self, numero):
+        pass
+--- solution
+import secrets
+
+class Sessions:
+    def __init__(self, horloge):
+        self.horloge, self.ouvertes = horloge, {}
+
+    def ouvrir(self, compte):
+        numero = secrets.token_hex(24)
+        self.ouvertes[numero] = [compte, self.horloge()]
+        return numero
+
+    def qui(self, numero):
+        s = self.ouvertes.get(numero)
+        if s is None:
+            return None
+        if self.horloge() - s[1] > 1800:
+            del self.ouvertes[numero]
+            return None
+        s[1] = self.horloge()
+        return s[0]
+
+    def fermer(self, numero):
+        self.ouvertes.pop(numero, None)
+--- test Sécurité : des numéros imprévisibles
+s = Sessions(lambda: 0); n = [s.ouvrir("a") for _ in range(50)]
+assert len(set(n)) == 50 and all(isinstance(x, str) and len(x) >= 32 for x in n), "Les numéros sont trop courts."
+assert len({x[:8] for x in n}) == 50, "Les numéros se ressemblent trop. Utilise le module secrets."
+--- test Sécurité : la déconnexion compte
+s = Sessions(lambda: 0); n = s.ouvrir("a"); s.fermer(n); s.fermer("inconnu")
+assert s.qui(n) is None, "Après la déconnexion, le numéro marche encore."
+--- test Sécurité : l'expiration
+t = [0]; s = Sessions(lambda: t[0]); n = s.ouvrir("a"); t[0] = 1801
+assert s.qui(n) is None
+--- test Non-régression : quelqu'un d'actif reste connecté
+t = [0]; s = Sessions(lambda: t[0]); n = s.ouvrir("a")
+for x in (1500, 3000, 4500):
+    t[0] = x; assert s.qui(n) == "a", "Une session utilisée régulièrement ne doit pas expirer."
+assert s.qui("inconnu") is None
+--- indice
+Range le compte **et** l'heure de la dernière utilisation.
+--- pourquoi
+Un numéro de session remplace le mot de passe pendant toute la visite. Il mérite autant de soin.
+=== c-production | Le serveur qui dit tout | python | cwe=CWE-209 produit="quai-web" parc="1.12.0, 2.0.3, 2.0.4" affectees="avant 2.0.4" corrigee=2.0.4 vecteur="AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N" avis="AMORCE-2031-08"
+--- consigne
+**Avis AMORCE-2031-08.** Quand une page plante, le visiteur voit le détail de l'erreur : chemins, requêtes, parfois un mot de passe.
+
+Corrige `servir(page, journal)`. `page` est une fonction sans argument, `journal` une liste.
+
+- Si tout va bien, renvoie `(200, resultat)`
+- Si la page plante, renvoie `(500, message)`, où `message` contient un numéro d'incident et **rien** de l'erreur
+- Le numéro et le détail de l'erreur vont dans `journal`, sous la forme `"numero : detail"`
+- Deux incidents ont deux numéros différents
+--- depart
+def servir(page, journal):
+    try:
+        return 200, page()
+    except Exception as e:
+        return 500, f"Erreur : {e!r}"
+--- solution
+import secrets
+
+def servir(page, journal):
+    try:
+        return 200, page()
+    except Exception as e:
+        numero = secrets.token_hex(6)
+        journal.append(f"{numero} : {e!r}")
+        return 500, f"Une erreur est survenue. Donne ce numéro à l'équipe : {numero}"
+--- test Sécurité : rien ne fuit
+def page(): raise RuntimeError("base refusée, motdepasse=corail")
+j = []; code, m = servir(page, j)
+assert code == 500 and "corail" not in m and "RuntimeError" not in m, "Le visiteur voit encore le détail."
+--- test L'équipe peut enquêter
+def page(): raise RuntimeError("base refusée")
+j = []; _, m = servir(page, j)
+assert len(j) == 1 and "base refusée" in j[0] and j[0].split(" : ")[0] in m, "Le numéro donné au visiteur doit se trouver dans le journal."
+--- test Deux incidents, deux numéros
+def page(): raise RuntimeError("x")
+j = []; servir(page, j); servir(page, j)
+assert j[0].split(" : ")[0] != j[1].split(" : ")[0]
+--- test Non-régression
+j = []; assert servir(lambda: "bonjour", j) == (200, "bonjour") and j == []
+--- indice
+Le module `secrets` fabrique de bons numéros.
+--- pourquoi
+Le visiteur a de quoi demander de l'aide, l'équipe a de quoi chercher, et un curieux n'apprend rien.

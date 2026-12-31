@@ -1,0 +1,106 @@
+=== wannacry | WannaCry | 2017-05-12 | Pourquoi les correctifs sont essentiels | organisation="NHS, le service de santé anglais" categories="Ransomware, Exploitation de vulnérabilités, Attaques réseau, Attaques contre les infrastructures" difficulte=1 minutes=80 scenario=hopital relu=2026-12-31
+--- resume
+Le correctif existait depuis deux mois. Des milliers de rendez-vous médicaux ont quand même été annulés.
+--- faits contexte
+[p] Le NHS est le service public de santé britannique. En Angleterre, il est organisé en « trusts », des groupes d'hôpitaux et de services.
+[c1] Le NHS n'était pas visé en particulier. L'attaque a touché plus de 200 000 ordinateurs dans au moins 100 pays.
+--- faits systemes
+[c1] Des ordinateurs sous Windows. La plupart des appareils touchés au NHS utilisaient Windows 7, encore suivi par Microsoft, mais sans le correctif. Les machines sous Windows XP étaient minoritaires.
+[c1] Certains équipements médicaux sont liés à un système ancien et ne se mettent pas à jour facilement.
+--- faits mecanisme
+[c2,3] WannaCry exploitait une vulnérabilité de SMBv1, le protocole de partage de fichiers de Windows. Le bulletin MS17-010 la corrige. Les failles portent les numéros CVE-2017-0143 à CVE-2017-0148.
+[p] Il se comportait comme un **ver** : une machine touchée cherchait elle-même d'autres machines vulnérables, sans qu'aucun humain ne clique.
+[c1] Le rapport officiel précise que la propagation ne s'est pas faite par la messagerie du NHS, mais par internet et par le réseau qui relie ses sites.
+[c1] Un chercheur a activé un « kill switch » : le programme vérifiait l'existence d'une adresse web, et cessait de verrouiller les machines si elle répondait.
+--- faits chronologie
+[c3] 14 mars 2017 : Microsoft publie MS17-010.
+[c1] Mars et avril 2017 : NHS Digital envoie des alertes demandant d'installer le correctif.
+[c1] 12 mai 2017 : l'attaque commence. À 16 h, le NHS déclare un incident majeur. Le soir, le kill switch est activé.
+[c2] 13 mai 2017 : Microsoft publie aussi un correctif pour Windows XP, Windows 8 et Windows Server 2003.
+[c1] 27 octobre 2017 : le contrôle des comptes britannique publie son enquête.
+--- faits consequences
+[c1] Au moins 80 trusts sur 236 ont été perturbés en Angleterre. 603 autres organismes ont été infectés, dont 595 cabinets de médecins. Une partie des 80 avait éteint ses machines par précaution.
+[c1] 6 912 rendez-vous annulés ont été comptés. Le total, plus de 19 000, est une estimation.
+[c1] D'après les autorités, aucun organisme du NHS n'a payé la rançon.
+[e4] Le ministère a ensuite estimé le coût à 92 millions de livres, en précisant qu'il s'agit d'une estimation large.
+--- faits erreurs
+[c1] Tous les organismes infectés avaient des Windows sans correctif ou plus suivis.
+[c1] Régler correctement le pare-feu tourné vers internet aurait protégé même les machines sans correctif.
+[c1] Le plan de réponse existait, mais n'avait pas été testé au niveau local.
+--- faits protections
+[p] Tenir un inventaire : on ne corrige pas une machine oubliée.
+[c2] Installer MS17-010, désactiver SMBv1 et bloquer SMB à la frontière du réseau.
+[p] Isoler les appareils qui ne peuvent pas être mis à jour.
+[c2] Garder des sauvegardes saines et les tester.
+--- faits correctifs
+[c3] Le bulletin MS17-010, publié deux mois avant l'attaque.
+[c2] Pour une machine impossible à corriger : couper SMBv1 et fermer les accès SMB.
+[p] Une machine déjà touchée ne se corrige pas : elle s'isole, se réinstalle, puis se corrige avant de revenir sur le réseau.
+--- faits lecons
+[p] Publier un correctif ne protège personne. L'installer, oui.
+[p] Certaines machines ne peuvent pas s'arrêter pour une mise à jour. Il faut l'avoir prévu.
+[c2] Payer enrichit les attaquants et ne garantit pas de récupérer ses fichiers.
+--- faits inconnu
+[c1] Personne ne sait combien de rendez-vous de médecins de ville ont été annulés, ni combien d'ambulances ont été déroutées : ces données n'ont pas été collectées.
+[e2] Le gouvernement américain attribue WannaCry à la Corée du Nord. C'est une attribution officielle, dont toutes les preuves ne sont pas publiques.
+--- faits versions
+[c3] Toutes les versions de Windows alors suivies étaient concernées par MS17-010, avec un correctif pour chacune.
+[c2] Windows XP, Windows 8 et Windows Server 2003 n'étaient plus suivis. Ils ont reçu un correctif exceptionnel le 13 mai 2017.
+--- faits aujourdhui
+[p] Windows 7 et Windows XP ne reçoivent plus de mises à jour normales. Installer MS17-010 dessus en ferait des machines un peu moins vieilles, pas des machines sûres.
+[c5] Ces failles figurent toujours dans le catalogue des vulnérabilités réellement exploitées tenu par la CISA.
+--- sources
+1 | National Audit Office | Investigation: WannaCry cyber attack and the NHS | 2017-10-27 | https://www.nao.org.uk/reports/investigation-wannacry-cyber-attack-and-the-nhs/
+2 | CISA | Alerte TA17-132A | 2017-05-12, révisée le 2018-06-07 | https://www.cisa.gov/news-events/alerts/2017/05/12/indicators-associated-wannacry-ransomware
+3 | Microsoft | Bulletin de sécurité MS17-010 | 2017-03-14 | https://learn.microsoft.com/en-us/security-updates/securitybulletins/2017/ms17-010
+4 | Digital Health | Estimation du ministère de la Santé | 2018-10 | https://www.digitalhealth.net/2018/10/dhsc-puts-cost-wannacry-nhs-92m
+5 | CISA | Known Exploited Vulnerabilities Catalog | tenu à jour | https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+--- trier
+c :: Le correctif existait deux mois avant l'attaque. :: MS17-010 date du 14 mars, l'attaque du 12 mai.
+c :: 6 912 rendez-vous annulés ont été comptés. :: C'est un comptage publié par le contrôle des comptes. Le total de 19 000, lui, est une estimation.
+e :: L'attaque a coûté 92 millions de livres. :: Le ministère parle d'une estimation large, faite après coup.
+i :: Le nombre d'ambulances déroutées. :: Le rapport dit que cette donnée n'a pas été collectée.
+p :: Un ver, c'est un rhume : il passe tout seul d'une machine à sa voisine. :: Une image utile, mais une machine ne tombe malade que si elle a la faille.
+--- schema
+Une porte ancienne | SMBv1 permet de partager des fichiers. Il contient une erreur.
+Le correctif sort | Mars : Microsoft répare l'erreur. Ceux qui installent sont protégés.
+Le ver arrive | Mai : une machine non corrigée est touchée.
+Il frappe aux portes | Elle essaie toutes les machines qu'elle peut joindre.
+Les fichiers verrouillés | Sans copie saine, il ne reste que l'attente.
+--- question
+Un hôpital a un appareil de radio dont le système n'est plus mis à jour. Que faire ?
+- L'utiliser comme avant
++ L'isoler sur un réseau à part, avec les seuls échanges nécessaires
+- Le jeter le jour même
+> On réduit ce qui peut l'atteindre en attendant de le remplacer. C'est une protection par compensation.
+--- question
+Pourquoi payer une rançon ne garantit-il rien ?
++ Rien n'oblige l'attaquant à rendre les fichiers, ni son outil à marcher
+- L'argent met trop de temps
+- C'est toujours remboursé
+> Payer finance aussi la prochaine attaque. Les autorités le déconseillent.
+--- etape inventaire | cle=inventaire phase=3 equipe=bleue | Trouver les machines sans correctif
+Voici l'Hôpital de l'Île, **fictif**. Le correctif est sorti le **14 mars 2017**. Coche les machines qui ne l'ont pas. La date de la dernière mise à jour te le dit.
+--- etape reseau | cle=exposition phase=3 mode=observer equipe=rouge | Comprendre l'exposition
+Une seule machine est touchée. Avance pas à pas : lesquelles tombent, et lesquelles tiennent ? Compare avec ton inventaire.
+--- etape reseau | cle=corriger phase=4 mode=corriger equipe=bleue | Déployer le correctif
+Installe le correctif sur les machines qui l'acceptent. L'une d'elles le refuse : trouve comment la protéger autrement. Puis lance le contrôle.
+--- etape reseau | cle=contenir phase=4 mode=confiner equipe=bleue | Contenir l'incendie
+Cette fois, l'attaque est déjà partie et rien n'est corrigé. Trois machines sont touchées. Tu peux en débrancher **deux** par minute, puis le temps avance. Garde la perte à quatre machines ou moins.
+--- etape ordre | cle=reprise phase=5 | Le plan de restauration
+Tout est isolé. Dans quel ordre repartir ?
+--- cases
+isoler | Vérifier que les machines touchées sont débranchées | | 1
+copies | Contrôler que les sauvegardes sont saines | isoler | 4
+corriger | Préparer une installation neuve, déjà corrigée | isoler | 6
+dossiers | Restaurer les dossiers des patients | copies, corriger | 12
+urgences | Rouvrir les postes des urgences | dossiers | 5
+bureaux | Rouvrir les bureaux et l'affichage | urgences | 6
+--- etape choix | cle=compte-rendu phase=5 | Vérifier, puis expliquer
+Quelles phrases mettrais-tu dans ton compte rendu ?
+--- cases
++ Le contrôle relancé après correction ne trouve plus aucune machine vulnérable :: On prouve avec un test.
++ L'appareil de radio reste ancien : il est isolé, et ce risque est noté :: Un risque connu et écrit se surveille.
++ Payer n'aurait donné aucune garantie de récupérer les fichiers :: C'est ce que rappellent les autorités.
+- Le correctif de 2017 nous protège définitivement :: Il protège de ces failles-là. D'autres arrivent chaque mois.
+- L'hôpital était visé personnellement :: Le vrai rapport dit que le NHS n'était pas la cible.

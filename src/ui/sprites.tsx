@@ -18,6 +18,10 @@ const GRILLES: Record<Perso, string> = {
   boss0: "x.xxxx.xxx..|xxxXXXxxxxx.|.xkkkxXkkx..|.xkrkxxkrkx.|xxkkkxxkkkxx|.XxxxxxxxxX.|..xkxkxkxx..|.xxwxwxwxxx.|XxxkxkxkxxX.|.XXxxxxxXX..|xx.xx.xx.xx.|x..x...x..x.",
   boss1: "qq...qq...qq|qkq.qkkq.qkq|qqq.qqqq.qqq|.qq..qq..qq.|.Qqq.qq.qqQ.|..QqqqqqqQ..|.qqkkqqkkqq.|.qkrkqqkrkq.|.qqqqqqqqqq.|.QqwkwkwkqQ.|..QqqqqqqQ..|.QQ.QQQQ.QQ.",
   boss2: "...VVVVVV...|..VvvvvvvV..|.VvkkkkkkvV.|.VkkkkkkkkV.|.VkjjkkjjkV.|.VkkjkkjkkV.|.VkkkkkkkkV.|.VvkkkkkkvV.|VvvvkkkkvvvV|VvVvvvvvvVvV|V.VvvvvvvV.V|..V.V..V.V..",
+  boss3: "...lL..Ll...|..llLLLLll..|.lleellllll.|.lekkllkkll.|.lkrkllkrkl.|.llkkllkkll.|.llllllllll.|.lLkkkkkkLl.|..LlkkkklL..|...cllllc...|..c..cc..c..|.c...c...c..",
+  boss4: "..RRRRRRRR..|.RrrrrrrrrR.|RrwwwwkkkkrR|RrwwwwkkkkrR|RrwkkwkrrkrR|RrwkkwkrrkrR|RrwwwwkkkkrR|RrwmmmkwwkrR|.RrwwwkkkrR.|..RrwwkkrR..|...RrrrrR...|....RRRR....",
+  boss5: "GGGGGGGGGGGG|GkkkkkkkkkkG|GkgkkkkkkgkG|GkkkjjjjkkkG|GkkjkkkkjkkG|GkkjkyykjkkG|GkkjkyykjkkG|GkkjkkkkjkkG|GkkkjjjjkkkG|GkgkkkkkkgkG|GkkkkkkkkkkG|GGGGGGGGGGGG",
+  boss6: "..eeeeeeee..|.eeeeeeeeee.|eekkkeekkkee|eekckeekckee|eekkkeekkkee|eeeeeeeeeeee|eeeekkkkeeee|eeekeeeekeee|.eeeeeeeeee.|.EeeEeeEeeE.|..E.eE.Ee...|.....E..E...",
 };
 export const Sprite = memo(function Sprite({ qui, taille = 96, inverse = false }: { qui: Perso; taille?: number; inverse?: boolean }) {
   const lignes = GRILLES[qui].split("|"), r = [];

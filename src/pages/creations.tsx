@@ -1,3 +1,4 @@
+import { DOSSIERS, RAPPORT } from "../contenu/archives";
 import { useMemo, useState } from "react";
 import { PROJETS } from "../contenu";
 import { CHAPITRES } from "../contenu/monde";
@@ -9,17 +10,17 @@ import { garderVersion, lire, noter, useEtat } from "../coeur/etat";
 import { Historique } from "../ui/historique";
 import { telecharger, zipper } from "../coeur/zip";
 import { Md, Titre } from "../ui/communs";
-import { EditeurVue, Essai, ExerciceVue, useExecution } from "../ui/exercice";
+import { Attente, EditeurVue, Essai, ExerciceVue, useExecution } from "../ui/exercice";
 import { Apercu, Sortie } from "../ui/sorties";
 import { ListeProjets } from "./parcours";
 import { aller } from "../coeur/routeur";
 
-const EXT: Record<string, string> = { python: "py", js: "js", html: "html", sql: "sql" };
+const EXT: Record<string, string> = { python: "py", js: "js", html: "html", sql: "sql", c: "c", cpp: "cpp", java: "java" };
 const page = (t: string, c: string) => `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${t.replace(/[<&]/g, "")}</title>\n</head>\n<body>\n${c}\n</body>\n</html>\n`;
 async function exporter(titre: string, langage: string, code: string, notes: Record<string, string>, consigne = "") {
-  const nom = titre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "creation", f: Record<string, string> = {}, fichier = langage === "html" ? "index.html" : "programme." + EXT[langage];
+  const nom = titre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "creation", f: Record<string, string> = {}, fichier = langage === "html" ? "index.html" : langage === "java" ? "Main.java" : "programme." + EXT[langage];
   f[`${nom}/${fichier}`] = langage === "html" ? page(titre, code) : code + "\n";
-  f[`${nom}/LISEZMOI.md`] = `# ${titre}\n\n${notes.description || consigne.split("\n")[0]}\n\n## Lancer\n\n${langage === "html" ? "Ouvre `index.html` dans un navigateur." : langage === "python" ? "Avec Python installé : `python programme.py`" : "Voir le fichier `" + fichier + "`."}\n\n## Difficultés rencontrées\n\n${notes.difficultes || "À compléter."}\n\n## Prochaine version\n\n${notes.ameliorations || "À compléter."}\n\n## Garder l'historique avec Git\n\n\`\`\`\ngit init\ngit add .\ngit commit -m "Première version"\n\`\`\`\n\nAvant de publier quoi que ce soit en ligne, montre-le à un parent, et vérifie qu'il n'y a ni nom, ni adresse, ni mot de passe dans les fichiers.\n`;
+  f[`${nom}/LISEZMOI.md`] = `# ${titre}\n\n${notes.description || consigne.split("\n")[0]}\n\n## Lancer\n\n${langage === "html" ? "Ouvre `index.html` dans un navigateur." : langage === "python" ? "Avec Python installé : `python programme.py`" : langage === "c" ? "Avec un compilateur : `gcc -Wall programme.c -o programme`, puis `./programme`" : langage === "cpp" ? "Avec un compilateur : `g++ -std=c++20 programme.cpp -o programme`, puis `./programme`" : langage === "java" ? "Avec un JDK installé : `java Main.java`" : "Voir le fichier `" + fichier + "`."}\n\n## Difficultés rencontrées\n\n${notes.difficultes || "À compléter."}\n\n## Prochaine version\n\n${notes.ameliorations || "À compléter."}\n\n## Garder l'historique avec Git\n\n\`\`\`\ngit init\ngit add .\ngit commit -m "Première version"\n\`\`\`\n\nAvant de publier quoi que ce soit en ligne, montre-le à un parent, et vérifie qu'il n'y a ni nom, ni adresse, ni mot de passe dans les fichiers.\n`;
   if (langage === "python" && code.includes("setblock")) {
     const r = await executer("python", code), l = [...new Set(r.sortie.split("\n").filter((x) => /^setblock ~-?\d* ~-?\d* ~-?\d* [\w:]+$/.test(x)))].slice(0, 60000).join("\n") + "\n";
     f[`${nom}/datapack/pack.mcmeta`] = JSON.stringify({ pack: { pack_format: 48, supported_formats: [4, 200], min_format: 4, max_format: 200, description: "Construit avec Python" } }, null, 2);
@@ -54,11 +55,13 @@ function Oeuvre({ p, code }: { p: Exo; code: string }) {
   const [ouvert, setOuvert] = useState(false), e = lire("pj:" + p.id)!;
   return <article className="bloc"><div className="rang entre"><h2>{p.titre}</h2><div className="rang"><button className="bouton fort" onClick={() => setOuvert(!ouvert)}>{ouvert ? "Fermer" : "Essayer"}</button><a className="bouton discret" href={"#/projet/" + p.id}>Améliorer</a><button className="bouton discret" onClick={() => void exporter(p.titre, p.langage, code, e as unknown as Record<string, string>, p.consigne)}>Exporter</button></div></div><p>{(e.description as string) || <span className="douce">Ajoute une description depuis la page du projet.</span>}</p><p className="douce">Terminé le {new Date(e.fait!).toLocaleDateString("fr-FR")}. Compétences : {p.attributs.competences}.</p>{ouvert && (p.langage === "html" ? <Apercu html={code} hauteur={460} /> : <Essai code={code} langage={p.langage} fichiers={p.fichiers} />)}</article>;
 }
-const LANGS: [string, string, string][] = [["python", "Python", 'print("Bonjour")\n'], ["html", "Page web", "<h1>Ma page</h1>\n<style>\nh1 { color: teal; }\n</style>\n<script>\n\n</script>\n"], ["js", "JavaScript", 'console.log("Bonjour");\n'], ["sql", "SQL", "SELECT * FROM heros WHERE niveau > 3;\n"]];
+const LANGS: [string, string, string][] = [["python", "Python", 'print("Bonjour")\n'], ["html", "Page web", "<h1>Ma page</h1>\n<style>\nh1 { color: teal; }\n</style>\n<script>\n\n</script>\n"], ["js", "JavaScript", 'console.log("Bonjour");\n'], ["sql", "SQL", "SELECT * FROM heros WHERE niveau > 3;\n"],
+  ["c", "C", '#include <stdio.h>\n\nint main(void) {\n    printf("Bonjour\\n");\n    return 0;\n}\n'], ["cpp", "C++", '#include <iostream>\n\nint main() {\n    std::cout << "Bonjour" << std::endl;\n}\n'], ["java", "Java", 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Bonjour");\n    }\n}\n']];
 const BASE = "CREATE TABLE heros (id INTEGER PRIMARY KEY, nom TEXT, niveau INTEGER, ile TEXT);\nINSERT INTO heros (nom, niveau, ile) VALUES ('Taxa', 9, 'Forge'), ('Relais', 5, 'Port'), ('Vigie', 8, 'Tour'), ('Puce', 2, 'Plage');";
 export function Galerie() {
-  const { carnet: c } = useEtat(), finis = PROJETS.filter((p) => c["pj:" + p.id]?.fait), libres = Object.entries(c).filter(([k, v]) => k.startsWith("at:") && !v.ote);
-  return <><Titre sous="Visible seulement par toi et ton parent. Rien n'est publié.">Ma galerie</Titre><div className="pile">{!finis.length && !libres.length && <div className="bloc"><p>Ta galerie est vide. Ton premier projet peut tenir en dix lignes.</p><a className="bouton fort" href="#/projets">Choisir un projet</a></div>}{finis.map((p) => <Oeuvre key={p.id} p={p} code={(c["pj:" + p.id].code as string) ?? p.depart} />)}</div>
+  const { carnet: c } = useEtat(), finis = PROJETS.filter((p) => c["pj:" + p.id]?.fait), rapports = DOSSIERS.filter((d) => c["ra:" + d.id]?.fait), libres = Object.entries(c).filter(([k, v]) => k.startsWith("at:") && !v.ote);
+  return <><Titre sous="Visible seulement par toi et ton parent. Rien n'est publié.">Ma galerie</Titre><div className="pile">{!finis.length && !libres.length && !rapports.length && <div className="bloc"><p>Ta galerie est vide. Ton premier projet peut tenir en dix lignes.</p><a className="bouton fort" href="#/projets">Choisir un projet</a></div>}{finis.map((p) => <Oeuvre key={p.id} p={p} code={(c["pj:" + p.id].code as string) ?? p.depart} />)}</div>
+    {!!rapports.length && <><h2 style={{ marginTop: 30 }}>Rapports d'incident</h2><div className="pile">{rapports.map((d) => { const t = c["ra:" + d.id].texte as Record<string, string>; return <details className="bloc" key={d.id}><summary>{d.nom}</summary>{RAPPORT.map(([k, n]) => <div key={k}><h3>{n}</h3><p style={{ whiteSpace: "pre-wrap" }}>{t[k]}</p></div>)}<a href={`#/archives/${d.id}/6`}>Reprendre ce rapport</a></details>; })}</div></>}
     {!!libres.length && <><h2 style={{ marginTop: 30 }}>Créations libres</h2><div className="tuiles">{libres.map(([k, v]) => <a key={k} className="tuile" href={"#/atelier/" + k.slice(3)}><h3>{String(v.nom)}</h3><p>{LANGS.find((l) => l[0] === v.langage)?.[1]}</p></a>)}</div></>}</>;
 }
 export function Atelier({ id }: { id?: string }) {
@@ -74,5 +77,5 @@ function AtelierVue({ k }: { k: string }) {
     {base && <details><summary>Table disponible</summary><pre className="brut">{BASE}</pre></details>}
     <Historique cle={k} code={code} restaurer={(y) => { setCode(y); noter(k, { code: y }); setGarde(true); }} />
     <div className="deux egal"><div><EditeurVue code={code} langage={langage} changer={(y) => { setCode(y); setGarde(false); }} lancer={() => { sauver(); if (langage !== "html") void x.lancer(code); }} /><div className="outils">{langage !== "html" && <button className="bouton fort" disabled={x.occupe} onClick={() => { sauver(); void x.lancer(code); }}>{x.occupe ? "En cours" : "Lancer"}</button>}<button className="bouton" disabled={garde || code.length > 16000} onClick={sauver}>{garde ? "À jour" : "Enregistrer"}</button><button className="bouton discret" onClick={() => void exporter(nom, langage, code, {})}>Exporter</button><button className="bouton discret" onClick={() => { noter(k, { ote: true, code: "" }); aller("#/atelier"); }}>Supprimer</button></div>{code.length > 16000 && <p className="alerte">Ce programme est trop long pour être enregistré ici. Exporte-le.</p>}</div>
-      <div>{langage === "html" ? <Apercu html={code} /> : <>{x.panne && <p className="alerte">{x.panne}</p>}<Sortie r={x.r} entrees={x.entrees} saisir={x.saisir} /></>}</div></div></>;
+      <div>{langage === "html" ? <Apercu html={code} /> : <><Attente langage={langage} occupe={x.occupe} />{x.panne && <p className="alerte">{x.panne}</p>}<Sortie r={x.r} entrees={x.entrees} saisir={x.saisir} /></>}</div></div></>;
 }

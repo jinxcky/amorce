@@ -6,6 +6,8 @@ import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/lang
 import { python } from "@codemirror/lang-python";
 import { javascript } from "@codemirror/lang-javascript";
 import { html } from "@codemirror/lang-html";
+import { cpp } from "@codemirror/lang-cpp";
+import { java } from "@codemirror/lang-java";
 import { sql } from "@codemirror/lang-sql";
 import { tags as t } from "@lezer/highlight";
 
@@ -27,7 +29,7 @@ const ligneActive = StateField.define<DecorationSet>({
   },
   provide: (f) => EditorView.decorations.from(f),
 });
-const LANGUES: Record<string, () => any> = { python, js: javascript, html, sql, robot: python };
+const LANGUES: Record<string, () => any> = { python, js: javascript, html, sql, robot: python, c: cpp, cpp, java };
 
 export default function Editeur({ code, langage, changer, lancer, ligne, fige, titre = "Éditeur de code" }: { code: string; langage: string; changer?: (c: string) => void; lancer?: () => void; ligne?: number | null; fige?: boolean; titre?: string }) {
   const hote = useRef<HTMLDivElement>(null), vue = useRef<EditorView>(null), rappels = useRef({ changer, lancer });

@@ -211,3 +211,476 @@ c = {"a": 5, "b": 0}; assert transferer(c, "a", "b", 6) == 403 and c["b"] == 0, 
 assert transferer({"a": 5}, "a", "z", 1) == 404, "Compte inconnu : 404."
 --- test Vers soi-même
 c = {"a": 5}; assert transferer(c, "a", "a", 5) == 400, "Transférer vers soi-même : 400."
+=== ep3-a | Le tampon débordé | c | niveau=3
+--- consigne entrees="alerte rouge; 5"
+Écris un programme qui lit une ligne de texte (199 caractères au plus), puis un entier `n` entre 1 et 199. Il réserve avec `malloc` **exactement** la place nécessaire pour les `n` premiers caractères, ou pour toute la ligne si elle est plus courte, les copie, affiche la copie, puis rend la mémoire.
+
+La lecture de la ligne est fournie.
+--- depart
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main(void) {
+    char ligne[200];
+    int n;
+    if (fgets(ligne, sizeof ligne, stdin) == NULL) return 1;
+    ligne[strcspn(ligne, "\n")] = '\0';
+    scanf("%d", &n);
+    char *copie = malloc(n);
+    strcpy(copie, ligne);
+    printf("%s\n", copie);
+    return 0;
+}
+--- solution
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main(void) {
+    char ligne[200];
+    int n;
+    if (fgets(ligne, sizeof ligne, stdin) == NULL) return 1;
+    ligne[strcspn(ligne, "\n")] = '\0';
+    scanf("%d", &n);
+    int taille = strlen(ligne);
+    if (n < taille) taille = n;
+    char *copie = malloc(taille + 1);
+    if (copie == NULL) return 1;
+    memcpy(copie, ligne, taille);
+    copie[taille] = '\0';
+    printf("%s\n", copie);
+    free(copie);
+    return 0;
+}
+--- test Texte coupé | alerte rouge; 6
+alerte
+--- test Texte plus court que n | port; 50
+port
+--- test Juste la longueur | phare; 5
+phare
+--- test Mémoire rendue | archipel; 3
+=fuites
+=== ep3-b | La file des paquets | python | niveau=3
+--- consigne
+Un routeur reçoit des paquets et les envoie un par un. Écris `router(paquets, table, defaut)`.
+
+- `paquets` est une liste de `(priorite, destination)`, où `destination` est une adresse IPv4
+- `table` associe un réseau écrit `"10.0.0.0/8"` au nom d'une sortie
+- Si plusieurs réseaux conviennent, le plus **précis** gagne (le plus grand nombre après `/`)
+- Si aucun ne convient, on utilise `defaut`
+- Les paquets de plus grande priorité partent d'abord. À priorité égale, l'ordre d'arrivée est gardé
+
+Renvoie la liste des sorties, dans l'ordre d'envoi.
+--- depart
+def router(paquets, table, defaut):
+    return [defaut for p in paquets]
+--- solution
+import ipaddress
+
+def router(paquets, table, defaut):
+    routes = sorted(((ipaddress.ip_network(r), s) for r, s in table.items()), key=lambda x: -x[0].prefixlen)
+    def sortie(ip):
+        a = ipaddress.ip_address(ip)
+        return next((s for r, s in routes if a in r), defaut)
+    return [sortie(d) for _, d in sorted(paquets, key=lambda p: -p[0])]
+--- test Le réseau le plus précis
+t = {"10.0.0.0/8": "nord", "10.1.0.0/16": "port", "192.168.1.0/24": "maison"}
+assert router([(1, "10.1.2.3"), (1, "10.9.9.9"), (1, "192.168.1.7")], t, "internet") == ["port", "nord", "maison"], "Quand deux réseaux conviennent, le plus grand nombre après / gagne."
+--- test Sortie par défaut
+assert router([(1, "8.8.8.8")], {"10.0.0.0/8": "nord"}, "internet") == ["internet"]
+--- test Les priorités
+t = {"10.0.0.1/32": "a", "10.0.0.2/32": "b", "10.0.0.3/32": "c"}
+assert router([(1, "10.0.0.1"), (5, "10.0.0.2"), (1, "10.0.0.3")], t, "x") == ["b", "a", "c"], "La priorité 5 passe d'abord, puis l'ordre d'arrivée."
+=== ep3-c | La salle des machines | terminal | niveau=3
+--- consigne
+La Fuite a laissé du désordre dans `serveur`.
+
+- Le fichier `serveur/cles.env` doit être lisible et modifiable par toi seul
+- Compte les visites par adresse (première colonne de `serveur/acces.log`) et range le résultat, la plus fréquente en premier, dans `rapport.txt`
+- Supprime le seul fichier vide du dossier `serveur`
+--- fichier /home/eleve/serveur/cles.env droits=644
+CLE=exemple
+--- fichier /home/eleve/serveur/acces.log
+10.0.0.5 accueil
+10.0.0.9 connexion
+10.0.0.9 connexion
+10.0.0.7 photos
+10.0.0.9 connexion
+10.0.0.7 accueil
+--- fichier /home/eleve/serveur/notes.txt
+redémarrer lundi
+--- fichier /home/eleve/serveur/reste.tmp
+--- solution
+chmod 600 serveur/cles.env
+cut -d ' ' -f 1 serveur/acces.log | sort | uniq -c | sort -n -r > rapport.txt
+rm serveur/reste.tmp
+--- test Le secret est protégé
+droits serveur/cles.env 600
+--- test Le rapport compte les visites
+contient rapport.txt 3 10.0.0.9
+contient rapport.txt 2 10.0.0.7
+commande sort .*-?r.*> *rapport.txt
+--- test Le fichier vide a disparu, et lui seul
+absent serveur/reste.tmp
+existe serveur/notes.txt
+existe serveur/acces.log
+=== ep4-a | Le jeton falsifié | python | niveau=4
+--- consigne
+Écris `fabriquer(cle, compte, expire)` et `verifier(cle, jeton, maintenant)`.
+
+- Le jeton est un texte `compte.expire.signature`. La signature est le HMAC SHA-256, en hexadécimal, de `compte.expire`
+- `verifier` renvoie le nom du compte si la signature est juste et si `maintenant` est strictement inférieur à `expire`, sinon `None`
+- Un compte peut contenir des points. Un jeton abîmé ne doit jamais faire planter le programme
+--- depart
+import hmac
+
+def fabriquer(cle, compte, expire):
+    return f"{compte}.{expire}"
+
+def verifier(cle, jeton, maintenant):
+    return jeton.split(".")[0]
+--- solution
+import hmac
+
+def signature(cle, texte):
+    return hmac.new(cle.encode(), texte.encode(), "sha256").hexdigest()
+
+def fabriquer(cle, compte, expire):
+    t = f"{compte}.{expire}"
+    return t + "." + signature(cle, t)
+
+def verifier(cle, jeton, maintenant):
+    morceaux = jeton.rsplit(".", 2)
+    if len(morceaux) != 3:
+        return None
+    compte, expire, s = morceaux
+    if not hmac.compare_digest(s.encode(), signature(cle, compte + "." + expire).encode()):
+        return None
+    return compte if maintenant < int(expire) else None
+--- test Jeton valable
+assert verifier("k", fabriquer("k", "nour", 100), 99) == "nour"
+--- test Le format demandé
+import hmac as h
+assert fabriquer("k", "nour", 100) == "nour.100." + h.new(b"k", b"nour.100", "sha256").hexdigest()
+--- test Jeton périmé
+assert verifier("k", fabriquer("k", "nour", 100), 100) is None, "À l'instant d'expiration, c'est trop tard."
+--- test Durée rallongée par un tricheur
+assert verifier("k", fabriquer("k", "nour", 100).replace(".100.", ".999."), 500) is None
+--- test Compte avec un point
+assert verifier("k", fabriquer("k", "n.b", 100), 1) == "n.b"
+--- test Jetons abîmés
+for j in ("", ".", "a.b.c", "nour.100", "é.1.é"):
+    assert verifier("k", j, 1) is None, f"Le jeton {j!r} doit être refusé sans plantage."
+=== ep4-b | Voir le Faussaire dans la foule | python | niveau=4
+--- consigne
+Chaque événement est un tuple `(instant, compte, ip, resultat)`, dans l'ordre du temps, avec `resultat` égal à `"ok"` ou `"refus"`.
+
+Écris `comptes_pris(evenements)`, qui renvoie la liste triée des comptes **probablement volés** : un compte est suspect s'il y a eu au moins 5 refus sur ce compte dans les 300 secondes qui précèdent une réussite, et si cette réussite vient d'une adresse qui n'avait **jamais** réussi à entrer sur ce compte auparavant.
+--- depart
+def comptes_pris(evenements):
+    return []
+--- solution
+def comptes_pris(evenements):
+    refus, connues, pris = {}, {}, set()
+    for t, compte, ip, resultat in evenements:
+        if resultat == "refus":
+            refus.setdefault(compte, []).append(t)
+            continue
+        recents = [x for x in refus.get(compte, []) if t - x <= 300]
+        vues = connues.setdefault(compte, set())
+        if len(recents) >= 5 and ip not in vues:
+            pris.add(compte)
+        vues.add(ip)
+    return sorted(pris)
+--- test Un compte volé
+ev = [(i, "awa", "z", "refus") for i in range(5)] + [(10, "awa", "z", "ok")]
+assert comptes_pris(ev) == ["awa"], f"Tu renvoies {comptes_pris(ev)}."
+--- test Quelqu'un d'étourdi, depuis chez lui
+ev = [(0, "awa", "maison", "ok")] + [(i, "awa", "maison", "refus") for i in range(1, 7)] + [(10, "awa", "maison", "ok")]
+assert comptes_pris(ev) == [], "Cette adresse avait déjà réussi avant."
+--- test Des refus trop anciens
+ev = [(i, "awa", "z", "refus") for i in range(5)] + [(900, "awa", "z", "ok")]
+assert comptes_pris(ev) == []
+--- test Des refus venus de plusieurs adresses
+ev = [(i, "bob", f"z{i}", "refus") for i in range(6)] + [(9, "bob", "y", "ok"), (10, "awa", "y", "ok")]
+assert comptes_pris(ev) == ["bob"], "Les refus se comptent par compte, pas par adresse."
+=== ep4-c | Les droits du château | python | niveau=4
+--- consigne
+Écris `autorise(regles, role, action, ressource)`.
+
+Chaque règle est un tuple `(effet, role, action, ressource)`, où `effet` vaut `"permet"` ou `"interdit"`. L'étoile `"*"` remplace n'importe quelle valeur. Une ressource qui finit par `/*` couvre tout ce qui commence par ce qui précède l'étoile : `"photos/*"` couvre `"photos/a.png"`, mais pas `"photos-privees/a.png"`.
+
+- Sans règle qui correspond, la réponse est **non**
+- Une règle `interdit` qui correspond l'emporte toujours, quel que soit l'ordre
+--- depart
+def autorise(regles, role, action, ressource):
+    for effet, r, a, s in regles:
+        if r == role and a == action and s == ressource:
+            return effet == "permet"
+    return True
+--- solution
+def autorise(regles, role, action, ressource):
+    def couvre(motif, valeur):
+        return motif == "*" or motif == valeur or (motif.endswith("/*") and valeur.startswith(motif[:-1]))
+    effets = {e for e, r, a, s in regles if r in ("*", role) and a in ("*", action) and couvre(s, ressource)}
+    return "permet" in effets and "interdit" not in effets
+--- test Refus par défaut
+assert autorise([], "lecteur", "lire", "a") is False, "Sans règle, on refuse."
+--- test Étoile et dossier
+r = [("permet", "*", "lire", "photos/*")]
+assert autorise(r, "lecteur", "lire", "photos/a.png") is True and autorise(r, "lecteur", "lire", "photos-privees/a.png") is False and autorise(r, "lecteur", "effacer", "photos/a.png") is False
+--- test L'interdiction gagne
+r = [("permet", "gardien", "*", "*"), ("interdit", "*", "effacer", "journaux/*")]
+assert autorise(r, "gardien", "effacer", "journaux/mai") is False and autorise(r, "gardien", "effacer", "brouillon") is True
+assert autorise(r[::-1], "gardien", "effacer", "journaux/mai") is False, "L'ordre des règles ne doit rien changer."
+=== ep5-a | L'autorisation avant tout | python | niveau=5
+--- consigne
+Écris `planifier(cibles, accord, maintenant)`.
+
+`accord` est un dictionnaire : `"reseaux"` (liste comme `"10.13.0.0/24"`), `"exclus"` (liste d'adresses), `"debut"` et `"fin"` (entiers, fin exclue), `"signe"` (vrai ou faux).
+
+- Si l'accord n'est pas signé, ou si `maintenant` est hors des dates, lève une `PermissionError`
+- Sinon renvoie `(retenues, ecartees)`, deux listes d'adresses sans doublon, dans l'ordre de `cibles`
+- Une cible qui n'est pas une adresse valide est écartée
+--- depart
+def planifier(cibles, accord, maintenant):
+    return cibles, []
+--- solution
+import ipaddress
+
+def planifier(cibles, accord, maintenant):
+    if not accord.get("signe") or not accord["debut"] <= maintenant < accord["fin"]:
+        raise PermissionError("pas d'accord valable")
+    reseaux = [ipaddress.ip_network(r) for r in accord["reseaux"]]
+    retenues, ecartees = [], []
+    for c in dict.fromkeys(cibles):
+        try:
+            a = ipaddress.ip_address(c)
+            ok = c not in accord["exclus"] and any(a in r for r in reseaux)
+        except ValueError:
+            ok = False
+        (retenues if ok else ecartees).append(c)
+    return retenues, ecartees
+--- test Trier les cibles
+a = {"reseaux": ["10.13.0.0/24"], "exclus": ["10.13.0.1"], "debut": 5, "fin": 9, "signe": True}
+r = planifier(["10.13.0.7", "10.13.0.1", "10.99.0.1", "phare", "10.13.0.7"], a, 5)
+assert r == (["10.13.0.7"], ["10.13.0.1", "10.99.0.1", "phare"]), f"Tu renvoies {r}."
+--- test Sans signature
+a = {"reseaux": ["10.13.0.0/24"], "exclus": [], "debut": 5, "fin": 9, "signe": False}
+try: planifier(["10.13.0.7"], a, 6)
+except PermissionError: pass
+else: raise AssertionError("Sans signature, rien ne doit commencer.")
+--- test Trop tard
+a = {"reseaux": ["10.13.0.0/24"], "exclus": [], "debut": 5, "fin": 9, "signe": True}
+try: planifier(["10.13.0.7"], a, 9)
+except PermissionError: pass
+else: raise AssertionError("À l'heure de fin, la mission est terminée.")
+=== ep5-b | Le message dans les octets | python | niveau=5
+--- consigne
+Un fichier inconnu contient des blocs à la suite. Chaque bloc est fait ainsi : 1 octet de type, 2 octets de longueur (le plus fort d'abord), puis le contenu.
+
+- Type 1 : texte UTF-8
+- Type 2 : nombre entier, octet le plus fort d'abord
+- Type 0 : fin du fichier, ce qui suit est ignoré
+- Autre type : bloc à sauter
+
+Écris `lire_blocs(octets)`, qui renvoie la liste des valeurs lues. Si un bloc annonce plus d'octets qu'il n'en reste, lève une `ValueError`.
+--- depart
+def lire_blocs(octets):
+    return []
+--- solution
+def lire_blocs(octets):
+    i, valeurs = 0, []
+    while i < len(octets) and octets[i] != 0:
+        if i + 3 > len(octets):
+            raise ValueError("en-tête coupé")
+        genre, n = octets[i], int.from_bytes(octets[i + 1:i + 3], "big")
+        contenu = octets[i + 3:i + 3 + n]
+        if len(contenu) < n:
+            raise ValueError("bloc coupé")
+        if genre == 1:
+            valeurs.append(contenu.decode())
+        elif genre == 2:
+            valeurs.append(int.from_bytes(contenu, "big"))
+        i += 3 + n
+    return valeurs
+--- test Texte et nombre
+assert lire_blocs(b"\x01\x00\x03feu\x02\x00\x02\x01\x00") == ["feu", 256]
+--- test Type inconnu et fin
+assert lire_blocs(b"\x09\x00\x02zz\x01\x00\x01a\x00\x01\x00") == ["a"]
+--- test Une longueur menteuse
+try: lire_blocs(b"\x01\xff\xffabc")
+except ValueError: pass
+else: raise AssertionError("Le bloc annonce 65535 octets et n'en a que 3. C'est le piège classique des lecteurs de fichiers.")
+--- test Vide
+assert lire_blocs(b"") == []
+=== ep5-c | Remonter le fil | python | niveau=5
+--- consigne
+Une machine du labo a été touchée. `liens` est une liste de `(instant, source, destination)` : à cet instant, la source s'est connectée à la destination.
+
+Écris `atteintes(liens, depart, instant)`, qui renvoie un dictionnaire machine : premier instant où elle a **pu** être touchée. La machine `depart` l'est à `instant`. Une machine touchée peut en toucher une autre par une connexion faite au même moment ou plus tard. Les liens ne sont pas forcément dans l'ordre, mais tous les instants sont différents.
+--- depart
+def atteintes(liens, depart, instant):
+    return {depart: instant}
+--- solution
+def atteintes(liens, depart, instant):
+    touchees = {depart: instant}
+    for t, source, destination in sorted(liens):
+        if source in touchees and t >= touchees[source] and destination not in touchees:
+            touchees[destination] = t
+    return touchees
+--- test Une chaîne
+r = atteintes([(30, "b", "c"), (20, "a", "b")], "a", 10)
+assert r == {"a": 10, "b": 20, "c": 30}, f"Tu renvoies {r}."
+--- test Le temps compte
+r = atteintes([(5, "b", "c"), (20, "a", "b")], "a", 10)
+assert r == {"a": 10, "b": 20}, "b s'est connectée à c avant d'être touchée : c est hors de cause."
+--- test Avant l'incident
+assert atteintes([(5, "a", "b")], "a", 10) == {"a": 10}
+--- test Le premier passage
+assert atteintes([(40, "a", "c"), (15, "a", "b"), (25, "b", "c")], "a", 10)["c"] == 25
+=== ep6-a | La limite de Nul | python | niveau=6
+--- consigne
+Voici le langage de Nul. Un programme est une liste d'instructions : `("ajoute", v, n)` ajoute `n` à la variable `v`, `("saute", i)` va à l'instruction numéro `i`, `("si_nul", v, i)` va à `i` si `v` vaut 0, et `("fin",)` arrête. Une variable jamais vue vaut 0. Sortir de la liste arrête aussi.
+
+Écris `executer(programme, limite)`, qui renvoie `(variables, fini)`. `fini` est faux si le programme n'a pas terminé après `limite` instructions exécutées. `("fin",)` ne compte pas comme une instruction exécutée. `variables` contient seulement les variables modifiées par `ajoute`.
+--- depart
+def executer(programme, limite):
+    return {}, True
+--- solution
+def executer(programme, limite):
+    v, i, faits = {}, 0, 0
+    while 0 <= i < len(programme) and programme[i][0] != "fin":
+        if faits == limite:
+            return v, False
+        faits += 1
+        nom, *a = programme[i]
+        i += 1
+        if nom == "ajoute":
+            v[a[0]] = v.get(a[0], 0) + a[1]
+        elif nom == "saute":
+            i = a[0]
+        elif v.get(a[0], 0) == 0:
+            i = a[1]
+    return v, True
+--- test Un compte à rebours
+p = [("ajoute", "n", 3), ("si_nul", "n", 5), ("ajoute", "n", -1), ("ajoute", "s", 2), ("saute", 1), ("fin",)]
+r = executer(p, 100)
+assert r == ({"n": 0, "s": 6}, True), f"Tu renvoies {r}."
+--- test Le programme de Nul
+assert executer([("ajoute", "efface", 1), ("saute", 0)], 10) == ({"efface": 5}, False), "Après 10 instructions, il a effacé 5 éléments et n'a pas fini."
+--- test Juste assez
+assert executer([("ajoute", "a", 1), ("fin",)], 1) == ({"a": 1}, True)
+--- test Programme vide
+assert executer([], 0) == ({}, True)
+=== ep6-b | La mémoire de l'archipel | python | niveau=6
+--- consigne
+Écris une classe `Registre(stockage)`. `stockage` possède `lire()`, qui renvoie une liste de lignes, et `ajouter(ligne)`. Le registre ne fait qu'ajouter des lignes, jamais en modifier.
+
+- `ecrire(cle, valeur)` ajoute une ligne. Clés et valeurs sont des textes quelconques, qui peuvent contenir des espaces, des `=` ou des retours à la ligne
+- `effacer(cle)` ajoute une ligne aussi
+- `valeur(cle)` renvoie la dernière valeur, ou `None`
+- `historique(cle)` renvoie toutes les valeurs successives, avec `None` pour un effacement
+- Un nouveau `Registre` sur le même stockage retrouve tout. Une ligne illisible est ignorée
+
+Le module `json` peut t'aider.
+--- depart
+class Registre:
+    def __init__(self, stockage):
+        self.stockage = stockage
+--- solution
+import json
+
+class Registre:
+    def __init__(self, stockage):
+        self.stockage = stockage
+
+    def ecrire(self, cle, valeur):
+        self.stockage.ajouter(json.dumps([cle, valeur]))
+
+    def effacer(self, cle):
+        self.stockage.ajouter(json.dumps([cle, None]))
+
+    def historique(self, cle):
+        r = []
+        for ligne in self.stockage.lire():
+            try:
+                c, v = json.loads(ligne)
+            except (ValueError, TypeError):
+                continue
+            if c == cle:
+                r.append(v)
+        return r
+
+    def valeur(self, cle):
+        h = self.historique(cle)
+        return h[-1] if h else None
+--- test Écrire et relire
+class S:
+    def __init__(self): self.l = []
+    def lire(self): return list(self.l)
+    def ajouter(self, x): assert "\n" not in x, "Une ligne ne peut pas contenir de retour à la ligne."; self.l.append(x)
+s = S(); r = Registre(s); r.ecrire("a", "1"); r.ecrire("a", "x = y\nz"); r.ecrire("b c", "2")
+assert r.valeur("a") == "x = y\nz" and r.valeur("b c") == "2" and r.valeur("z") is None
+assert len(s.l) == 3 and Registre(s).valeur("a") == "x = y\nz", "Un nouveau registre doit tout retrouver."
+--- test Historique et effacement
+class S:
+    def __init__(self): self.l = []
+    def lire(self): return list(self.l)
+    def ajouter(self, x): self.l.append(x)
+r = Registre(S()); r.ecrire("a", "1"); r.effacer("a"); r.ecrire("a", "2")
+assert r.historique("a") == ["1", None, "2"]
+r.effacer("a"); assert r.valeur("a") is None
+--- test Une ligne abîmée
+class S:
+    def __init__(self): self.l = ["###", "12", '["a"']
+    def lire(self): return list(self.l)
+    def ajouter(self, x): self.l.append(x)
+r = Registre(S()); r.ecrire("a", "1")
+assert r.valeur("a") == "1", "Une ligne coupée par une panne ne doit pas bloquer tout le registre."
+=== ep6-c | Le gardien | python | niveau=6
+--- consigne
+Dernière épreuve. Écris `veiller(elements, regles, budget)`, le nouveau programme de Nul.
+
+- `elements` est un dictionnaire nom : contenu. Il ne doit **jamais** être modifié
+- `regles` est une liste de fonctions qui reçoivent `(nom, contenu)` et renvoient vrai si l'élément semble inutile. Une règle qui plante compte comme « non »
+- Un élément est proposé à la suppression seulement si **toutes** les règles sont d'accord, et s'il y en a au moins une
+- Chaque appel à une règle coûte 1. Quand le budget est épuisé, on s'arrête. Un élément dont l'examen n'est pas terminé n'est pas proposé
+- On cesse d'examiner un élément dès qu'une règle dit non
+
+Renvoie `(proposes, fini)` : la liste des noms, examinés par ordre alphabétique, et vrai si tous les éléments ont été examinés.
+--- depart
+def veiller(elements, regles, budget):
+    return list(elements), True
+--- solution
+def veiller(elements, regles, budget):
+    proposes = []
+    for nom in sorted(elements):
+        accord = bool(regles)
+        for regle in regles:
+            if budget == 0:
+                return proposes, False
+            budget -= 1
+            try:
+                accord = bool(regle(nom, elements[nom]))
+            except Exception:
+                accord = False
+            if not accord:
+                break
+        if accord:
+            proposes.append(nom)
+    return proposes, True
+--- test Toutes les règles d'accord
+e = {"b": "", "a": "", "c": "plan"}
+assert veiller(e, [lambda n, c: c == "", lambda n, c: n != "a"], 100) == (["b"], True)
+assert e == {"b": "", "a": "", "c": "plan"}, "Le gardien propose, il n'efface pas."
+--- test Le budget
+r = veiller({"a": "", "b": "", "c": ""}, [lambda n, c: True, lambda n, c: True], 3)
+assert r == (["a"], False), f"Tu renvoies {r}. L'examen de b n'était pas terminé."
+--- test Budget tout juste suffisant
+assert veiller({"a": "", "b": ""}, [lambda n, c: True], 2) == (["a", "b"], True)
+--- test Une règle en panne
+assert veiller({"a": ""}, [lambda n, c: 1 / 0], 9) == ([], True), "Dans le doute, on garde."
+--- test Aucune règle
+assert veiller({"a": ""}, [], 9) == ([], True), "Sans règle, personne n'a dit que c'était inutile."

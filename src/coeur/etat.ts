@@ -9,7 +9,7 @@ const URL_ = "https://bvogidysrqlvpjphvoch.supabase.co";
 const CLE = "sb_publishable_1tTYrxLzvvOnBa4LalCSyg_agr6hSav";
 
 export interface Profil { id: string; role: "parent" | "eleve"; identifiant: string; epoque: number }
-export interface Reglages { nom?: string; chapitres?: number[]; terrain?: boolean; objectif?: number; motParent?: string; explications?: Record<string, boolean> }
+export interface Reglages { nom?: string; chapitres?: number[]; terrain?: boolean; mentor?: boolean; objectif?: number; motParent?: string; explications?: Record<string, boolean> }
 export interface Activite { id: string; le: string; type: "essai" | "question" | "indice" | "solution" | "version"; cible: string; donnees: { ok?: boolean; s?: number; e?: string; r?: string[]; i?: number; v?: boolean; [k: string]: unknown } }
 export interface Version { id: string; cle: string; le: string; note: string; code: string }
 type Sync = "local" | "ok" | "envoi" | "hors-ligne" | "echec";

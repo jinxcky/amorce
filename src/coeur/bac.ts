@@ -4,7 +4,7 @@ import type { Exo, Test } from "./format";
 export interface Souci { type: string; message: string; ligne: number | null; texte: string }
 export interface Bilan { nom: string; ok: boolean; message: string; erreur?: Souci }
 export type Trait = [number, number, number, number, string, number];
-export interface Execution { sortie: string; erreur: Souci | null; attend: boolean; dessin?: Trait[]; colonnes?: string[]; lignes?: unknown[][]; vide?: boolean }
+export interface Execution { sortie: string; erreur: Souci | null; attend: boolean; dessin?: Trait[]; colonnes?: string[]; lignes?: unknown[][]; vide?: boolean; fuites?: [number, number] | null; alertes?: { ligne: number; message: string }[] }
 export interface Etape { ligne: number | null; globales: Record<string, string>; locales: Record<string, string>; fonction: string | null; sortie: string }
 
 const RACINE = import.meta.env.BASE_URL;
@@ -29,7 +29,7 @@ function ouvrir() {
     document.body.append(cadre);
   }));
 }
-async function demander<T>(moteur: "python" | "js" | "preparer", demande: unknown, ms?: number): Promise<T> {
+async function demander<T>(moteur: "python" | "js" | "preparer" | "compiler", demande: unknown, ms?: number): Promise<T> {
   await ouvrir();
   const id = ++numero;
   return new Promise<T>((ok, non) => { attentes.set(id, { ok, non }); cadre!.contentWindow!.postMessage({ id, moteur, demande, ms }, "*"); });
@@ -38,13 +38,18 @@ const TEMPS: Souci = { type: "TempsDépassé", message: "Le programme tournait e
 const garde = async <T,>(p: Promise<T>, secours: T) => p.catch((e: Error) => { if (e.message === "TEMPS") return secours; throw e; });
 
 export const prechauffer = () => demander("preparer", null).catch(() => {});
+/** Langages compilés dans le navigateur. Le compilateur ne se télécharge qu'à la première utilisation. */
+export const compile = (l: string) => l === "c" || l === "cpp" || l === "java";
+const charges = new Set<string>();
+export const aTelecharger = (l: string) => (compile(l) && !charges.has(l === "java" ? l : "c") ? (l === "java" ? 5 : 27) : 0);
+const compiler = <T,>(langage: string, plus: object) => demander<T>("compiler", { langage, ...plus }).then((r) => { charges.add(langage === "java" ? "java" : "c"); return r; });
 export const executer = (langage: string, source: string, o: { entrees?: string[]; graine?: number; fichiers?: Record<string, string>; base?: string } = {}): Promise<Execution> =>
-  garde<Execution>(langage === "js" ? demander("js", { source })
+  compile(langage) ? compiler<Execution>(langage, { source, entrees: o.entrees ?? [] }) : garde<Execution>(langage === "js" ? demander("js", { source })
     : langage === "sql" ? demander<Execution>("python", { fonction: "executer_sql", base: o.base ?? "", source }).then((r) => ({ ...r, sortie: "", attend: false }))
     : demander("python", { fonction: "executer", source, entrees: o.entrees ?? [], graine: o.graine ?? 1, fichiers: o.fichiers ?? null }),
   { sortie: "", erreur: TEMPS, attend: false });
 export const verifier = (e: Exo, source: string): Promise<Bilan[]> =>
-  garde<Bilan[]>(e.langage === "js" ? demander("js", { source, tests: e.tests })
+  compile(e.langage) ? compiler<Bilan[]>(e.langage, { source, tests: e.tests }) : garde<Bilan[]>(e.langage === "js" ? demander("js", { source, tests: e.tests })
     : e.langage === "sql" ? demander("python", { fonction: "verifier_sql", base: e.base, source, solution: e.solution, controle: e.controle || null })
     : demander("python", { fonction: "verifier", source, tests: e.tests, fichiers: e.fichiers }, 9000),
   [{ nom: "Temps d'exécution", ok: false, message: TEMPS.message, erreur: TEMPS }]);

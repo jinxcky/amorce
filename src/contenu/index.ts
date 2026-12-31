@@ -2,12 +2,16 @@ import { attributs, decouper, lireExos, lireLecons, type Exo, type Lecon, type T
 import n0 from "./lecons/niveau0.txt?raw";
 import n1 from "./lecons/niveau1.txt?raw";
 import n2 from "./lecons/niveau2.txt?raw";
+import n3 from "./lecons/niveau3.txt?raw";
+import n4 from "./lecons/niveau4.txt?raw";
+import n5 from "./lecons/niveau5.txt?raw";
+import n6 from "./lecons/niveau6.txt?raw";
 import ep from "./epreuves.txt?raw";
 import df from "./defis.txt?raw";
 import pj from "./projets.txt?raw";
 import ms from "./missions.txt?raw";
 
-export const LECONS: Lecon[] = [n0, n1, n2].flatMap((t, niveau) => lireLecons(t).map((l) => ({ ...l, niveau })));
+export const LECONS: Lecon[] = [n0, n1, n2, n3, n4, n5, n6].flatMap((t, niveau) => lireLecons(t).map((l) => ({ ...l, niveau })));
 export const EPREUVES: Exo[] = lireExos(ep);
 export const DEFIS: Exo[] = lireExos(df);
 export const PROJETS: Exo[] = lireExos(pj);

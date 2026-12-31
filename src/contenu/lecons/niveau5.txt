@@ -1,0 +1,711 @@
+=== i-01 | Le périmètre d'abord | python | 35 | perimetre
+--- objectif
+Traduire une autorisation écrite en règles, et refuser tout ce qui en sort.
+--- cours
+Un **test d'intrusion** consiste à chercher les failles d'un système comme le ferait un attaquant, à la demande de son propriétaire. La technique est la même. Ce qui change tout, c'est l'**accord écrit**.
+
+Il précise :
+
+- le **périmètre** : quelles machines, quels sites
+- les **dates** et les heures
+- ce qui est **interdit** : bloquer le service, lire de vraies données personnelles
+- qui **prévenir** en cas de problème
+
+En France comme ailleurs, entrer dans un système sans autorisation est un délit, même « pour voir », même sans rien casser, même si la porte était ouverte.
+
+Un professionnel écrit donc d'abord un programme qui l'empêche de se tromper de cible.
+--- demo
+import ipaddress
+
+autorise = [ipaddress.ip_network("10.13.0.0/24")]
+for cible in ("10.13.0.7", "10.14.0.7"):
+    ok = any(ipaddress.ip_address(cible) in r for r in autorise)
+    print(cible, "dans le périmètre" if ok else "INTERDIT")
+--- exemple
+nom = "test.phare.exemple"
+domaine = "phare.exemple"
+print(nom == domaine or nom.endswith("." + domaine))
+print("fauxphare.exemple".endswith(domaine), "sans le point, on se trompe de site")
+--- guide
+Complète `dans_perimetre(ip, reseaux, exclus)` : vrai si l'adresse appartient à l'un des réseaux et ne figure pas dans la liste des exclus.
+--- depart
+import ipaddress
+
+def dans_perimetre(ip, reseaux, exclus):
+    a = ipaddress.ip_address(ip)
+    return any(a in ipaddress.ip_network(r) for r in reseaux)
+--- solution
+import ipaddress
+
+def dans_perimetre(ip, reseaux, exclus):
+    a = ipaddress.ip_address(ip)
+    if ip in exclus:
+        return False
+    return any(a in ipaddress.ip_network(r) for r in reseaux)
+--- test Dedans et dehors
+assert dans_perimetre("10.13.0.7", ["10.13.0.0/24"], []) is True
+assert dans_perimetre("10.99.0.7", ["10.13.0.0/24"], []) is False
+--- test Une machine exclue
+assert dans_perimetre("10.13.0.1", ["10.13.0.0/24"], ["10.13.0.1"]) is False, "Le contrat interdit cette machine, même si elle est dans le réseau."
+--- indice
+L'exclusion passe avant tout le reste.
+--- pourquoi
+Quand deux règles se contredisent, celle qui interdit gagne. C'est aussi le principe d'un bon pare-feu.
+--- solo
+Écris `domaine_permis(nom, domaines)` : vrai si `nom` est l'un des domaines ou l'un de leurs sous-domaines. Ignore les majuscules et un point final éventuel.
+--- depart
+def domaine_permis(nom, domaines):
+    return any(d in nom for d in domaines)
+--- solution
+def domaine_permis(nom, domaines):
+    nom = nom.lower().rstrip(".")
+    return any(nom == d or nom.endswith("." + d) for d in domaines)
+--- test Le domaine et ses enfants
+assert domaine_permis("phare.exemple", ["phare.exemple"]) and domaine_permis("Test.Phare.exemple.", ["phare.exemple"])
+--- test Les sosies
+for n in ("fauxphare.exemple", "phare.exemple.pirate.exemple", "phare-exemple.exemple"):
+    assert domaine_permis(n, ["phare.exemple"]) is False, f"{n} appartient à quelqu'un d'autre."
+--- indice
+Le point devant le domaine fait toute la différence.
+--- pourquoi
+La même erreur existe dans de vrais filtres de sécurité, et dans les courriels d'hameçonnage qui imitent un nom connu.
+--- defi
+Écris une classe `Mission(reseaux, debut, fin, maximum)`. `demander(ip, heure)` renvoie `"ok"`, `"hors perimetre"`, `"hors horaire"` ou `"trop de requetes"`. Les heures sont des entiers, `fin` est exclue. `maximum` est le nombre total d'actions permises. Chaque demande, acceptée ou non, est gardée dans `journal` sous la forme `(heure, ip, reponse)`.
+--- depart
+import ipaddress
+
+class Mission:
+    pass
+--- solution
+import ipaddress
+
+class Mission:
+    def __init__(self, reseaux, debut, fin, maximum):
+        self.reseaux = [ipaddress.ip_network(r) for r in reseaux]
+        self.debut, self.fin, self.reste, self.journal = debut, fin, maximum, []
+
+    def demander(self, ip, heure):
+        if not any(ipaddress.ip_address(ip) in r for r in self.reseaux):
+            reponse = "hors perimetre"
+        elif not self.debut <= heure < self.fin:
+            reponse = "hors horaire"
+        elif self.reste <= 0:
+            reponse = "trop de requetes"
+        else:
+            self.reste -= 1
+            reponse = "ok"
+        self.journal.append((heure, ip, reponse))
+        return reponse
+--- test Les quatre réponses
+m = Mission(["10.13.0.0/24"], 20, 23, 1)
+r = [m.demander("10.14.0.1", 21), m.demander("10.13.0.1", 23), m.demander("10.13.0.1", 20), m.demander("10.13.0.1", 21)]
+assert r == ["hors perimetre", "hors horaire", "ok", "trop de requetes"], f"Tu renvoies {r}."
+--- test Tout est noté
+m = Mission(["10.13.0.0/24"], 0, 24, 5)
+m.demander("10.99.0.1", 3)
+assert m.journal == [(3, "10.99.0.1", "hors perimetre")], "Même un refus doit laisser une trace."
+--- indice
+Commence par ce qui est le plus grave : une mauvaise cible.
+--- pourquoi
+Le journal protège tout le monde. Si une panne arrive ce soir-là, il montre exactement ce que tu as fait, et ce que tu n'as pas fait.
+--- question
+Tu trouves par hasard une faille sur le site de ton collège. Que fais-tu ?
+- Je la teste pour être sûr
+- Je la montre à mes amis
++ Je n'y touche plus et je préviens un adulte responsable
+> Sans autorisation, même un test « gentil » est un délit. Signaler, en revanche, est utile et apprécié.
+--- question
+Le propriétaire d'un site te donne son accord au téléphone. Est-ce suffisant ?
+- Oui, il a dit oui
++ Non, il faut un écrit avec le périmètre et les dates
+- Oui, si tu ne casses rien
+> L'écrit protège les deux côtés, et oblige à se poser les bonnes questions.
+--- question
+Une machine du réseau autorisé figure dans la liste des exclus. Que fais-tu ?
+- Je la teste, elle est dans le réseau
++ Je n'y touche pas
+- Je la teste la nuit
+> L'interdiction gagne toujours sur l'autorisation.
+=== i-02 | Inventorier sans toucher | python | 35 | inventaire
+--- objectif
+Tirer un inventaire et des priorités des réponses d'un laboratoire fictif.
+--- cours
+La première étape d'un audit consiste à savoir ce qui existe. On ne protège pas une machine dont on ignore la présence.
+
+Chaque service se présente souvent par une **bannière** : son nom et sa version. On compare cette version à une liste de **vulnérabilités connues**. Chacune porte un numéro public, le **CVE**.
+
+Attention aux versions : `2.10` est plus récente que `2.9`. Comme texte, c'est l'inverse, car on compare caractère par caractère. Il faut comparer des nombres.
+
+Une version ancienne n'est pas une preuve : certains systèmes corrigent la faille sans changer le numéro. On écrit donc « à vérifier », jamais « vulnérable », tant qu'on n'a pas confirmé.
+
+Ici, toutes les bannières viennent d'un laboratoire inventé.
+--- demo
+print("2.10" > "2.9", "comme textes")
+print((2, 10) > (2, 9), "comme nombres")
+--- exemple
+banniere = "10.13.0.4:443 webphare/2.4.1"
+adresse, logiciel = banniere.split(" ")
+ip, port = adresse.split(":")
+nom, version = logiciel.split("/")
+print(ip, int(port), nom, version)
+--- guide
+Complète `version(texte)`, qui transforme `"2.10.3"` en `(2, 10, 3)`.
+--- depart
+def version(texte):
+    return texte
+--- solution
+def version(texte):
+    return tuple(int(x) for x in texte.split("."))
+--- test Conversion
+assert version("2.10.3") == (2, 10, 3), f"Tu renvoies {version('2.10.3')!r}."
+--- test Comparaison juste
+assert version("2.10") > version("2.9"), "2.10 est plus récente que 2.9."
+--- indice
+Découpe avec `split(".")`, convertis chaque morceau, puis fais un tuple.
+--- pourquoi
+Les tuples se comparent élément par élément, exactement comme on lit un numéro de version.
+--- solo
+Écris `a_verifier(bannieres, failles)`. Une bannière ressemble à `"10.13.0.4:443 webphare/2.4.1"`. `failles` associe un logiciel à la première version **corrigée**. Renvoie la liste triée des adresses `ip:port` dont la version est plus ancienne.
+--- depart
+def a_verifier(bannieres, failles):
+    pass
+--- solution
+def a_verifier(bannieres, failles):
+    v = lambda t: tuple(int(x) for x in t.split("."))
+    r = []
+    for b in bannieres:
+        adresse, logiciel = b.split(" ")
+        nom, version = logiciel.split("/")
+        if nom in failles and v(version) < v(failles[nom]):
+            r.append(adresse)
+    return sorted(r)
+--- test Un seul à revoir
+b = ["10.13.0.4:443 webphare/2.4.1", "10.13.0.5:443 webphare/2.10.0", "10.13.0.4:22 acces/9.1"]
+assert a_verifier(b, {"webphare": "2.9.0"}) == ["10.13.0.4:443"], f"Tu renvoies {a_verifier(b, {'webphare': '2.9.0'})}."
+--- test Version corrigée exacte
+assert a_verifier(["a:1 x/3.0"], {"x": "3.0"}) == [], "La version corrigée n'est pas concernée."
+--- indice
+Un logiciel absent de `failles` ne pose pas de problème connu.
+--- pourquoi
+C'est le cœur d'un scanner de vulnérabilités. Le reste, c'est une liste tenue à jour chaque jour.
+--- defi
+Chaque constat est un dictionnaire : `"titre"`, `"exposition"` (`"internet"` ou `"interne"`), `"gravite"` de 0 à 10, `"confirme"` (vrai ou faux). Écris `rapport(constats)`, qui renvoie les titres dans cet ordre : d'abord les constats confirmés, puis ceux exposés sur internet, puis la gravité décroissante, puis l'ordre alphabétique.
+--- depart
+def rapport(constats):
+    return [c["titre"] for c in sorted(constats, key=lambda c: -c["gravite"])]
+--- solution
+def rapport(constats):
+    ordre = sorted(constats, key=lambda c: (not c["confirme"], c["exposition"] != "internet", -c["gravite"], c["titre"]))
+    return [c["titre"] for c in ordre]
+--- test L'ordre complet
+f = lambda t, e, g, c: {"titre": t, "exposition": e, "gravite": g, "confirme": c}
+l = [f("d", "internet", 9, False), f("b", "interne", 9, True), f("a", "internet", 5, True), f("z", "internet", 7, True), f("c", "interne", 9, True)]
+assert rapport(l) == ["z", "a", "b", "c", "d"], f"Tu renvoies {rapport(l)}."
+--- test Vide
+assert rapport([]) == []
+--- indice
+Dans un tri, `False` passe avant `True`. Un `not` bien placé suffit.
+--- pourquoi
+Un rapport se lit de haut en bas, et souvent on n'en lit que le haut. L'ordre est donc une décision de sécurité.
+--- question
+Un scanner annonce « version vulnérable ». Que faut-il écrire dans le rapport ?
+- Le serveur est piraté
++ À vérifier, avec la version trouvée et la source
+- Rien, les scanners se trompent
+> Un constat non confirmé reste une hypothèse. On dit comment on l'a obtenue.
+--- question
+Pourquoi faire l'inventaire en premier ?
+- Pour faire un joli tableau
++ Parce qu'une machine oubliée n'est jamais mise à jour
+- Parce que c'est rapide
+> Beaucoup d'intrusions passent par un vieux serveur que plus personne ne connaissait.
+--- question
+Quelle version est la plus récente ?
+- 2.9
++ 2.10
+- 2.1
+> On compare nombre par nombre : 10 est plus grand que 9.
+=== i-03 | Lire un programme sans sa source | python | 45 | retro
+--- objectif
+Comprendre un programme à partir de ses instructions, pour décider s'il est inoffensif.
+--- cours
+Quand un fichier suspect arrive, on n'a que ses instructions, pas son code d'origine. Les lire s'appelle la **rétro-ingénierie**. Les défenseurs s'en servent pour savoir ce que fait un programme **sans le lancer**.
+
+Python traduit lui-même ton code en petites instructions, le **bytecode**, que le module `dis` affiche.
+
+Beaucoup de machines virtuelles utilisent une **pile** : `POUSSER 2`, `POUSSER 3`, `ADDITIONNER` retire deux valeurs et pose 5 à la place.
+
+On distingue l'**analyse statique**, où l'on lit, et l'**analyse dynamique**, où l'on exécute dans une machine isolée et jetable. Pour un vrai fichier suspect, la seconde est réservée aux professionnels équipés.
+--- demo
+import dis
+
+def double(x):
+    return x * 2 + 1
+
+for i in dis.get_instructions(double):
+    print(i.opname, i.argrepr)
+--- exemple
+pile = []
+for ordre in ("POUSSER 2", "POUSSER 3", "ADDITIONNER"):
+    nom, *arg = ordre.split()
+    if nom == "POUSSER":
+        pile.append(int(arg[0]))
+    else:
+        pile.append(pile.pop() + pile.pop())
+    print(ordre, pile)
+--- guide
+Complète la machine à pile `executer(programme)`. Instructions : `POUSSER n`, `ADDITIONNER`, `MULTIPLIER`. Renvoie le sommet de la pile à la fin.
+--- depart
+def executer(programme):
+    pile = []
+    for ligne in programme:
+        nom, *arg = ligne.split()
+        if nom == "POUSSER":
+            pile.append(int(arg[0]))
+        elif nom == "ADDITIONNER":
+            pile.append(pile.pop() + pile.pop())
+    return pile[-1]
+--- solution
+def executer(programme):
+    pile = []
+    for ligne in programme:
+        nom, *arg = ligne.split()
+        if nom == "POUSSER":
+            pile.append(int(arg[0]))
+        elif nom == "ADDITIONNER":
+            pile.append(pile.pop() + pile.pop())
+        elif nom == "MULTIPLIER":
+            pile.append(pile.pop() * pile.pop())
+    return pile[-1]
+--- test (2 + 3) fois 4
+assert executer(["POUSSER 2", "POUSSER 3", "ADDITIONNER", "POUSSER 4", "MULTIPLIER"]) == 20
+--- test 2 + 3 fois 4
+assert executer(["POUSSER 2", "POUSSER 3", "POUSSER 4", "MULTIPLIER", "ADDITIONNER"]) == 14
+--- indice
+Il manque un cas, très proche de l'addition.
+--- pourquoi
+Aucune parenthèse n'est nécessaire : l'ordre des instructions dit tout. Python et Java fonctionnent sur ce principe.
+--- solo
+Voici un petit gardien, sans sa source : `controle` contient ses instructions. Lis-les et trouve le nombre qu'il attend. Range-le dans la variable `code`.
+--- depart
+controle = [
+    "LIRE",
+    "POUSSER 7",
+    "MULTIPLIER",
+    "POUSSER 5",
+    "ADDITIONNER",
+    "POUSSER 299",
+    "COMPARER",
+]
+code = 0
+--- solution
+controle = [
+    "LIRE",
+    "POUSSER 7",
+    "MULTIPLIER",
+    "POUSSER 5",
+    "ADDITIONNER",
+    "POUSSER 299",
+    "COMPARER",
+]
+code = (299 - 5) // 7
+--- test Le gardien s'ouvre
+assert code * 7 + 5 == 299, f"Avec {code}, le calcul donne {code * 7 + 5}, pas 299."
+--- indice
+Écris l'opération complète : le nombre lu, fois 7, plus 5, doit valoir 299.
+--- indice
+Remonte les étapes à l'envers.
+--- pourquoi
+Tu as compris un programme sans sa source et sans l'exécuter. Un secret rangé dans un programme peut toujours être retrouvé ainsi : voilà pourquoi une vérification sérieuse se fait sur le serveur.
+--- defi
+Écris `capacites(source)` qui analyse un programme Python **sans l'exécuter**, avec le module `ast`. Renvoie la liste triée des capacités trouvées : `"reseau"` s'il importe `socket`, `urllib` ou `http` ; `"fichiers"` s'il appelle `open` ; `"execution"` s'il appelle `eval` ou `exec`, ou importe `subprocess`.
+--- depart
+import ast
+
+def capacites(source):
+    trouve = set()
+    for n in ast.walk(ast.parse(source)):
+        pass
+    return sorted(trouve)
+--- solution
+import ast
+
+MODULES = {"socket": "reseau", "urllib": "reseau", "http": "reseau", "subprocess": "execution"}
+APPELS = {"open": "fichiers", "eval": "execution", "exec": "execution"}
+
+def capacites(source):
+    trouve = set()
+    for n in ast.walk(ast.parse(source)):
+        if isinstance(n, ast.Import):
+            noms = [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            noms = [n.module or ""]
+        else:
+            noms = []
+        for nom in noms:
+            racine = nom.split(".")[0]
+            if racine in MODULES:
+                trouve.add(MODULES[racine])
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in APPELS:
+            trouve.add(APPELS[n.func.id])
+    return sorted(trouve)
+--- test Les imports
+assert capacites("import urllib.request\nfrom subprocess import run") == ["execution", "reseau"], f"Tu renvoies {capacites('import urllib.request')}."
+--- test Les appels
+assert capacites("t = open('a.txt').read()\neval(t)") == ["execution", "fichiers"]
+--- test Un texte n'est pas une action
+assert capacites("print('open eval socket')") == [], "Chercher les mots dans le texte donnerait de fausses alertes. Il faut regarder l'arbre."
+--- indice
+`ast.Import` contient `names`, `ast.ImportFrom` contient `module`.
+--- indice
+Un appel simple est un `ast.Call` dont `func` est un `ast.Name`, avec un attribut `id`.
+--- pourquoi
+Une capacité n'est pas une preuve : un navigateur utilise le réseau, et c'est normal. La bonne question est : cette calculatrice a-t-elle besoin d'internet ?
+--- question
+Quelle est la première règle devant un fichier suspect ?
+- L'ouvrir pour voir
++ Ne pas l'exécuter
+- L'envoyer à un ami
+> Lire ses instructions ne le lance pas. Et si tu n'es pas équipé, tu le signales.
+--- question
+Cacher un mot de passe dans un programme installé chez l'utilisateur est...
+- Sûr, si le programme est compilé
++ Inutile, il peut être retrouvé en lisant les instructions
+- Sûr, s'il est écrit à l'envers
+> Tout ce qui est livré peut être lu. Le secret reste sur le serveur.
+--- question
+Qu'est-ce que l'analyse statique ?
++ Lire un programme sans l'exécuter
+- Le lancer sur une machine isolée
+- Mesurer sa vitesse
+> L'analyse dynamique, elle, exécute le programme dans un environnement jetable.
+=== i-04 | Ce que les fichiers racontent | python | 40 | forensique
+--- objectif
+Identifier un fichier à son contenu et reconstituer une chronologie fiable.
+--- cours
+Après un incident, on enquête. La **forensique** cherche à savoir ce qui s'est passé, quand, et par où. Première règle : ne pas abîmer les traces. On travaille sur une **copie**, dont on note l'empreinte.
+
+Un nom de fichier peut mentir : `photo.png` peut être un programme. Ses premiers octets, la **signature**, mentent moins :
+
+- PNG : `89 50 4E 47`
+- PDF : `25 50 44 46`, soit `%PDF`
+- ZIP : `50 4B 03 04`, soit `PK`
+- Programme Windows : `4D 5A`, soit `MZ`
+
+Ensuite, on assemble les événements de plusieurs sources sur une seule ligne de temps. Leurs horloges ne sont pas toujours d'accord : on corrige le décalage, et on écrit dans le rapport qu'on l'a fait.
+--- demo
+debut = bytes([0x89, 0x50, 0x4E, 0x47])
+print(debut.hex(" "))
+print(b"%PDF-1.7".startswith(b"%PDF"))
+--- exemple
+serveur = [(100, "connexion"), (160, "fichier supprimé")]
+porte = [(395, "badge refusé")]
+decalage = -300
+tout = sorted([(t, "serveur", e) for t, e in serveur] + [(t + decalage, "porte", e) for t, e in porte])
+for ligne in tout:
+    print(*ligne)
+--- guide
+Complète `nature(octets)`, qui renvoie `"png"`, `"pdf"`, `"zip"`, `"programme"` ou `"inconnu"`.
+--- depart
+def nature(octets):
+    if octets.startswith(b"%PDF"):
+        return "pdf"
+    return "inconnu"
+--- solution
+SIGNATURES = {b"%PDF": "pdf", b"\x89PNG": "png", b"PK\x03\x04": "zip", b"MZ": "programme"}
+
+def nature(octets):
+    for debut, nom in SIGNATURES.items():
+        if octets.startswith(debut):
+            return nom
+    return "inconnu"
+--- test Les quatre types
+assert [nature(x) for x in (b"%PDF-1.4", b"\x89PNG\r\n", b"PK\x03\x04abc", b"MZ\x90")] == ["pdf", "png", "zip", "programme"]
+--- test Inconnu ou vide
+assert nature(b"bonjour") == "inconnu" and nature(b"") == "inconnu"
+--- indice
+Un octet s'écrit `\x89` dans une chaîne `b"..."`.
+--- pourquoi
+C'est ce que fait la commande `file` que tu as utilisée dans le terminal.
+--- solo
+Écris `deguises(fichiers)`. `fichiers` associe un nom à ses premiers octets. Renvoie la liste triée des fichiers dont l'extension ne correspond pas au contenu. Un contenu inconnu n'est pas signalé. Les programmes ont l'extension `exe`.
+--- depart
+def deguises(fichiers):
+    pass
+--- solution
+SIGNATURES = {b"%PDF": "pdf", b"\x89PNG": "png", b"PK\x03\x04": "zip", b"MZ": "exe"}
+
+def deguises(fichiers):
+    r = []
+    for nom, octets in fichiers.items():
+        vrai = next((e for d, e in SIGNATURES.items() if octets.startswith(d)), None)
+        if vrai and nom.lower().rsplit(".", 1)[-1] != vrai:
+            r.append(nom)
+    return sorted(r)
+--- test Un programme déguisé
+f = {"photo.png": b"MZ\x90", "plan.PDF": b"%PDF-1.7", "facture.pdf.exe": b"MZ\x00", "notes.txt": b"salut"}
+assert deguises(f) == ["photo.png"], f"Tu renvoies {deguises(f)}."
+--- test Sans extension
+assert deguises({"mystere": b"PK\x03\x04"}) == ["mystere"]
+--- indice
+Prends ce qui suit le dernier point, en minuscules.
+--- pourquoi
+`facture.pdf.exe` dit la vérité à la fin de son nom, mais certains systèmes cachent l'extension. Un doute reste donc permis : regarde toujours le nom entier.
+--- defi
+Écris `chronologie(sources, decalages)`. `sources` associe un nom à une liste de `(instant, evenement)`. `decalages` donne, pour certaines sources, le nombre de secondes d'**avance** de leur horloge. Renvoie la liste triée de `(instant_corrige, source, evenement)`, sans doublon exact.
+--- depart
+def chronologie(sources, decalages):
+    pass
+--- solution
+def chronologie(sources, decalages):
+    tout = {(t - decalages.get(nom, 0), nom, e) for nom, l in sources.items() for t, e in l}
+    return sorted(tout)
+--- test Une horloge en avance
+s = {"serveur": [(160, "suppression"), (100, "connexion")], "porte": [(395, "badge")]}
+r = chronologie(s, {"porte": 300})
+assert r == [(95, "porte", "badge"), (100, "serveur", "connexion"), (160, "serveur", "suppression")], f"Tu renvoies {r}."
+--- test Doublons
+assert chronologie({"a": [(1, "x"), (1, "x")]}, {}) == [(1, "a", "x")]
+--- indice
+Une horloge en avance de 300 secondes affiche 300 de trop.
+--- pourquoi
+Sans la correction, le badge semblait venir après la suppression. L'enquête aurait accusé la mauvaise personne.
+--- question
+Pourquoi enquêter sur une copie ?
+- Elle est plus rapide à lire
++ Ouvrir un fichier peut modifier ses traces
+- L'original est chiffré
+> On note aussi l'empreinte de l'original, pour prouver que la copie est fidèle.
+--- question
+Un fichier s'appelle `devoir.pdf` mais commence par `MZ`. Qu'en penses-tu ?
+- C'est un PDF ancien
++ C'est sans doute un programme déguisé, je ne l'ouvre pas
+- Le fichier est vide
+> `MZ` marque un programme Windows. Préviens un adulte.
+--- question
+Deux journaux ne donnent pas la même heure pour un même fait. Que fais-tu ?
+- Je garde le plus récent
++ Je mesure le décalage, je corrige et je le note dans le rapport
+- J'efface le plus ancien
+> Une horloge mal réglée est banale. La corriger en silence ferait douter de tout le reste.
+=== i-05 | Des contrôles qui ne dorment pas | python | 40 | automatisation
+--- objectif
+Écrire des contrôles automatiques qui bloquent une erreur avant sa mise en ligne.
+--- cours
+Relire à la main, c'est bien. Mais on se fatigue, et le code change tous les jours. On confie donc les vérifications répétitives à une **chaîne d'intégration** : à chaque envoi, elle lance les tests et les contrôles. S'ils échouent, rien n'est publié.
+
+C'est ainsi que le site que tu utilises est mis en ligne.
+
+Contrôles utiles :
+
+- aucun **secret** dans le code : clé, mot de passe
+- des **dépendances** connues et à jour
+- les tests passent
+- la configuration de production est sûre
+
+Un bon contrôle dit **où** est le problème et **comment** le régler. Et il accepte une exception, à condition qu'elle soit écrite et justifiée.
+--- demo
+import re
+
+ligne = 'cle = "ph_9f8a7b6c5d4e3f2a1b0c"'
+print(bool(re.search(r"ph_[0-9a-f]{20}", ligne)))
+--- exemple
+controles = {"tests": True, "secrets": False, "dependances": True}
+rates = [n for n, ok in controles.items() if not ok]
+print("Publication bloquée :" if rates else "Publication permise", *rates)
+--- guide
+Complète `secrets(texte)` : renvoie les numéros des lignes (à partir de 1) qui contiennent une clé de la forme `ph_` suivie de 20 caractères hexadécimaux.
+--- depart
+import re
+
+def secrets(texte):
+    return []
+--- solution
+import re
+
+def secrets(texte):
+    return [i for i, l in enumerate(texte.split("\n"), 1) if re.search(r"ph_[0-9a-f]{20}", l)]
+--- test Deux lignes
+t = "a = 1\ncle = 'ph_" + "0a" * 10 + "'\n\nph_" + "f" * 20
+assert secrets(t) == [2, 4], f"Tu renvoies {secrets(t)}."
+--- test Trop court
+assert secrets("ph_abc") == []
+--- indice
+`enumerate(lignes, 1)` donne le numéro et la ligne ensemble.
+--- pourquoi
+Un secret publié une fois est perdu, même effacé ensuite : l'historique Git le garde. Il faut le remplacer.
+--- solo
+Écris `dependances(installees, corrigees, exceptions)`. `installees` et `corrigees` associent un nom à une version comme `"1.4.0"`. Renvoie la liste triée des noms dont la version est plus ancienne que la version corrigée, sauf ceux dans `exceptions`.
+--- depart
+def dependances(installees, corrigees, exceptions):
+    pass
+--- solution
+def dependances(installees, corrigees, exceptions):
+    v = lambda t: tuple(int(x) for x in t.split("."))
+    return sorted(n for n, x in installees.items() if n in corrigees and n not in exceptions and v(x) < v(corrigees[n]))
+--- test Deux retards, une exception
+r = dependances({"a": "1.9.0", "b": "2.0.0", "c": "1.0.0"}, {"a": "1.10.0", "b": "2.0.0", "c": "3.0.0"}, {"c"})
+assert r == ["a"], f"Tu renvoies {r}."
+--- test Rien à signaler
+assert dependances({"a": "1.0"}, {}, set()) == []
+--- indice
+Rappelle-toi : 1.10 est plus récente que 1.9.
+--- pourquoi
+Un projet moyen utilise des centaines de bibliothèques. Personne ne peut les suivre de tête.
+--- defi
+Écris `chaine(controles)`. `controles` est une liste de `(nom, fonction, bloquant)`. Chaque fonction renvoie une liste de problèmes. Renvoie `(publie, messages)` : `publie` est faux si un contrôle **bloquant** trouve un problème ou **plante** ; `messages` contient `"nom : problème"` pour chacun, ou `"nom : contrôle en panne"`.
+--- depart
+def chaine(controles):
+    pass
+--- solution
+def chaine(controles):
+    publie, messages = True, []
+    for nom, fonction, bloquant in controles:
+        try:
+            problemes = fonction()
+        except Exception:
+            problemes = ["contrôle en panne"]
+        messages += [f"{nom} : {p}" for p in problemes]
+        if problemes and bloquant:
+            publie = False
+    return publie, messages
+--- test Bloquant et conseil
+r = chaine([("secrets", lambda: ["ligne 3"], True), ("style", lambda: ["trop long"], False)])
+assert r == (False, ["secrets : ligne 3", "style : trop long"]), f"Tu renvoies {r}."
+--- test Un simple conseil laisse passer
+assert chaine([("style", lambda: ["trop long"], False)]) == (True, ["style : trop long"])
+--- test Un contrôle en panne bloque
+def panne(): raise RuntimeError("oups")
+assert chaine([("secrets", panne, True), ("tests", lambda: [], True)]) == (False, ["secrets : contrôle en panne"]), "Un contrôle qui ne répond pas ne prouve rien."
+--- indice
+Entoure l'appel d'un `try`. Que vaut un contrôle qui plante ?
+--- pourquoi
+Dans le doute, on ferme. Un gardien endormi ne doit pas ouvrir la porte.
+--- question
+Tu as publié une clé par erreur, puis tu l'as effacée du fichier. Est-ce réglé ?
+- Oui, elle n'est plus visible
++ Non, il faut la révoquer et en créer une autre
+- Oui, si personne ne l'a vue
+> L'historique la garde, et des robots lisent les dépôts publics en continu.
+--- question
+Un contrôle automatique tombe en panne. Que doit faire la chaîne ?
+- Publier quand même
++ Bloquer et prévenir
+- Supprimer le contrôle
+> Sans réponse, on ne sait pas. On ne publie pas ce qu'on ne sait pas.
+--- question
+Pourquoi une exception à un contrôle doit-elle être écrite ?
+- Pour décorer
++ Pour savoir qui l'a acceptée, pourquoi, et la revoir plus tard
+- Pour accélérer le contrôle
+> Une exception oubliée devient une faille installée.
+=== i-06 | Le rapport qui fait changer les choses | python | 35 | rapport
+--- objectif
+Écrire un constat clair, reproductible et utile à celui qui doit corriger.
+--- cours
+Une faille trouvée et mal expliquée ne sera pas corrigée. Le **rapport** est le vrai résultat d'un audit.
+
+Un constat répond à cinq questions :
+
+- **Titre** : la faille en une ligne
+- **Où** : la page ou la machine exacte
+- **Comment la revoir** : des étapes numérotées
+- **Conséquence** : ce que quelqu'un pourrait faire
+- **Correction** : une proposition précise
+
+Le ton reste neutre. On décrit un problème, pas un coupable. On masque les données personnelles et les secrets, même dans les exemples.
+
+Quand on trouve une faille chez quelqu'un d'autre, on suit la **divulgation responsable** : prévenir en privé, laisser le temps de corriger, publier ensuite, ou jamais.
+--- demo
+constat = {"titre": "Facture lisible sans être connecté", "ou": "/facture/12", "gravite": 7}
+print(f"[{constat['gravite']}/10] {constat['titre']} ({constat['ou']})")
+--- exemple
+mail = "nour@phare.exemple"
+nom, domaine = mail.split("@")
+print(nom[0] + "***@" + domaine)
+--- guide
+Complète `manques(constat)` : renvoie la liste des champs absents ou vides, dans cet ordre : `titre`, `ou`, `etapes`, `consequence`, `correction`.
+--- depart
+CHAMPS = ["titre", "ou", "etapes", "consequence", "correction"]
+
+def manques(constat):
+    return []
+--- solution
+CHAMPS = ["titre", "ou", "etapes", "consequence", "correction"]
+
+def manques(constat):
+    return [c for c in CHAMPS if not constat.get(c)]
+--- test Un constat à moitié écrit
+r = manques({"titre": "Accès libre", "ou": "/admin", "etapes": [], "consequence": ""})
+assert r == ["etapes", "consequence", "correction"], f"Tu renvoies {r}."
+--- test Complet
+assert manques({"titre": "a", "ou": "b", "etapes": ["c"], "consequence": "d", "correction": "e"}) == []
+--- indice
+`constat.get(c)` renvoie `None` si la clé n'existe pas. Et une liste vide compte comme faux.
+--- pourquoi
+Un modèle vérifié évite d'envoyer un rapport à trous. Le lecteur ne devrait pas avoir à te rappeler.
+--- solo
+Écris `masquer(texte)` : remplace chaque adresse électronique par sa première lettre, `***`, puis `@` et le domaine, et chaque suite de 16 chiffres par `[numéro masqué]`.
+--- depart
+import re
+
+def masquer(texte):
+    return texte
+--- solution
+import re
+
+def masquer(texte):
+    texte = re.sub(r"\b\d{16}\b", "[numéro masqué]", texte)
+    return re.sub(r"\b(\w)[\w.+-]*@([\w-]+(?:\.[\w-]+)+)", r"\1***@\2", texte)
+--- test Une adresse
+r = masquer("Écrire à nour.b@phare.exemple demain")
+assert r == "Écrire à n***@phare.exemple demain", f"Tu renvoies {r!r}."
+--- test Un numéro
+assert masquer("carte 1234567812345678.") == "carte [numéro masqué]."
+--- test Un texte normal
+assert masquer("Le 12 mars 2031, 300 visites") == "Le 12 mars 2031, 300 visites"
+--- indice
+`re.sub(motif, remplacement, texte)` remplace tout. Des parenthèses gardent un morceau, que `\1` ressort.
+--- pourquoi
+Un rapport circule, s'imprime, se transfère. Ce qu'il ne contient pas ne pourra pas fuiter.
+--- defi
+Écris `rediger(constat)`, qui renvoie un texte en Markdown : une ligne `# titre`, une ligne vide, `Où : ...`, une ligne vide, puis les étapes numérotées `1. ...`, une ligne vide, `Conséquence : ...`, une ligne vide, `Correction : ...`. S'il manque un champ, lève une `ValueError` qui le nomme.
+--- depart
+def rediger(constat):
+    pass
+--- solution
+def rediger(constat):
+    for c in ("titre", "ou", "etapes", "consequence", "correction"):
+        if not constat.get(c):
+            raise ValueError("champ manquant : " + c)
+    etapes = "\n".join(f"{i}. {e}" for i, e in enumerate(constat["etapes"], 1))
+    return "\n\n".join(["# " + constat["titre"], "Où : " + constat["ou"], etapes, "Conséquence : " + constat["consequence"], "Correction : " + constat["correction"]])
+--- test Un rapport complet
+r = rediger({"titre": "Facture ouverte", "ou": "/facture/12", "etapes": ["Se déconnecter", "Ouvrir la page"], "consequence": "Lire les achats d'un autre", "correction": "Vérifier le propriétaire"})
+assert r == "# Facture ouverte\n\nOù : /facture/12\n\n1. Se déconnecter\n2. Ouvrir la page\n\nConséquence : Lire les achats d'un autre\n\nCorrection : Vérifier le propriétaire", f"Tu renvoies :\n{r}"
+--- test Un champ oublié
+try: rediger({"titre": "a", "ou": "b", "etapes": ["c"], "consequence": "d"})
+except ValueError as e: assert "correction" in str(e), "Le message doit nommer le champ manquant."
+else: raise AssertionError("Un rapport incomplet doit lever une ValueError.")
+--- indice
+Prépare une liste de blocs, puis assemble-les avec une ligne vide entre chaque.
+--- pourquoi
+Tes missions au Phare peuvent maintenant devenir de vrais rapports. Garde-les dans ta galerie : c'est exactement ce que montre un professionnel.
+--- question
+Quelle phrase convient dans un rapport ?
+- Le développeur a encore oublié la vérification
++ La page ne vérifie pas que la facture appartient au visiteur
+- Le site est nul
+> On décrit le comportement, pas la personne. Le lecteur aura envie de corriger, pas de se défendre.
+--- question
+Qu'est-ce que la divulgation responsable ?
+- Publier tout de suite, pour prévenir tout le monde
++ Prévenir en privé et laisser le temps de corriger
+- Ne jamais rien dire
+> Publier trop tôt donne la recette aux attaquants avant que la porte soit réparée.
+--- question
+À quoi servent les étapes numérotées d'un constat ?
+- À allonger le rapport
++ À permettre au lecteur de revoir le problème lui-même
+- À prouver que c'était difficile
+> Un problème qu'on sait reproduire est un problème qu'on sait vérifier après correction.

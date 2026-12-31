@@ -11,6 +11,11 @@ const L: Ligne[] = [
   ["p-09", "Dictionnaires", "Données et algorithmes", ["pj:petit-cerveau", "pj:detecteur-phishing"], ["ep:ep1-b", "pj:moteur-recherche"]], ["p-10", "Fichiers et erreurs", "Programmation", ["pj:taches"], ["ex:ctf-12"]], ["p-11", "Algorithmes et coût", "Données et algorithmes", ["lab:tri", "lab:arbre", "pj:petit-cerveau"], ["ex:ctf-08", "ex:ctf-09"]], ["p-12", "Objets", "Programmation", ["pj:moteur-recherche"], ["pj:moteur-recherche"]], ["p-13", "Historique avec Git", "Machine et système", ["ex:ctf-10"], ["ex:ctf-10"]],
   ["w-01", "Structure d'une page", "Web", ["pj:page-perso"], ["pj:meteo"]], ["w-02", "Mise en forme", "Web", ["pj:page-perso"], ["pj:jeu-raquette"]], ["w-03", "JavaScript", "Web", ["pj:meteo", "ep:ep2-b"], ["ep:ep2-b", "pj:jeu-raquette"]], ["w-04", "Interface interactive", "Web", ["pj:meteo"], ["pj:jeu-raquette"]],
   ["w-05", "Requêtes SQL", "Données et algorithmes", ["ep:ep2-a"], ["ep:ep2-a"]], ["w-06", "Tables reliées", "Données et algorithmes", ["ep:ep2-a"], ["ms:abonnement"]], ["w-07", "API", "Web", ["ep:ep2-c", "pj:moteur-recherche"], ["ep:ep2-c"]], ["w-08", "Mots de passe", "Sécurité", ["lab:mots-de-passe"], ["ms:abonnement"]],
+  ["s-01", "Droits des fichiers", "Machine et système", ["ep:ep3-c"], ["ex:v-06-solo"]], ["s-02", "Commandes enchaînées", "Machine et système", ["ep:ep3-c"], ["ex:v-06-solo"]], ["s-03", "Bases du C", "Programmation", ["pj:petit-shell"], ["ep:ep3-a"]], ["s-04", "Tableaux en C", "Données et algorithmes", ["pj:petit-shell"], ["ep:ep3-a"]], ["s-05", "Pointeurs", "Machine et système", ["ex:s-07-solo"], ["ep:ep3-a"]], ["s-06", "Mémoire allouée", "Machine et système", ["ex:s-07-solo"], ["ep:ep3-a"]],
+  ["s-07", "Listes chaînées", "Données et algorithmes", ["ex:s-07-defi"], ["ex:s-07-defi"]], ["s-08", "C++", "Programmation", ["ex:s-08-defi"], ["ex:s-08-defi"]], ["s-09", "Java", "Programmation", ["pj:mod-lumen"], ["pj:mod-lumen"]], ["s-10", "Processus et fils", "Machine et système", ["lab:processus"], ["ep:ep3-b"]], ["s-11", "Adresses et routes", "Réseau", ["pj:resolveur"], ["ep:ep3-b"]],
+  ["v-01", "Intégrité", "Sécurité", ["pj:coffre-secrets"], ["ep:ep4-a"]], ["v-02", "Chiffrement par flux", "Sécurité", ["pj:coffre-secrets"], ["pj:coffre-secrets"]], ["v-03", "Échange de clés", "Sécurité", ["ex:v-03-defi"], ["ex:v-03-defi"]], ["v-04", "Alertes", "Sécurité", ["pj:tour-de-garde"], ["ep:ep4-b"]], ["v-05", "Modèle de menaces", "Sécurité", ["ep:ep4-c"], ["ep:ep4-c"]], ["v-06", "Durcissement", "Sécurité", ["ms:configuration"], ["ex:v-06-defi"]], ["v-07", "Double authentification", "Sécurité", ["ep:ep4-a"], ["ep:ep4-a"]],
+  ["i-01", "Périmètre d'un test", "Sécurité", ["ep:ep5-a"], ["ep:ep5-a"]], ["i-02", "Inventaire", "Sécurité", ["ex:i-05-solo"], ["ex:i-02-defi"]], ["i-03", "Lecture sans source", "Sécurité", ["pj:inspecteur"], ["ep:ep5-b"]], ["i-04", "Forensique", "Sécurité", ["pj:inspecteur"], ["ep:ep5-c"]], ["i-05", "Contrôles automatiques", "Sécurité", ["ex:i-05-defi"], ["ex:i-05-defi"]], ["i-06", "Rapport", "Sécurité", ["pj:labo-maison"], ["ex:i-06-defi"]],
+  ["g-01", "Architecture", "Programmation", ["pj:registre-du-phare"], ["ep:ep6-b"]], ["g-02", "Tests", "Programmation", ["pj:mini-langage"], ["ex:g-02-defi"]], ["g-03", "Collaboration", "Programmation", ["ex:g-03-defi"], ["ex:g-03-defi"]], ["g-04", "Terminaison", "Données et algorithmes", ["ep:ep6-a"], ["pj:mini-langage"]],
 ];
 export const COMPETENCES: Competence[] = [
   ...L.map(([l, nom, domaine, ailleurs, inedits]) => ({ id: l, nom, domaine, lien: "#/lecon/" + l, lecon: l, exos: [`ex:${l}-solo`], ailleurs, inedits })),
@@ -23,16 +28,19 @@ export const COMPETENCES: Competence[] = [
   { id: "acces", nom: "Contrôle d'accès", domaine: "Sécurité", lien: "#/terrain/paywall", exos: ["ms:paywall"], ailleurs: ["ms:idor", "ms:session"], inedits: ["ms:abonnement"] },
   { id: "entrees", nom: "Se méfier des entrées", domaine: "Sécurité", lien: "#/terrain/injection", exos: ["ms:injection"], ailleurs: ["ms:xss"], inedits: ["ms:abonnement"] },
   { id: "config", nom: "Configuration sûre", domaine: "Sécurité", lien: "#/terrain/configuration", exos: ["ms:configuration"], ailleurs: ["lab:pare-feu"], inedits: ["ms:abonnement"] },
+  { id: "propagation", nom: "Segmenter et sauvegarder", domaine: "Sécurité", lien: "#/archives/notpetya", exos: ["ar:notpetya:proteger", "ar:notpetya:restaurer"], ailleurs: ["ar:wannacry:contenir"], inedits: ["ar:wannacry:reprise", "ra:notpetya"] },
+  { id: "correctifs", nom: "Gérer les correctifs", domaine: "Sécurité", lien: "#/correctifs", exos: ["ar:wannacry:inventaire", "ar:wannacry:corriger"], ailleurs: ["co:c-dependances", "co:c-configuration"], inedits: ["co:c-api", "co:c-sessions", "ra:wannacry"] },
+  { id: "remediation", nom: "Corriger une faille web", domaine: "Sécurité", lien: "#/archives/php-cgi", exos: ["ar:php-2012", "ar:php-2024"], ailleurs: ["co:c-web", "co:c-validation"], inedits: ["co:c-permissions", "co:c-production", "ra:php-cgi"] },
 ];
 export const DOMAINES = [...new Set(COMPETENCES.map((c) => c.domaine))];
 /** Domaine d'une activité ou d'une page, pour compter le temps et les réussites. */
 export function domaineDe(cle: string): Domaine {
   const [t, id = ""] = cle.split(":");
   if (/^(ex|qz|rv|re)$/.test(t)) { const l = COMPETENCES.find((c) => c.lecon && id.startsWith(c.lecon)); if (l) return l.domaine; return /^ctf-0[1-3]$|ctf-10/.test(id) ? "Machine et système" : /^ctf-0[89]/.test(id) ? "Données et algorithmes" : "Sécurité"; }
-  if (t === "ms") return "Sécurité";
+  if (["ms", "ar", "ra", "co"].includes(t)) return "Sécurité";
   if (t === "lab") return COMPETENCES.find((c) => !c.lecon && c.exos.includes(cle))?.domaine ?? (/tri|arbre/.test(id) ? "Données et algorithmes" : /bloqueur/.test(id) ? "Réseau" : /mots-de-passe/.test(id) ? "Sécurité" : "Machine et système");
-  if (t === "ep") return id.startsWith("ep2") ? (id === "ep2-a" ? "Données et algorithmes" : "Web") : "Programmation";
-  if (t === "pj") return ["page-perso", "jeu-raquette", "meteo", "moteur-recherche"].includes(id) ? "Web" : ["petit-cerveau", "taches", "detecteur-phishing"].includes(id) ? "Données et algorithmes" : "Programmation";
+  if (t === "ep") return id.startsWith("ep2") ? (id === "ep2-a" ? "Données et algorithmes" : "Web") : /^ep[45]/.test(id) ? "Sécurité" : id === "ep3-b" ? "Réseau" : /^ep3/.test(id) ? "Machine et système" : "Programmation";
+  if (t === "pj") return ["coffre-secrets", "tour-de-garde", "inspecteur", "labo-maison"].includes(id) ? "Sécurité" : id === "resolveur" ? "Réseau" : ["page-perso", "jeu-raquette", "meteo", "moteur-recherche"].includes(id) ? "Web" : ["petit-cerveau", "taches", "detecteur-phishing"].includes(id) ? "Données et algorithmes" : "Programmation";
   return "Programmation";
 }
 export const titreLecon = (id: string) => LECONS.find((l) => l.id === id)?.titre ?? id;

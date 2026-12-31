@@ -9,3 +9,5 @@ public/moteurs/
 tests/_*
 .playwright*
 __pycache__/
+.wrangler
+tests/_sortie

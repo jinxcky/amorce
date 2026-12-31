@@ -1,6 +1,7 @@
+import { Assistant } from "./assistant";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Exo } from "../coeur/format";
-import { executer, tracer, verifier, type Bilan, type Etape, type Execution } from "../coeur/bac";
+import { aTelecharger, executer, tracer, verifier, type Bilan, type Etape, type Execution } from "../coeur/bac";
 import { conseiller, questionCode } from "../coeur/mentor";
 import { consigner, garderVersion, lire, noter, useEtat } from "../coeur/etat";
 import { secondesActives } from "../coeur/temps";
@@ -24,11 +25,13 @@ export function useExecution(langage: string, fichiers?: Record<string, string>,
   return { r, occupe, entrees, panne, lancer: (s: string) => jouer(s, [], Math.floor(Math.random() * 1e9)), saisir: (t: string) => jouer(passage.current.source, [...entrees, t], passage.current.graine), effacer: () => setR(null) };
 }
 /** Exemple modifiable et exécutable. */
+/** Prévient avant un gros téléchargement, puis se tait. */
+export function Attente({ langage, occupe }: { langage: string; occupe: boolean }) { const mo = aTelecharger(langage); return mo && occupe ? <p className="note" role="status">Premier lancement : le vrai compilateur se charge ({mo} Mo). Ça peut prendre une minute, puis ce sera rapide.</p> : null; }
 export function Essai({ code, langage, base, fichiers, titre }: { code: string; langage: string; base?: string; fichiers?: Record<string, string>; titre?: string }) {
   const [c, setC] = useState(code), x = useExecution(langage, fichiers, base);
   if (langage === "html") return <div className="deux"><EditeurVue code={c} langage="html" changer={setC} titre={titre} /><Apercu html={c} /></div>;
   return <div className="deux"><div><EditeurVue code={c} langage={langage} changer={setC} lancer={() => x.lancer(c)} titre={titre} /><div className="outils"><button className="bouton fort" disabled={x.occupe} onClick={() => x.lancer(c)}>{x.occupe ? "En cours" : "Lancer"}</button>{c !== code && <button className="bouton discret" onClick={() => setC(code)}>Remettre l'exemple</button>}</div></div>
-    <div>{x.panne && <p className="alerte">{x.panne}</p>}<Sortie r={x.r} entrees={x.entrees} saisir={x.saisir} /></div></div>;
+    <div><Attente langage={langage} occupe={x.occupe} />{x.panne && <p className="alerte">{x.panne}</p>}<Sortie r={x.r} entrees={x.entrees} saisir={x.saisir} /></div></div>;
 }
 
 const drapeauDe = (e: Exo) => /AMORCE\{[^}]*\}/.exec(e.tests[0]?.code ?? "")?.[0] ?? e.tests[0]?.code.replace(/^sortie /, "") ?? "";
@@ -84,7 +87,7 @@ export function ExerciceVue({ exo, prefixe = "ex:", guide = "ohm", sansAide, neu
           {!ctf && <button className="bouton fort" disabled={occupe || x.occupe} onClick={controler}>{occupe ? "Vérification" : sansAide ? "Frapper" : "Vérifier"}</button>}
           <button className="bouton discret" onClick={() => { changer(exo.depart); setBilan(null); x.effacer(); }}>Repartir du début</button>
         </div></div>
-      <div className="pile">{panne && <p className="alerte">{panne}</p>}{x.panne && <p className="alerte">{x.panne}</p>}
+      <div className="pile"><Attente langage={exo.langage} occupe={occupe || x.occupe} />{panne && <p className="alerte">{panne}</p>}{x.panne && <p className="alerte">{x.panne}</p>}
         {exo.langage === "html" ? <Apercu html={code} prise={prise} /> : etapes ? <PasAPas etapes={etapes} viser={setLigne} /> : <Sortie r={x.r} entrees={x.entrees} saisir={x.saisir} />}
         {bilan && <ListeBilan b={bilan} />}</div>
     </div>}
@@ -95,6 +98,7 @@ export function ExerciceVue({ exo, prefixe = "ex:", guide = "ohm", sansAide, neu
       <div className="rang">{indices < exo.indices.length && <button className="bouton discret" onClick={() => { setIndices(indices + 1); consigner("indice", k, { i: indices + 1 }); if (!dejaFait) noter(k, { indices: indices + 1 }); }}>{indices ? "Un indice plus précis" : "Demander un indice"}</button>}
         {peutVoir && !solution && <button className="bouton discret" onClick={() => { setSolution(true); consigner("solution", k); if (!dejaFait) noter(k, { vues: true }); }}>Voir une solution expliquée</button>}</div>
     </div>}
+    {!sansAide && !neuf && !gagne && <Assistant exo={exo} cible={k} code={code} erreur={(bilan ?? []).filter((y) => !y.ok).slice(0, 4).map((y) => `${y.nom} : ${y.erreur ? y.erreur.type + " " + (y.erreur.message ?? "") : y.message}`).join("\n") || (x.r?.erreur ? x.r.erreur.type + " " + x.r.erreur.message : "")} />}
     {versionne && <Historique cle={k} code={code} restaurer={(y) => { changer(y); garder(); setBilan(null); }} />}
     {(solution || gagne) && <div className="bloc" aria-live="polite">
       {gagne && <Bulle qui={guide}><p>{mot}</p></Bulle>}

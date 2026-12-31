@@ -1,6 +1,6 @@
 // Lecture des fichiers de contenu (.txt). Le format est décrit dans docs/ECRIRE_UN_COURS.md.
 import type { FichierInitial } from "./terminal";
-export type Langage = "python" | "js" | "html" | "sql" | "terminal";
+export type Langage = "python" | "js" | "html" | "sql" | "terminal" | "c" | "cpp" | "java";
 export interface Test { nom: string; code: string; entrees?: string[] }
 export interface Exo {
   id: string; langage: Langage; titre: string; consigne: string; depart: string; solution: string;

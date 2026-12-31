@@ -1,0 +1,131 @@
+=== notpetya | NotPetya | 2017-06-27 | Quand une attaque détruit l'activité d'une entreprise | organisation="A.P. Moller-Maersk" categories="Attaques destructrices, Chaîne d'approvisionnement, Attaques réseau" difficulte=1 minutes=90 scenario=marees relu=2026-12-31
+--- resume
+Un logiciel de comptabilité ukrainien, une mise à jour piégée, et le plus grand transporteur de conteneurs du monde qui travaille au papier et au crayon.
+--- faits contexte
+[p] Maersk transporte des conteneurs par bateau, gère des terminaux portuaires et organise du transport à terre. Chaque conteneur est réservé, suivi et livré grâce à l'informatique.
+[c5,6] En 2017, l'entreprise fait partie des victimes de NotPetya. Elle n'était pas la seule : l'attaque a touché des organisations dans de nombreux pays.
+--- faits systemes
+[c1] Des machines sous Windows. L'alerte américaine cite les systèmes d'exploitation Microsoft Windows.
+[c5] Selon le président de Maersk, il a fallu réinstaller environ 4 000 serveurs, 45 000 ordinateurs et 2 500 applications.
+--- faits mecanisme
+[c1,2] Point d'entrée : M.E.Doc, un logiciel de comptabilité et d'impôts très utilisé en Ukraine. Les attaquants avaient compromis l'éditeur, et la livraison est passée par ses mises à jour.
+[c1,2] Une fois dans un réseau, le programme se déplaçait de deux façons : par des vulnérabilités de SMBv1, un protocole de partage de Windows déjà corrigé par Microsoft, et par des outils d'administration normaux utilisés avec des comptes volés sur place.
+[c1] Il modifiait le début du disque, le secteur qui sert au démarrage. D'après l'analyse officielle, il était improbable de pouvoir restaurer les fichiers, même en payant.
+[p] Un **rançongiciel** garde tes fichiers en otage et prétend pouvoir les rendre. Un **wiper** les détruit. NotPetya affichait une demande de rançon, mais se comportait comme un wiper.
+[p] Des machines à jour pouvaient donc tomber aussi : il suffisait que le même compte administrateur serve partout.
+--- faits chronologie
+[c1] 14 mars 2017 : Microsoft publie le correctif MS17-010.
+[c1] 14 avril 2017 : l'environnement de l'éditeur de M.E.Doc est compromis au moins depuis cette date.
+[c1] 27 juin 2017 : l'attaque se déclenche.
+[c6] Juillet 2017 : l'activité de Maersk est perturbée pendant une à deux semaines, selon l'entreprise.
+[c5] Janvier 2018 : à Davos, le président de Maersk décrit une réinstallation menée en dix jours.
+[c4] 15 février 2018 : la Maison Blanche attribue l'attaque à l'armée russe.
+[c7] 19 octobre 2020 : la justice américaine annonce l'inculpation de six officiers du renseignement militaire russe.
+--- faits consequences
+[c6] Coût annoncé par Maersk en août 2017 : entre 200 et 300 millions de dollars. En janvier 2018, son président parle de 250 à 300 millions.
+[c5] Pendant la reconstruction, une partie du travail s'est faite à la main. Le président évoque une baisse de volume de 20 %.
+[c4] La Maison Blanche parle de milliards de dollars de dégâts dans le monde. C'est une estimation, pas une addition de factures.
+[e8] D'après l'enquête du magazine Wired, les contrôleurs de domaine, l'annuaire de tous les comptes, avaient été effacés partout sauf au Ghana, où une panne de courant avait déconnecté une machine. Récit de presse, fondé sur des témoignages.
+--- faits erreurs
+[p] Nous ne connaissons pas l'audit interne de Maersk. Les points suivants sont des enseignements généraux tirés des analyses publiques, pas une liste de fautes prouvées.
+[c1] L'alerte officielle rappelle quatre mesures : appliquer MS17-010, tester ses sauvegardes, limiter les comptes privilégiés, préparer un plan de reprise.
+[p] Un réseau « plat », où toute machine peut parler à toute autre, laisse un problème local devenir mondial.
+[p] Un service unique dont tout dépend, comme l'annuaire des comptes, est un **point de défaillance unique**.
+--- faits protections
+[p] Segmenter : découper le réseau en zones et n'autoriser que les échanges utiles.
+[c1] Séparer et limiter les comptes d'administration.
+[c1] Tester régulièrement ses sauvegardes, dans un plan de reprise complet.
+[p] Garder une copie hors ligne. Une copie branchée au réseau peut être détruite avec le reste.
+--- faits correctifs
+[c1] Appliquer MS17-010 et ne plus exposer SMBv1.
+[p] Couper le lien avec le logiciel compromis et changer les mots de passe des machines où il était installé.
+[p] Après un wiper, on ne « nettoie » pas : on réinstalle à partir de sources saines, dans un ordre réfléchi.
+--- faits lecons
+[p] Sauvegarder des fichiers ne suffit pas. Il faut savoir reconstruire l'ensemble : comptes, réseau, serveurs, puis applications.
+[p] La confiance dans un fournisseur est aussi une porte d'entrée.
+[p] Une entreprise peut être une victime sans être la cible.
+--- faits inconnu
+[i] Le détail complet des machines touchées chez Maersk n'est pas public.
+[i] La façon exacte dont l'infection est entrée chez Maersk n'est décrite que par la presse, pas dans un rapport technique officiel.
+--- faits versions
+[c1] Windows sans le correctif MS17-010 pour la partie SMB. Avec des comptes volés, des machines à jour pouvaient aussi être atteintes.
+--- faits aujourdhui
+[p] MS17-010 date de 2017. L'avoir installé ne protège pas contre ce qui a été découvert depuis : un système doit être encore suivi par son éditeur et recevoir ses mises à jour.
+[p] SMBv1 est à désactiver. Les comptes d'administration demandent un second facteur et des machines dédiées.
+--- sources
+1 | CISA | Alerte TA17-181A, Petya Ransomware | 2017-07-01, révisée le 2018-02-15 | https://www.cisa.gov/news-events/alerts/2017/07/01/petya-ransomware
+2 | Cisco Talos | The MeDoc Connection | 2017-07-05 | https://blog.talosintelligence.com/the-medoc-connection/
+3 | Microsoft | Analyse technique de NotPetya | 2017-10-03 | https://www.microsoft.com/en-us/security/blog/2017/10/03/advanced-threat-analytics-security-research-network-technical-analysis-notpetya/
+4 | Maison Blanche | Statement from the Press Secretary | 2018-02-15 | https://trumpwhitehouse.archives.gov/briefings-statements/statement-press-secretary-25/
+5 | The Register | Propos du président de Maersk à Davos | 2018-01-25 | https://www.theregister.com/2018/01/25/after_notpetya_maersk_replaced_everything
+6 | SiliconANGLE | Annonce des pertes par Maersk | 2017-08-16 | https://siliconangle.com/2017/08/16/shipping-giant-maesrk-says-notpetya-attack-cost-300m/
+7 | Département de la Justice des États-Unis | Six Russian GRU Officers Charged | 2020-10-19 | https://www.justice.gov/archives/opa/pr/six-russian-gru-officers-charged-connection-worldwide-deployment-destructive-malware-and
+8 | Wired | The Untold Story of NotPetya | 2018-08-22 | https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/
+--- trier
+c :: Le correctif de Microsoft pour SMBv1 existait depuis mars 2017. :: Le bulletin MS17-010 est daté du 14 mars 2017.
+c :: Les mises à jour de M.E.Doc ont servi à livrer le programme. :: L'alerte de la CISA et l'analyse de Talos le disent toutes les deux.
+e :: Une panne de courant au Ghana a sauvé la dernière copie de l'annuaire. :: C'est le récit d'un magazine, fondé sur des témoins. Crédible, mais aucun rapport officiel ne le confirme.
+i :: La liste complète des machines touchées chez Maersk. :: L'entreprise ne l'a pas publiée.
+p :: L'annuaire est comme la loge du gardien : sans lui, aucune porte ne s'ouvre. :: C'est une image pour comprendre, pas un fait de l'enquête.
+--- schema
+La mise à jour piégée | Un fournisseur de confiance livre, sans le savoir, un programme malveillant.
+Une première machine | Le poste de comptabilité installe la mise à jour. Personne n'a cliqué sur un lien douteux.
+Le compte réutilisé | Le même compte administrateur ouvre toutes les machines. Le programme s'en sert.
+Le réseau plat | Rien ne sépare les bureaux des serveurs. En quelques minutes, tout communique avec tout.
+L'annuaire tombe | Plus personne ne peut se connecter, même sur les machines intactes.
+--- question
+Quelle est la différence entre un rançongiciel et un wiper ?
+- Le wiper est plus petit
++ Le wiper détruit sans pouvoir rendre les fichiers
+- Le rançongiciel ne touche que les téléphones
+> NotPetya affichait une rançon, mais les fichiers n'étaient pas récupérables. Payer n'aurait servi à rien.
+--- question
+Pourquoi des machines à jour pouvaient-elles tomber aussi ?
+- Le correctif était faux
++ Le programme réutilisait des comptes administrateur volés
+- Elles étaient trop vieilles
+> Un correctif ferme une faille. Il n'empêche pas quelqu'un qui a la clé d'ouvrir la porte.
+--- etape associer | cle=plan phase=3 | Reconstituer l'infrastructure
+Voici la Compagnie des Marées, une entreprise **fictive**. Ses plans ont brûlé. Retrouve la zone de chaque machine.
+--- cases
+Annuaire des comptes => Siège :: Il sert à tout le monde et se trouve au centre.
+Réservation des conteneurs => Siège :: Une application centrale, utilisée par tous les ports.
+Poste de comptabilité => Bureaux :: Un ordinateur d'employé.
+Poste de l'agence du sud => Bureaux :: Un ordinateur d'employé, plus loin.
+Grue du terminal => Port :: Une machine industrielle, sur le quai.
+Barrière des camions => Port :: Elle s'ouvre avec un numéro de réservation.
+Serveur de sauvegarde => Réserve :: Il devrait être à part. Est-ce le cas ?
+--- etape choix | cle=critiques phase=3 | Trouver les systèmes critiques
+Trois systèmes arrêtent toute l'activité s'ils tombent. Lesquels ?
+--- cases
++ Annuaire des comptes :: Sans lui, personne ne se connecte nulle part.
++ Réservation des conteneurs :: Sans elle, aucun camion ne sait quoi prendre.
++ Grue du terminal :: Sans elle, rien ne monte ni ne descend.
+- Site vitrine :: Gênant, mais les bateaux partent quand même.
+- Messagerie :: Très utile, et on peut téléphoner en attendant.
+- Poste de comptabilité :: Un seul poste ne bloque pas l'entreprise.
+--- etape reseau | cle=propagation phase=3 mode=observer equipe=rouge | Observer la propagation
+Le poste de comptabilité vient d'installer une mise à jour piégée. Avance minute par minute et regarde ce qui tombe. Rien de réel ici : ce sont des cases et des règles.
+--- etape unique | cle=unique phase=3 | Désigner le point de défaillance unique
+Clique sur la machine dont l'arrêt en bloque le plus d'autres, sans aucun virus. Le plan indique qui dépend de qui.
+--- etape reseau | cle=proteger phase=4 mode=proteger equipe=bleue budget=8 | Segmenter et protéger
+Tu as **8 jours** de travail. Tout ne rentrera pas. Choisis tes mesures, puis relance exactement la même attaque. Objectif : deux machines touchées au plus, et une copie saine de l'annuaire.
+--- etape reseau | cle=comparer phase=5 mode=comparer equipe=bleue | Comparer avant et après
+La même attaque, deux réseaux. Les chiffres viennent de ta simulation, pas d'un texte écrit d'avance.
+--- etape ordre | cle=restaurer phase=5 | Restaurer dans le bon ordre
+Panne majeure. Tout est éteint et les copies sont saines. Dans quel ordre rallumer ? Chaque système a besoin de ceux dont il dépend.
+--- cases
+reseau | Un réseau propre et isolé | | 8
+annuaire | L'annuaire des comptes, depuis la copie hors ligne | reseau | 24
+reservation | La réservation des conteneurs | annuaire | 20
+barriere | La barrière des camions | reservation | 6
+postes | Les postes de travail, réinstallés | annuaire | 30
+vitrine | Le site vitrine | reseau | 4
+--- etape choix | cle=preuves phase=5 | Vérifier que c'est vraiment réparé
+Quelles preuves acceptes-tu avant de déclarer l'incident terminé ?
+--- cases
++ Rejouer l'attaque simulée et compter les machines touchées :: On teste le comportement, pas l'intention.
++ Restaurer une sauvegarde sur une machine vide et s'en servir :: Une sauvegarde jamais testée est un espoir.
++ Vérifier que la barrière des camions marche encore à travers les nouvelles cloisons :: Une protection qui bloque le travail sera enlevée.
+- Le message « installation réussie » :: Il dit que l'installeur a fini. Pas que la machine est protégée.
+- Aucune alerte depuis une heure :: Peut-être que l'outil d'alerte est tombé aussi.

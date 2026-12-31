@@ -7,10 +7,13 @@
     "dev": "node scripts/copier-moteurs.mjs && vite",
     "build": "node scripts/copier-moteurs.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
-    "test": "vitest run"
+    "test": "node scripts/copier-moteurs.mjs && vitest run",
+    "publier": "node scripts/publier-cloudflare.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-cpp": "^6.0.3",
     "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-java": "^6.0.3",
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-python": "^6.2.1",
     "@codemirror/lang-sql": "^6.10.0",
@@ -32,6 +35,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "@yowasp/clang": "^22.0.0-git20695-13",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

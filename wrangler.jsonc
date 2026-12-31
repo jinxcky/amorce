@@ -1,0 +1,8 @@
+{
+  "name": "amorce",
+  "main": "serveur/index.ts",
+  "compatibility_date": "2026-10-19",
+  "triggers": { "crons": ["41 5 * * 2,5"] },
+  "ai": { "binding": "AI" },
+  "assets": { "directory": "dist", "not_found_handling": "none", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+}

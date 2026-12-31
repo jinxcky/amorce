@@ -3,7 +3,7 @@ import { appareil, lire, noter } from "./etat";
 import { domaineDe, genreDe } from "./analyse";
 let actif = 0, dernier = 0, debut = 0, page = "", s = 0, d: Record<string, number> = {}, p: Record<string, number> = {}, g: Record<string, number> = {};
 export const secondesActives = () => actif;
-const PREFIXE: Record<string, string> = { lecon: "ex:", defi: "ex:", projet: "pj:", robot: "rb:", simulation: "lab:", terrain: "ms:", atelier: "at:" };
+const PREFIXE: Record<string, string> = { lecon: "ex:", defi: "ex:", projet: "pj:", robot: "rb:", simulation: "lab:", terrain: "ms:", atelier: "at:", archives: "ar:", correctif: "co:" };
 export const cleDePage = (c: string[]) => (c[0] === "boss" ? "ep:ep" + (Number(c[1]) - 1) : c[1] && PREFIXE[c[0]] ? PREFIXE[c[0]] + c[1] : "");
 export const allerSur = (c: string[]) => { page = cleDePage(c); };
 export function mesurer() {

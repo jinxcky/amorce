@@ -4,7 +4,9 @@ import { pbkdf2Sync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { LECONS, EPREUVES, DEFIS, PROJETS, MISSIONS, tousLesExos } from "../src/contenu";
 import { Terminal } from "../src/coeur/terminal";
+import { CODE_DOSSIERS, CORRECTIFS } from "../src/contenu/archives";
 import type { Exo } from "../src/coeur/format";
+import { executerCompile, verifierCompile } from "./compile";
 
 // Chaque solution doit réussir et chaque point de départ doit échouer : aucun exercice
 // impossible, aucun exercice déjà résolu.
@@ -24,7 +26,9 @@ if (py) it("le calcul d'empreinte est le vrai", () => {
     expect(py.runPython(`import hashlib; hashlib.pbkdf2_hmac("sha256", ${JSON.stringify(m)}.encode(), b"${s}", ${n}, ${l}).hex()`)).toBe(pbkdf2Sync(m, s, n, l, "sha256").toString("hex"));
   }
 });
-const exos = [...tousLesExos(), ...DEFIS];
+// Points de départ volontairement sans fin : le navigateur les coupe (vérifié dans usage.py), pas ce test.
+const SANS_FIN = new Set(["g-04-guide"]);
+const exos = [...tousLesExos(), ...DEFIS, ...CODE_DOSSIERS, ...CORRECTIFS];
 const rate = (b: any[]) => b.filter((x) => !x.ok).map((x) => `${x.nom} : ${x.message}`).join(" / ");
 
 describe("exercices Python et SQL", () => {
@@ -32,7 +36,7 @@ describe("exercices Python et SQL", () => {
   const demande = (e: Exo, source: string) => e.langage === "sql"
     ? { fonction: "verifier_sql", base: e.base, source, solution: e.solution, controle: e.controle || null }
     : { fonction: "verifier", source, tests: e.tests, fichiers: e.fichiers };
-  const r = python(lot.flatMap((e) => [demande(e, e.solution), demande(e, e.depart)]));
+  const r = python(lot.flatMap((e) => [demande(e, e.solution), demande(e, SANS_FIN.has(e.id) ? "" : e.depart)]));
   lot.forEach((e, i) => it(e.id, () => {
     expect(rate(r[2 * i])).toBe("");
     expect(r[2 * i + 1].every((x: any) => x.ok), "le départ réussit déjà").toBe(false);
@@ -66,6 +70,17 @@ describe("exercices au terminal", () => {
     const t = new Terminal(l.initiaux);
     for (const c of [...l.demo.code.split("\n"), ...l.exemple.split("\n")]) expect(t.executer(c)).not.toMatch(/introuvable|Aucun fichier|refusée|fatal/);
   });
+});
+
+describe("exercices compilés", () => {
+  const compile = (l: string) => /^(c|cpp|java)$/.test(l);
+  for (const e of exos.filter((x) => compile(x.langage))) it(e.id, async () => {
+    expect(rate(await verifierCompile(e.langage, e.solution, e.tests))).toBe("");
+    expect((await verifierCompile(e.langage, e.depart, e.tests)).every((x: any) => x.ok), "le départ réussit déjà").toBe(false);
+  }, 60000);
+  for (const l of LECONS.filter((x) => compile(x.langage))) it(l.id + " exemples", async () => {
+    for (const code of [l.demo.code, l.exemple]) { const r: any = await executerCompile(l.langage, code, l.demo.entrees); expect(r.erreur ?? null).toBeNull(); expect(r.sortie).not.toBe(""); expect(r.alertes ?? []).toEqual([]); }
+  }, 60000);
 });
 
 describe("missions du terrain", () => {

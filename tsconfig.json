@@ -4,5 +4,5 @@
     "jsx": "react-jsx", "strict": true, "noUnusedLocals": true, "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true, "types": ["vite/client", "node"], "noEmit": true, "isolatedModules": true
   },
-  "include": ["src"]
+  "include": ["src", "serveur"]
 }

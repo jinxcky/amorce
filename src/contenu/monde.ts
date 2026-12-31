@@ -3,7 +3,7 @@
 import robotTexte from "./robot.txt?raw";
 import { attributs, decouper } from "../coeur/format";
 
-export type Perso = "ohm" | "taxa" | "relais" | "vigie" | "kilo" | "puce" | "nul" | "nour" | "boss0" | "boss1" | "boss2";
+export type Perso = "ohm" | "taxa" | "relais" | "vigie" | "kilo" | "puce" | "nul" | "nour" | "boss0" | "boss1" | "boss2" | "boss3" | "boss4" | "boss5" | "boss6";
 export const PERSOS: Record<Perso, { nom: string; role: string; couleur: string }> = {
   ohm: { nom: "Ohm", role: "Vieux robot de chantier, ton mentor. Il a tout construit et tout cassé.", couleur: "#f5b83d" },
   taxa: { nom: "Taxa", role: "Forgeronne de programmes. Une virgule de travers l'empêche de dormir.", couleur: "#f0806a" },
@@ -16,6 +16,10 @@ export const PERSOS: Record<Perso, { nom: string; role: string; couleur: string 
   boss0: { nom: "Le Sans-Ordre", role: "Il exécute tout, mais jamais dans le bon ordre.", couleur: "#e0905a" },
   boss1: { nom: "L'Hydre Quadratique", role: "Chaque tête en fait pousser dix. Plus il y a de données, plus elle grossit.", couleur: "#7ad06a" },
   boss2: { nom: "Le Passe-Muraille", role: "Il ne force aucune porte. Il demande, et les portes mal conçues disent oui.", couleur: "#a58bf7" },
+  boss3: { nom: "La Fuite", role: "Elle grossit d'un octet par seconde. Personne ne la voit, puis tout s'arrête.", couleur: "#3f8fd0" },
+  boss4: { nom: "Le Faussaire", role: "Il connaît ton nom, ta signature, et presque ton mot de passe.", couleur: "#d9553f" },
+  boss5: { nom: "La Boîte Noire", role: "Elle refuse de dire ce qu'elle fait. À toi de lire ses traces.", couleur: "#6b77a3" },
+  boss6: { nom: "Nul", role: "Une boucle que personne n'a pensé à arrêter. Il n'attend pas un vainqueur. Il attend une condition.", couleur: "#dfe5f7" },
 };
 
 export interface Replique { qui: Perso; dit: string; humeur?: "content" | "inquiet" }
@@ -92,28 +96,65 @@ export const CHAPITRES: Chapitre[] = [
     projets: ["page-perso", "jeu-raquette", "meteo", "moteur-recherche"], criteres: ["Les 8 leçons validées", "Deux projets terminés, dont un site", "Le Passe-Muraille vaincu sans indice"],
   },
   {
-    n: 4, niveau: 3, titre: "La cité des systèmes", lieu: "La ville sous la pierre", decor: "cite", guide: "relais", duree: "12 à 18 mois", pret: false,
-    resume: "Linux, réseaux, langage C, mémoire, processus. Ce qu'il y a sous les programmes.", ouverture: [], victoire: [],
-    competences: ["Administrer une machine Linux et ses permissions", "Expliquer le trajet d'un paquet, du DNS à TCP", "Écrire du C en gérant la mémoire à la main", "Programmer listes chaînées, arbres et tables de hachage", "Expliquer processus, threads et système de fichiers", "Automatiser avec Bash et PowerShell"],
-    projets: ["Un serveur de jeu configuré sur ta propre machine", "Un petit shell écrit en C", "Un simulateur de DNS complet", "Un mod Minecraft en Java"], criteres: ["Un serveur Linux installé et documenté", "Une structure de données en C, sans fuite de mémoire", "Un diagnostic réseau rédigé"],
+    n: 4, niveau: 3, titre: "La cité des systèmes", lieu: "La ville sous la pierre", decor: "cite", guide: "relais", duree: "12 à 18 mois", pret: true,
+    resume: "Linux, réseaux, langage C, mémoire, processus. Ce qu'il y a sous les programmes.", ouverture: [
+      { decor: "cite", repliques: [{ qui: "relais", dit: "On descend, on descend ! Sous l'archipel, il y a la ville. Sous la ville, il y a la machine." }, { qui: "taxa", dit: "Ici, personne ne range la mémoire à ta place. Tu prends, tu rends. C'est du C." }] },
+      { decor: "cite", repliques: [{ qui: "kilo", dit: "J'ai laissé tourner un programme cette nuit. Ce matin, plus rien ne répondait." }, { qui: "relais", dit: "Une fuite, une fuite ! Elle boit la mémoire goutte à goutte.", humeur: "inquiet" }] },
+      { decor: "vide", repliques: [{ qui: "nul", dit: "élément 9 044 171. vérification. vérification. élément suivant." }, { qui: "ohm", dit: "Avant, il ne vérifiait pas." }] },
+    ],
+    victoire: [
+      { decor: "cite", repliques: [{ qui: "taxa", dit: "Zéro octet perdu. Je n'ai rien à dire. Note la date.", humeur: "content" }, { qui: "kilo", dit: "Tu m'apprends les pointeurs ? Je demande pour un ami." }] },
+      { decor: "vide", repliques: [{ qui: "ohm", dit: "En bas, j'ai trouvé la machine qui fait tourner Nul. Elle est allumée depuis trente et un ans. Personne ne l'a jamais éteinte.", humeur: "inquiet" }] },
+    ],
+    boss: { qui: "boss3", epreuves: ["ep3-a", "ep3-b", "ep3-c"], armure: ["Le tampon débordé", "Le nœud de câbles", "La salle inondée"], provocations: ["Un octet de plus. Qui le remarquera ?", "Tu as réservé. Tu as rendu ?", "Demain, il n'y aura plus de place."] },
+    competences: ["Administrer des fichiers Linux et leurs droits", "Enchaîner des commandes", "Écrire du C en gérant la mémoire à la main", "Construire une liste chaînée", "Écrire des classes en C++ et en Java", "Expliquer processus et fils", "Lire une adresse IP et suivre un chemin réseau"],
+    projets: ["petit-shell", "resolveur", "mod-lumen"], criteres: ["Les 11 leçons validées", "Deux projets terminés", "La Fuite vaincue sans indice"],
   },
   {
-    n: 5, niveau: 4, titre: "Les portes verrouillées", lieu: "La tour de Vigie", decor: "tour", guide: "vigie", duree: "12 mois", pret: false,
-    resume: "Cryptographie, authentification, journaux, durcissement. Penser une défense avant de penser une attaque.", ouverture: [], victoire: [],
-    competences: ["Choisir et utiliser une bibliothèque de chiffrement", "Durcir un système et un réseau", "Analyser des journaux et bâtir une alerte", "Modéliser les menaces d'une application", "Rédiger un rapport de vulnérabilité"],
-    projets: ["Un tableau de bord de surveillance", "Un gestionnaire de mots de passe pour apprendre", "Un pare-feu simulé complet"], criteres: ["Les missions du Phare toutes réparées", "Un rapport clair, relu par un adulte", "Une application auditée puis corrigée"],
+    n: 5, niveau: 4, titre: "Les portes verrouillées", lieu: "La tour de Vigie", decor: "tour", guide: "vigie", duree: "12 mois", pret: true,
+    resume: "Cryptographie, authentification, journaux, durcissement. Penser une défense avant de penser une attaque.", ouverture: [
+      { decor: "tour", repliques: [{ qui: "vigie", dit: "Monte, {nom}. D'ici on voit toutes les portes. On voit surtout celles qu'on a oublié de fermer." }] },
+      { decor: "tour", repliques: [{ qui: "nour", dit: "Quelqu'un a publié un article sous ma signature. Je ne l'ai pas écrit.", humeur: "inquiet" }, { qui: "vigie", dit: "Le Faussaire. Il ne casse pas les serrures, il imite les clés." }] },
+      { decor: "tour", repliques: [{ qui: "vigie", dit: "On va apprendre à prouver. Qu'un message vient bien de toi, qu'un fichier n'a pas bougé, qu'une porte est vraiment close." }] },
+    ],
+    victoire: [
+      { decor: "tour", repliques: [{ qui: "nour", dit: "Ma signature n'appartient plus qu'à moi. Merci, {nom}.", humeur: "content" }, { qui: "vigie", dit: "Tu as pensé à la défense avant de penser à l'attaque. Tu es prêt pour la suite." }] },
+      { decor: "vide", repliques: [{ qui: "vigie", dit: "J'ai relu les journaux de Nul. Il ne choisit rien. Il applique une règle écrite par quelqu'un d'autre." }, { qui: "nul", dit: "élément 9 100 002. règle introuvable ?" }] },
+    ],
+    boss: { qui: "boss4", epreuves: ["ep4-a", "ep4-b", "ep4-c"], armure: ["Le sceau copié", "Le visage emprunté", "Le trousseau volé"], provocations: ["Je suis toi. Prouve le contraire.", "Ta signature ? J'en ai trois.", "Une étoile dans les règles, et tout s'ouvre."] },
+    competences: ["Prouver qu'un fichier est intact", "Expliquer un chiffrement et ses pièges", "Échanger une clé en public", "Bâtir une alerte à partir d'un journal", "Modéliser les menaces", "Durcir un serveur", "Vérifier un double facteur"],
+    projets: ["coffre-secrets", "tour-de-garde"], criteres: ["Les 7 leçons validées", "Les deux projets terminés", "Le Faussaire vaincu sans indice"],
   },
   {
-    n: 6, niveau: 5, titre: "Le laboratoire interdit", lieu: "L'île sans carte", decor: "vide", guide: "vigie", duree: "12 à 24 mois", pret: false,
-    resume: "Test d'intrusion en laboratoire, rétro-ingénierie défensive, forensique, CTF. Toujours isolé, toujours autorisé.", ouverture: [], victoire: [],
-    competences: ["Conduire un test d'intrusion dans un périmètre écrit", "Lire un programme sans son code source", "Reconstituer un incident à partir de traces", "Participer à un CTF pour débutants", "Automatiser des contrôles de sécurité (DevSecOps)"],
-    projets: ["Un laboratoire virtuel hors ligne", "Une application vulnérable publiée avec son corrigé", "Un analyseur de fichiers inoffensifs"], criteres: ["Un test complet avec rapport et corrections", "Un CTF terminé en équipe encadrée"],
+    n: 6, niveau: 5, titre: "Le laboratoire interdit", lieu: "L'île sans carte", decor: "vide", guide: "vigie", duree: "12 à 24 mois", pret: true,
+    resume: "Test d'intrusion en laboratoire, rétro-ingénierie défensive, forensique, CTF. Toujours isolé, toujours autorisé.", ouverture: [
+      { decor: "vide", repliques: [{ qui: "vigie", dit: "Cette île n'est sur aucune carte, et c'est voulu. Tout ce qui s'y passe reste ici." }, { qui: "vigie", dit: "On ne touche à rien sans un accord écrit. Même ici. Surtout ici." }] },
+      { decor: "tour", repliques: [{ qui: "relais", dit: "Colis, colis ! Une boîte noire, sans expéditeur. Elle fait un bruit régulier.", humeur: "inquiet" }, { qui: "taxa", dit: "Ne la lance pas. Lis-la." }] },
+      { decor: "vide", repliques: [{ qui: "kilo", dit: "On y va ensemble ? À deux, on relit mieux." }] },
+    ],
+    victoire: [
+      { decor: "vide", repliques: [{ qui: "kilo", dit: "La boîte contenait un journal. Trente et un ans de lignes, toutes pareilles." }, { qui: "vigie", dit: "Sauf la première. Regarde qui l'a signée.", humeur: "inquiet" }] },
+      { decor: "plage", repliques: [{ qui: "ohm", dit: "C'est moi. J'ai écrit Nul. Il devait ranger l'archipel une nuit, une seule. Je suis parti dormir, et j'ai oublié la fin de la boucle." }] },
+    ],
+    boss: { qui: "boss5", epreuves: ["ep5-a", "ep5-b", "ep5-c"], armure: ["Le sceau d'accès", "Le langage des octets", "La mémoire des chemins"], provocations: ["Aucun accord. Aucune réponse.", "Mes longueurs mentent. Tu les as crues ?", "Qui a touché qui, et quand ?"] },
+    competences: ["Respecter un périmètre écrit", "Dresser un inventaire et des priorités", "Lire un programme sans l'exécuter", "Reconstituer une chronologie", "Automatiser des contrôles", "Rédiger un rapport"],
+    projets: ["inspecteur", "labo-maison"], criteres: ["Les 6 leçons validées", "Les deux projets terminés", "La Boîte Noire vaincue sans indice"],
   },
   {
-    n: 7, niveau: 6, titre: "Le gardien du réseau", lieu: "Le noyau", decor: "vide", guide: "ohm", duree: "Sans limite", pret: false,
-    resume: "Projets d'architecture, spécialisation au choix, et l'épreuve ultime : comprendre Nul.", ouverture: [], victoire: [],
-    competences: ["Concevoir l'architecture d'un logiciel complet", "Contribuer à un projet libre", "Se spécialiser : défense, attaque éthique, systèmes, réseau, cloud, applications, cryptographie ou recherche"],
-    projets: ["Le projet intégrateur : une application complète, testée, déployée, auditée et défendue à l'oral"], criteres: ["Un portfolio de projets documentés", "Une présentation technique devant un public"],
+    n: 7, niveau: 6, titre: "Le gardien du réseau", lieu: "Le noyau", decor: "vide", guide: "ohm", duree: "Sans limite", pret: true,
+    resume: "Projets d'architecture, spécialisation au choix, et l'épreuve ultime : comprendre Nul.", ouverture: [
+      { decor: "plage", repliques: [{ qui: "ohm", dit: "Je croyais qu'il fallait le détruire. J'ai attendu quelqu'un d'assez fort. J'aurais dû attendre quelqu'un qui sache lire." }] },
+      { decor: "vide", repliques: [{ qui: "nul", dit: "élément 9 512 773. inutile ? ... fin ?" }, { qui: "puce", dit: "Bip." }, { qui: "vigie", dit: "Il cherche la dernière ligne de son programme.", humeur: "inquiet" }] },
+      { decor: "vide", repliques: [{ qui: "taxa", dit: "Alors on va la lui écrire. Proprement, avec des tests." }] },
+    ],
+    victoire: [
+      { decor: "vide", repliques: [{ qui: "nul", dit: "élément 9 512 774. proposition enregistrée. fin de la tâche. bonjour." }, { qui: "ohm", dit: "Bonjour, Nul.", humeur: "content" }] },
+      { decor: "plage", repliques: [{ qui: "taxa", dit: "Il ne supprime plus. Il demande. Je peux enfin laisser traîner mes outils.", humeur: "content" }, { qui: "kilo", dit: "Et on fait quoi, maintenant ?" }] },
+      { decor: "phare", repliques: [{ qui: "vigie", dit: "Maintenant, {nom}, quelqu'un va débarquer sur la plage sans rien savoir. Il lui faudra un guide." }, { qui: "ohm", dit: "Je résiste. Mais je me fais vieux." }] },
+    ],
+    boss: { qui: "boss6", epreuves: ["ep6-a", "ep6-b", "ep6-c"], armure: ["La boucle sans fin", "La mémoire perdue", "La question jamais posée"], provocations: ["élément suivant.", "règle introuvable. que faire ?", "attendre. demander ?"] },
+    competences: ["Séparer un logiciel en couches", "Écrire des tests qui trouvent les fautes", "Contribuer proprement à un projet", "Prouver qu'une boucle s'arrête"],
+    projets: ["registre-du-phare", "mini-langage"], criteres: ["Les 4 leçons validées", "Les deux projets terminés", "Nul compris, sans indice"],
   },
 ];
 
@@ -144,7 +185,7 @@ export const EQUIPEMENTS: Equipement[] = [
 
 export const GRADES = [
   { xp: 0, nom: "Naufragé" }, { xp: 150, nom: "Apprenti" }, { xp: 500, nom: "Assembleur" }, { xp: 1100, nom: "Bâtisseur" }, { xp: 2000, nom: "Artisan du code" },
-  { xp: 3200, nom: "Mécanicien des réseaux" }, { xp: 4800, nom: "Éclaireur" }, { xp: 7000, nom: "Ingénieur" }, { xp: 10000, nom: "Gardien" },
+  { xp: 3200, nom: "Mécanicien des réseaux" }, { xp: 4800, nom: "Éclaireur" }, { xp: 7000, nom: "Ingénieur" }, { xp: 10000, nom: "Gardien" }, { xp: 13500, nom: "Architecte" }, { xp: 17000, nom: "Gardien du réseau" },
 ];
 
 export const BRAVOS: Record<string, string[]> = {

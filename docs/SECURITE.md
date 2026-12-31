@@ -9,6 +9,8 @@
 | Essais de mots de passe | 5 essais par compte et par adresse en 15 minutes, plus deux plafonds plus larges |
 | Inscription d'inconnus | Code d'invitation à usage unique, inscription publique fermée par un verrou dans la base |
 | Clé publiée | Seule la clé publiable est dans le code. Elle n'ouvre rien sans session |
+| Réponse d'IA inadaptée | Consigne stricte, programmes de plus de deux lignes et liens retirés par le serveur, messages graves dirigés vers un adulte et les numéros d'aide sans passer par l'IA, échanges visibles par le parent. Le risque n'est pas nul |
+| Abus de l'assistant | Session vérifiée et quota pris dans la base avant tout appel |
 | Usage offensif | Sites fictifs dans le navigateur, charte, accord du parent, aucune requête vers l'extérieur |
 
 Un élève peut falsifier sa propre progression avec les outils du navigateur. C'est accepté : il n'y a ni classement ni récompense réelle.

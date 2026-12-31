@@ -8,18 +8,21 @@ Chaque leçon : découvrir, essayer, exercice guidé, exercice autonome, mini-d�
 | 1 L'atelier | Ordres, variables, saisies, binaire, machine, terminal | En ligne |
 | 2 Les bâtisseurs | Conditions, boucles, textes, listes, fonctions, débogage, dictionnaires, fichiers, algorithmes, objets, Git | En ligne |
 | 3 Les terres connectées | HTML, CSS, JavaScript, SQL, API, mots de passe, missions du Phare | En ligne |
-| 4 La cité des systèmes | Linux, réseaux, C, mémoire, processus | Plan écrit, leçons à écrire |
-| 5 Les portes verrouillées | Cryptographie, journaux, durcissement | Plan écrit, leçons à écrire |
-| 6 Le laboratoire interdit | Tests d'intrusion en laboratoire, forensique | Plan écrit, leçons à écrire |
-| 7 Le gardien du réseau | Spécialisation et projet intégrateur | Plan écrit, leçons à écrire |
+| 4 La cité des systèmes | Linux, réseaux, C, mémoire, processus | En ligne |
+| 5 Les portes verrouillées | Cryptographie, journaux, durcissement | En ligne |
+| 6 Le laboratoire interdit | Tests d'intrusion en laboratoire, forensique | En ligne |
+| 7 Le gardien du réseau | Spécialisation et projet intégrateur | En ligne |
 
 ## Aide
 
 Un indice, un indice plus précis, une piste, puis la solution expliquée après plusieurs essais. Un exercice réussi après avoir vu la solution revient vide deux jours plus tard.
 
+## Cyber Incident Archives
+
+Trois dossiers, chacun en six étapes : enquêter, comprendre, diagnostiquer, réparer, vérifier, rédiger. NotPetya et WannaCry conviennent à un débutant. PHP-CGI demande les bases de Python. L'atelier des correctifs introduit l'inventaire, CVE, CWE, CVSS, SBOM et la non-régression.
+
 ## Suite prévue
 
-1. Chapitre 4 : leçons Linux et réseaux, puis C avec un compilateur dans le navigateur.
-2. TypeScript, puis Java pour les mods.
+1. TypeScript.
+2. D'autres dossiers : vol de données, dépendance compromise, erreur de configuration.
 3. Plus de parcours de robot et de défis entre deux chapitres.
-4. Mentor avec IA, seulement avec un budget, un filtre et l'accord du parent.
