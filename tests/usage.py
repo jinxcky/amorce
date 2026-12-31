@@ -288,7 +288,7 @@ def mentor(nav):
 def rappels(nav):
     """Le rappel, jusqu'à la vraie notification. Demande Edge, et un site servi par wrangler ou en ligne."""
     import tempfile, urllib.request, datetime
-    inv = json.loads((R / "../prive/invitations.json").read_text("utf8"))["invitation_test2"]; n = hex(int(time.time()))[-6:]; P, E = f"test-n{n}", f"test-m{n}"; local = "localhost" in URL
+    inv = json.loads((R / "../prive/invitations.json").read_text("utf8"))["invitation_test"]; n = hex(int(time.time()))[-6:]; P, E = f"test-n{n}", f"test-m{n}"; local = "localhost" in URL
     a = ouvrir(nav); aller(a, "compte"); a.get_by_role("button", name="J'ai un code").click(); a.locator("[name=invitation]").fill(inv); a.locator("[name=identifiant]").fill(P); a.locator("[name=mdp]").fill("phrase-de-test-parent"); a.get_by_role("button", name="Créer l'espace").click()
     a.wait_for_selector("text=Ton code de secours", timeout=20000); a.get_by_role("button", name="Je l'ai noté").click(); a.wait_for_selector("text=Créer un compte élève", timeout=15000)
     try:
